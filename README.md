@@ -1,0 +1,48 @@
+# Ракета Димли
+
+A gentle Bulgarian alphabet adventure for a young player. Launch from Earth, fly to any of eight planets, collect letters with the rover, and return to the rocket to travel again. There are no fail states or timers in exploration.
+
+## Play
+
+Install Node.js 20.19+ or 22.12+, then run:
+
+```sh
+npm install
+npm run dev
+```
+
+Open the address printed by Vite. Audio may require a keyboard press or click first, depending on browser autoplay rules.
+
+- **Gamepad:** hold any button to count down; releasing it cancels the launch. Use the left stick to fly or drive in the direction shown on screen.
+- **Keyboard:** hold Space to launch and use WASD or the arrow keys to fly and drive. The on-screen launch button can also be held with a pointer.
+- The space view shows the whole solar system as the planets slowly orbit the Sun; sizes, distances and speeds are exaggerated for play. The nearest planet is highlighted and named, and the camera zooms in as the rocket approaches it. The rocket turns and accelerates like the rover. Fly near a planet to land automatically. Drive over the floating letters to hear them. Once the rover has moved away from the rocket, drive back to it to launch again.
+- The first launch from Earth is free. On a first visit, collect the three letters shown in the fuel tank; revisits require one less-frequently collected letter. Drive back to the rocket when the tank is full. If you return early, move the stick to go back out and collect the missing letters.
+- The space map suggests an unvisited planet; select a marker or fly toward any planet. Fuel, visits and letter counts are saved locally in the browser, and missing letters reappear after reloading.
+- The music button mutes music, speech and sound effects. In the development server, press **F** to fill the current tank, or **M** to alternate between the Mercury and Neptune music previews without changing the current planet. Landing on a planet restores its music.
+
+The gas and ice giants have imagined solid exploration surfaces for play, rather than scientifically accurate landings. Planet music and landing and rover-deployment sound effects are generated locally. Existing Bulgarian speech is prerecorded using `bg-BG-KalinaNeural` and `bg-BG-BorislavNeural`; check applicable Microsoft service terms before distributing those recordings. The ready-for-flight phrase uses the local MIT-licensed bgmtts2 `woman3` voice. Speech playback does not use browser text-to-speech.
+
+All letters currently used by fuel and the ready-for-flight phrase have recordings. **Ъ, Ь and Ю** have no recordings and are not currently in the game's alphabet; if they are added later, provide recordings before configuring them as fuel letters. Failed recordings are reported in the browser console.
+
+Fuel letters are configured in `PLANET_FUEL_LETTERS` in `src/planets.ts`; list three entries per planet, including duplicates if desired.
+
+## Development
+
+```sh
+npm test
+npm run build
+npx playwright install chromium
+npm run test:browser
+```
+
+`src/gameplay.ts` contains the phase state machine and screen-relative driving, `src/world.ts` creates the voxel and low-poly scenes, and `src/planets.ts` defines destinations and music themes. Speech recordings can be generated with `npm run speech -- --help`.
+
+For experimenting with the separate bgmtts2 `woman3` voice, create a Python virtual environment and run:
+
+```sh
+python3 -m venv ~/.venvs/rocket-dimly-bgmtts2
+~/.venvs/rocket-dimly-bgmtts2/bin/pip install 'bgmtts2 @ https://huggingface.co/monydochev/bgmtts2/resolve/main/bgmtts2-0.4.9-py3-none-any.whl'
+~/.venvs/rocket-dimly-bgmtts2/bin/python scripts/generate-speech-bgmtts2.py --output-dir /tmp/bgmtts2-speech 'Здравей' 'Добър ден'
+```
+
+The model downloads on first use. Each argument becomes a numbered WAV file; existing files are not overwritten. These experimental recordings do not replace the game's existing speech.

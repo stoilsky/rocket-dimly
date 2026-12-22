@@ -1,0 +1,12 @@
+{
+  "rocket": { "word": "ракета", "file": "rocket.json" },
+  "rover": { "word": "луноход", "file": "rover.json" },
+  "mercury": { "word": "Меркурий", "file": "mercury.json" },
+  "venus": { "word": "Венера", "file": "venus.json" },
+  "earth": { "word": "Земя", "file": "earth.json" },
+  "mars": { "word": "Марс", "file": "mars.json" },
+  "jupiter": { "word": "Юпитер", "file": "jupiter.json" },
+  "saturn": { "word": "Сатурн", "file": "saturn.json" },
+  "uranus": { "word": "Уран", "file": "uranus.json" },
+  "neptune": { "word": "Нептун", "file": "neptune.json" }
+}

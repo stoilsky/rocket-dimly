@@ -1,0 +1,191 @@
+import { describe, expect, it } from 'vitest'
+import { GameState } from './gameplay'
+import { Fuel } from './fuel'
+import { ALPHABET, ORBIT_RADII, PLANETS, planetPosition } from './planets'
+
+const idle = { x: 0, y: 0, held: false }
+const held = { ...idle, held: true }
+
+describe('voice assets', () => {
+  it('has a pre-recorded letter for every letter in the game', () => {
+    const assets = import.meta.glob('../public/audio/bg/letters/*.mp3')
+    for (const letter of ALPHABET) {
+      expect(Object.keys(assets).some((path) => path.endsWith(`/${letter.toLowerCase()}.mp3`))).toBe(true)
+    }
+  })
+})
+
+describe('launch', () => {
+  it('counts down only while a button is held and restarts from nine after release', () => {
+    const game = new GameState()
+    expect(game.update(held, 0.1)).toEqual([{ type: 'number', value: 9 }])
+    expect(game.update(held, 1)).toEqual([{ type: 'number', value: 8 }])
+    expect(game.update(idle, 0.1)).toEqual([{ type: 'abort' }])
+    expect(game.phase).toBe('ready')
+    expect(game.update(held, 0.1)).toEqual([{ type: 'number', value: 9 }])
+    const events = []
+    for (let i = 0; i < 9; i++) events.push(...game.update(held, 1))
+    expect(events).toEqual([
+      ...[8, 7, 6, 5, 4, 3, 2, 1].map((value) => ({ type: 'number', value })),
+      { type: 'launch' },
+    ])
+    expect(game.phase).toBe('takeoff')
+    game.update(idle, 4.5)
+    expect(game.phase).toBe('space')
+    expect(game.shipX).toBeCloseTo(planetPosition(game.planet, game.orbitTime).x)
+    expect(game.shipY).toBeCloseTo(planetPosition(game.planet, game.orbitTime).y)
+  })
+
+  it('requires a fresh press after focus is lost', () => {
+    const game = new GameState()
+    game.update(held, 0.1)
+    expect(game.cancelCountdown()).toBe(true)
+    game.update(held, 1)
+    expect(game.phase).toBe('ready')
+    game.update(idle, 0.1)
+    game.update(held, 0.1)
+    expect(game.phase).toBe('countdown')
+  })
+
+  describe('rocket fuel', () => {
+    it('only allows the first Earth launch for free and keeps duplicates as separate segments', () => {
+      const game = new GameState()
+      expect(game.fuel.required).toEqual([])
+      expect(game.fuel.canLaunch(2)).toBe(true)
+      game.fuel.depart()
+      game.fuel.arrive(3)
+      game.fuel.required = ['А', 'А', 'Б']
+      expect(game.fuel.collect(0)).toEqual({ letter: 'А', repeated: false, full: false })
+      expect(game.fuel.canLaunch(3)).toBe(false)
+      expect(game.fuel.collect(1)).toEqual({ letter: 'А', repeated: true, full: false })
+      expect(game.fuel.collect(1)).toBeUndefined()
+      expect(game.fuel.canLaunch(3)).toBe(false)
+      game.fuel.collect(2)
+      expect(game.fuel.canLaunch(3)).toBe(true)
+      game.fuel.depart()
+      expect(game.fuel.canLaunch(2)).toBe(false)
+      expect(game.fuel.required).toEqual([])
+    })
+
+    it('uses one least-collected letter on every revisit, including Earth, and avoids repeated surprises', () => {
+      const fuel = new Fuel()
+      fuel.depart()
+      for (const letter of ALPHABET) fuel.counts[letter] = 2
+      fuel.counts['Я'] = 0
+      fuel.arrive(2, () => 0)
+      expect(fuel.required).toEqual(['Я'])
+      expect(fuel.filled).toEqual([false])
+      const previous = fuel.surprise
+      fuel.collect(0)
+      fuel.depart()
+      fuel.arrive(2, () => 0)
+      expect(fuel.required).toEqual(['Я'])
+      expect(fuel.surprise).not.toBe(previous)
+    })
+
+    it('restores partial fuel and lets a reboarded player return to the rover', () => {
+      const game = new GameState()
+      game.fuel.depart()
+      game.planet = 3
+      game.fuel.arrive(3)
+      game.fuel.collect(1)
+      const loaded = Fuel.load(JSON.parse(JSON.stringify(game.fuel.save())))
+      expect(loaded?.filled).toEqual([false, true, false])
+      expect(loaded?.required).toEqual(game.fuel.required)
+      game.fuel = loaded!
+      expect(game.update(held, 0.1)).toEqual([{ type: 'fuel-needed' }])
+      game.update(idle, 0.1)
+      game.update({ ...idle, x: 1 }, 0.1)
+      expect(game.phase).toBe('explore')
+      expect(game.fuel.filled).toEqual([false, true, false])
+    })
+  })
+})
+
+describe('space and exploration', () => {
+  it('steers and slows the rocket like the rover in screen-relative directions', () => {
+    const ship = new GameState()
+    ship.phase = 'space'
+    ship.shipX = 0.3
+    ship.shipY = 0.65
+    ship.shipHeading = 0
+    const rover = new GameState()
+    rover.phase = 'explore'
+    for (let i = 0; i < 6; i++) {
+      ship.update({ x: 1, y: 0, held: false }, 0.05)
+      rover.update({ x: 1, y: 0, held: false }, 0.05)
+    }
+    expect(ship.shipHeading).toBeCloseTo(rover.heading)
+    expect(ship.shipSpeed / 0.3).toBeCloseTo(rover.speed / 5.2)
+    expect((ship.shipX - 0.3) / 0.3).toBeCloseTo((rover.roverX - rover.roverZ) / Math.SQRT2 / 5.2)
+    expect((ship.shipY - 0.65) / 0.3).toBeCloseTo((rover.roverX + rover.roverZ) / Math.SQRT2 / 5.2)
+    ship.update(idle, 0.05)
+    rover.update(idle, 0.05)
+    expect(ship.shipSpeed / 0.3).toBeCloseTo(rover.speed / 5.2)
+  })
+
+  it('does not land immediately on the departure planet and does not drift while idle', () => {
+    const game = new GameState()
+    game.phase = 'space'
+    const start = [game.shipX, game.shipY]
+    game.update(idle, 1)
+    expect([game.shipX, game.shipY]).toEqual(start)
+    for (let i = 0; i < 80; i++) game.update({ x: 1, y: 0, held: false }, 0.05)
+    expect(game.phase).toBe('space')
+    expect(game.shipX).toBeGreaterThan(start[0] + 0.5)
+  })
+
+  it('attracts a moving ship to a planet, lands, deploys and permits reboarding', () => {
+    const game = new GameState()
+    game.phase = 'space'
+    game.orbitTime = 80
+    const mars = planetPosition(3, game.orbitTime)
+    game.shipX = mars.x - 0.12
+    game.shipY = mars.y
+    for (let i = 0; i < 100 && game.phase === 'space'; i++) game.update({ x: 1, y: 0, held: false }, 0.05)
+    expect(game.phase).toBe('landing')
+    expect(game.planet).toBe(3)
+    game.update(idle, 3.2)
+    game.update(idle, 2.5)
+    expect(game.phase).toBe('explore')
+    game.roverX = 7
+    game.roverZ = 0
+    game.update(idle, 0.01)
+    game.roverX = 1
+    expect(game.update(held, 0.01)).toEqual([{ type: 'ready' }])
+    game.update(held, 0.1)
+    expect(game.phase).toBe('ready')
+    game.update(idle, 0.1)
+    game.update(held, 0.1)
+    expect(game.phase).toBe('ready')
+    game.fuel.required.forEach((_, index) => game.fuel.collect(index))
+    game.update(idle, 0.1)
+    game.update(held, 0.1)
+    expect(game.phase).toBe('countdown')
+  })
+
+  it('moves planets around the sun in order, with inner planets orbiting faster', () => {
+    const angles = PLANETS.map((_, index) => {
+      const start = planetPosition(index, 0)
+      const later = planetPosition(index, 10)
+      expect(Math.hypot(later.x, later.y)).toBeCloseTo(ORBIT_RADII[index])
+      return Math.atan2(start.x * later.y - start.y * later.x, start.x * later.x + start.y * later.y)
+    })
+    for (let i = 1; i < angles.length; i++) {
+      expect(ORBIT_RADII[i]).toBeGreaterThan(ORBIT_RADII[i - 1])
+      expect(angles[i]).toBeGreaterThan(0)
+      expect(angles[i]).toBeLessThan(angles[i - 1])
+    }
+  })
+
+  it('lets the rover return to the pad by reversing its screen direction', () => {
+    const game = new GameState()
+    game.phase = 'explore'
+    game.roverX = 3
+    game.roverZ = 3
+    game.heading = Math.PI / 4
+    for (let i = 0; i < 102; i++) game.update({ x: 0, y: 1, held: false }, 1 / 60)
+    for (let i = 0; i < 480 && game.phase === 'explore'; i++) game.update({ x: 0, y: -1, held: false }, 1 / 60)
+    expect(game.phase).toBe('ready')
+  })
+})

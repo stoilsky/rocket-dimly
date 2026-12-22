@@ -1,0 +1,178 @@
+import type { Input } from './input'
+import { PLANETS, planetPosition } from './planets'
+import { Fuel } from './fuel'
+
+export type Phase = 'ready' | 'countdown' | 'takeoff' | 'space' | 'landing' | 'deploy' | 'explore'
+export type GameEvent = { type: 'number'; value: number } | { type: 'launch' | 'abort' | 'space' | 'land' | 'explore' | 'ready' | 'fuel-needed' }
+export const COUNTDOWN_DURATION = 9
+export const TAKEOFF_DURATION = 4.5
+export const LANDING_DURATION = 3.2
+export const DEPLOY_DURATION = 2.5
+
+function steer(heading: number, speed: number, input: Input, dt: number, maxSpeed: number): { heading: number; speed: number } {
+  const magnitude = Math.min(1, Math.hypot(input.x, input.y))
+  if (magnitude > 0.01) {
+    const x = (input.x + input.y) / Math.SQRT2
+    const z = (input.y - input.x) / Math.SQRT2
+    const desired = Math.atan2(x, z)
+    const difference = Math.atan2(Math.sin(desired - heading), Math.cos(desired - heading))
+    heading += Math.max(-3.8 * dt, Math.min(3.8 * dt, difference))
+  }
+  const target = magnitude * maxSpeed
+  speed += (target - speed) * (1 - Math.exp(-(target > speed ? 3.2 : 4.5) * dt))
+  return { heading, speed }
+}
+
+export class GameState {
+  fuel = new Fuel()
+  phase: Phase = 'ready'
+  planet = 2
+  timer = 0
+  count = 9
+  shipX = planetPosition(2, 0).x
+  shipY = planetPosition(2, 0).y
+  shipHeading = -3 * Math.PI / 4
+  shipSpeed = 0
+  roverX = 0
+  roverZ = 0
+  heading = 0
+  speed = 0
+  leftRocket = false
+  orbitTime = 0
+  private spaceArmed = false
+  private readyArmed = true
+
+  cancelCountdown(): boolean {
+    if (this.phase !== 'countdown') return false
+    this.phase = 'ready'
+    this.timer = 0
+    this.readyArmed = false
+    return true
+  }
+
+  update(input: Input, dt: number): GameEvent[] {
+    this.orbitTime += dt
+    const events: GameEvent[] = []
+    if (this.phase === 'ready') {
+      if (!input.held) this.readyArmed = true
+      if (!this.fuel.canLaunch(this.planet) && Math.hypot(input.x, input.y) > 0.18 && !input.held) {
+        this.phase = 'explore'
+        this.roverX = 3
+        this.roverZ = 3
+        this.speed = 0
+        this.leftRocket = false
+      } else if (input.held && this.readyArmed && !this.fuel.canLaunch(this.planet)) {
+        this.readyArmed = false
+        events.push({ type: 'fuel-needed' })
+      } else if (input.held && this.readyArmed) {
+        this.phase = 'countdown'
+        this.timer = 0
+        this.count = COUNTDOWN_DURATION
+        events.push({ type: 'number', value: COUNTDOWN_DURATION })
+      }
+    } else if (this.phase === 'countdown') {
+      if (!input.held) {
+        this.phase = 'ready'
+        this.timer = 0
+        events.push({ type: 'abort' })
+      } else {
+        this.timer += dt
+        const nextCount = COUNTDOWN_DURATION - Math.floor(this.timer)
+        if (nextCount <= 0) {
+          this.phase = 'takeoff'
+          this.timer = 0
+          this.fuel.depart()
+          events.push({ type: 'launch' })
+        } else if (nextCount !== this.count) {
+          this.count = nextCount
+          events.push({ type: 'number', value: this.count })
+        }
+      }
+    } else if (this.phase === 'takeoff') {
+      this.timer += dt
+      if (this.timer >= TAKEOFF_DURATION) {
+        this.phase = 'space'
+        this.timer = 0
+        const departure = planetPosition(this.planet, this.orbitTime)
+        this.shipX = departure.x
+        this.shipY = departure.y
+        this.shipHeading = -3 * Math.PI / 4
+        this.shipSpeed = 0
+        this.spaceArmed = false
+        events.push({ type: 'space' })
+      }
+    } else if (this.phase === 'space') {
+      const magnitude = Math.min(1, Math.hypot(input.x, input.y))
+      const steering = steer(this.shipHeading, this.shipSpeed, input, dt, 0.30)
+      this.shipHeading = steering.heading
+      this.shipSpeed = steering.speed
+      const dx = Math.sin(this.shipHeading) * this.shipSpeed * dt
+      const dz = Math.cos(this.shipHeading) * this.shipSpeed * dt
+      this.shipX += (dx - dz) / Math.SQRT2
+      this.shipY += (dx + dz) / Math.SQRT2
+      const distanceFromSun = Math.hypot(this.shipX, this.shipY)
+      if (distanceFromSun > 0.95) {
+        this.shipX *= 0.95 / distanceFromSun
+        this.shipY *= 0.95 / distanceFromSun
+      }
+      const departure = planetPosition(this.planet, this.orbitTime)
+      if (Math.hypot(this.shipX - departure.x, this.shipY - departure.y) > 0.13) this.spaceArmed = true
+      if (magnitude > 0.01) {
+        const candidates = PLANETS.map((_, index) => {
+          const position = planetPosition(index, this.orbitTime)
+          return {
+            position,
+            index,
+            distance: Math.hypot(position.x - this.shipX, position.y - this.shipY),
+            toward: input.x * (position.x - this.shipX) + input.y * (position.y - this.shipY),
+          }
+        })
+          .filter((item) => (item.index !== this.planet || this.spaceArmed) && item.toward > 0)
+          .sort((a, b) => a.distance - b.distance)
+        const nearest = candidates[0]
+        if (nearest && nearest.distance < 0.26) {
+          const attraction = Math.min(1, dt * 2.4 * magnitude)
+          this.shipX += (nearest.position.x - this.shipX) * attraction
+          this.shipY += (nearest.position.y - this.shipY) * attraction
+          if (nearest.distance < 0.065) {
+            this.planet = nearest.index
+            this.fuel.arrive(this.planet)
+            this.phase = 'landing'
+            this.timer = 0
+            events.push({ type: 'land' })
+          }
+        }
+      }
+    } else if (this.phase === 'landing') {
+      this.timer += dt
+      if (this.timer >= LANDING_DURATION) { this.phase = 'deploy'; this.timer = 0 }
+    } else if (this.phase === 'deploy') {
+      this.timer += dt
+      if (this.timer >= DEPLOY_DURATION) {
+        this.phase = 'explore'
+        this.timer = 0
+        this.roverX = 3
+        this.roverZ = 3
+        this.heading = 0
+        this.speed = 0
+        this.leftRocket = false
+        events.push({ type: 'explore' })
+      }
+    } else {
+      const steering = steer(this.heading, this.speed, input, dt, 5.2)
+      this.heading = steering.heading
+      this.speed = steering.speed
+      this.roverX = Math.max(-18, Math.min(18, this.roverX + Math.sin(this.heading) * this.speed * dt))
+      this.roverZ = Math.max(-18, Math.min(18, this.roverZ + Math.cos(this.heading) * this.speed * dt))
+      const distance = Math.hypot(this.roverX, this.roverZ)
+      if (distance > 6) this.leftRocket = true
+      if (this.leftRocket && distance < 3.2) {
+        this.phase = 'ready'
+        this.timer = 0
+        this.readyArmed = false
+        events.push({ type: 'ready' })
+      }
+    }
+    return events
+  }
+}

@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="AutoImportSettings">
+    <option name="autoReloadType" value="SELECTIVE" />
+  </component>
+  <component name="ChangeListManager">
+    <list default="true" id="5548cf9a-c02f-4166-988b-de47f734e1ff" name="Changes" comment="">
+      <change afterPath="$PROJECT_DIR$/.idea/modules.xml" afterDir="false" />
+    </list>
+    <option name="SHOW_DIALOG" value="false" />
+    <option name="HIGHLIGHT_CONFLICTS" value="true" />
+    <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
+    <option name="LAST_RESOLUTION" value="IGNORE" />
+  </component>
+  <component name="CopilotPersistence">
+    <persistenceIdMap>
+      <entry key="_/Users/stoilstoychev/WebstormProjects/rocket-dimly" value="3NmpidOTq6kbAETJK7cJeR60rWv" />
+    </persistenceIdMap>
+  </component>
+  <component name="Git.Settings">
+    <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
+  </component>
+  <component name="GitHubPullRequestSearchHistory">{
+  &quot;lastFilter&quot;: {
+    &quot;state&quot;: &quot;OPEN&quot;,
+    &quot;assignee&quot;: &quot;stoilsky&quot;
+  }
+}</component>
+  <component name="GithubPullRequestsUISettings">{
+  &quot;selectedUrlAndAccountId&quot;: {
+    &quot;url&quot;: &quot;https://github.com/stoilsky/rocket-dimly.git&quot;,
+    &quot;accountId&quot;: &quot;5875e597-e040-4059-b58b-da322c10d3e8&quot;
+  }
+}</component>
+  <component name="NextEditCompletionFeaturesState">
+    <decayedCancelled>
+      <entry key="MS100" value="1.9461098411565438" />
+      <entry key="MS500" value="3.8254559307257794" />
+      <entry key="S2" value="4.651445470287498" />
+      <entry key="S5" value="4.855341690428508" />
+      <entry key="S10" value="4.926761578107558" />
+      <entry key="S30" value="4.9753849452922045" />
+      <entry key="S60" value="5.005958878714154" />
+      <entry key="M2" value="6.63136242530859" />
+      <entry key="M5" value="36.920153807965484" />
+      <entry key="M10" value="128.90253999170477" />
+      <entry key="M15" value="221.98909637898822" />
+      <entry key="M30" value="409.2760015113006" />
+      <entry key="H1" value="573.0209818131343" />
+      <entry key="H2" value="746.2271501424736" />
+      <entry key="H4" value="1043.2247228653393" />
+      <entry key="D1" value="1831.132585741764" />
+      <entry key="W1" value="2082.877768147449" />
+    </decayedCancelled>
+    <decayedSelected>
+      <entry key="MS100" value="0.0" />
+      <entry key="MS500" value="0.0" />
+      <entry key="S2" value="1.6096850601364757E-137" />
+      <entry key="S5" value="2.4977380861594227E-55" />
+      <entry key="S10" value="7.808357306210926E-28" />
+      <entry key="S30" value="1.8710773930345723E-9" />
+      <entry key="S60" value="7.471133251391519E-5" />
+      <entry key="M2" value="0.014960806820731821" />
+      <entry key="M5" value="0.35990170274256506" />
+      <entry key="M10" value="1.0390605201234928" />
+      <entry key="M15" value="1.4795570379690859" />
+      <entry key="M30" value="2.10680909208546" />
+      <entry key="H1" value="2.51404411812093" />
+      <entry key="H2" value="2.7462937819636934" />
+      <entry key="H4" value="2.8703450274492464" />
+      <entry key="D1" value="2.977991085885776" />
+      <entry key="W1" value="2.996845938247238" />
+    </decayedSelected>
+    <decayedShown>
+      <entry key="MS100" value="1.9079185115259545" />
+      <entry key="MS500" value="3.812563739353649" />
+      <entry key="S2" value="4.6475709303324955" />
+      <entry key="S5" value="4.853725579413161" />
+      <entry key="S10" value="4.925941831615465" />
+      <entry key="S30" value="4.975109036964857" />
+      <entry key="S60" value="5.005893027722942" />
+      <entry key="M2" value="6.646117408870533" />
+      <entry key="M5" value="37.27844797612748" />
+      <entry key="M10" value="129.93853631313422" />
+      <entry key="M15" value="223.46530711710767" />
+      <entry key="M30" value="411.3799899907141" />
+      <entry key="H1" value="575.5331712333381" />
+      <entry key="H2" value="748.9723613486841" />
+      <entry key="H4" value="1046.0944586762303" />
+      <entry key="D1" value="1834.1104544224247" />
+      <entry key="W1" value="2085.8745957397628" />
+    </decayedShown>
+  </component>
+  <component name="ProjectColorInfo">{
+  &quot;associatedIndex&quot;: 1,
+  &quot;fromUser&quot;: false
+}</component>
+  <component name="ProjectId" id="3NmphlwfPQqiGDwYYAe7TabFsG8" />
+  <component name="ProjectSessionTemplates">
+    <option name="panelTemplate">
+      <template>
+        <option name="fusionEnabled" value="true" />
+        <option name="fusionTierId" value="balance" />
+        <option name="modeId" value="Agent" />
+        <option name="model">
+          <model>
+            <option name="modelType" value="builtin_id" />
+            <option name="modelValue" value="fusion" />
+          </model>
+        </option>
+        <option name="targetType" value="BACKGROUND" />
+        <option name="worktreeMode" value="WORKSPACE" />
+      </template>
+    </option>
+    <option name="version" value="1" />
+  </component>
+  <component name="ProjectViewFrontendState">
+    <option name="autoscrollFromSource" value="true" />
+  </component>
+  <component name="ProjectViewState">
+    <option name="autoscrollFromSource" value="true" />
+    <option name="hideEmptyMiddlePackages" value="true" />
+    <option name="showLibraryContents" value="true" />
+  </component>
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "ModuleVcsDetector.initialDetectionPerformed": "true",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
+    "copilot.chat.legacySessionMetadata.migrated": "true",
+    "javascript.preferred.runtime.type.id": "node",
+    "last_opened_file_path": "/Users/stoilstoychev/WebstormProjects/rocket-dimly",
+    "node.js.detected.package.eslint": "true",
+    "node.js.detected.package.tslint": "true",
+    "node.js.selected.package.eslint": "(autodetect)",
+    "node.js.selected.package.tslint": "(autodetect)",
+    "nodejs_package_manager_path": "npm",
+    "settings.editor.selected.configurable": "preferences.pluginManager",
+    "ts.external.directory.path": "/Users/stoilstoychev/WebstormProjects/rocket-dimly/node_modules/@typescript/typescript-darwin-arm64/lib"
+  }
+}]]></component>
+  <component name="SharedIndexes">
+    <attachedChunks>
+      <set>
+        <option value="bundled-js-predefined-d6986cc7102b-9f26556bf277-JavaScript-WS-263.8311.213" />
+      </set>
+    </attachedChunks>
+  </component>
+  <component name="TaskManager">
+    <task active="true" id="Default" summary="Default task">
+      <changelist id="5548cf9a-c02f-4166-988b-de47f734e1ff" name="Changes" comment="" />
+      <created>1797862218718</created>
+      <option name="number" value="Default" />
+      <option name="presentableId" value="Default" />
+      <updated>1797862218718</updated>
+      <workItem from="1797862219745" duration="6053000" />
+      <workItem from="1797929876895" duration="2695000" />
+      <workItem from="1797946420133" duration="2481000" />
+    </task>
+    <servers />
+  </component>
+  <component name="TypeScriptGeneratedFilesManager">
+    <option name="version" value="3" />
+  </component>
+</project>

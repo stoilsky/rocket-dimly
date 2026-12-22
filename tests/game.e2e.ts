@@ -1,0 +1,295 @@
+import { expect, test } from '@playwright/test'
+
+declare global {
+  interface Window { testControls: { x: number; y: number; held: boolean } }
+}
+
+test('launch countdown aborts on release and starts again from nine', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.goto('/')
+  await expect(page.locator('#planet-name')).toHaveText('Земя')
+  await expect(page.locator('#status-title')).toHaveText('Започни изтрелване')
+  await page.keyboard.down('Space')
+  await expect(page.locator('#status-title')).toHaveText('9')
+  await expect(page.locator('#status-title')).toHaveText('8', { timeout: 5000 })
+  await page.keyboard.up('Space')
+  await expect(page.locator('#status-title')).toHaveText('Започни изтрелване')
+  await page.keyboard.down('Space')
+  await expect(page.locator('#status-title')).toHaveText('9')
+  await page.keyboard.up('Space')
+  expect(errors).toEqual([])
+})
+
+test('partial fuel survives reload, blocks launch and debug fill permits countdown', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem('fuel-fixture')) {
+      localStorage.setItem('rocket-dimly-space-v1', JSON.stringify({
+        planet: 3, phase: 'ready', shipX: 0, shipY: 0, orbitTime: 0,
+        roverX: 3, roverZ: 3, heading: 0, leftRocket: false,
+        fuel: { launched: true, visited: [false, false, true, true, false, false, false, false],
+          counts: { К: 1 }, required: ['К', 'Л', 'М'], filled: [true, false, false], surprise: -1 },
+      }))
+      sessionStorage.setItem('fuel-fixture', '1')
+    }
+  })
+  await page.goto('/')
+  await expect(page.locator('.fuel-segment')).toHaveCount(3)
+  await expect(page.locator('.fuel-segment.filled')).toHaveCount(1)
+  const missing = await page.evaluate(async () => {
+    const worldUrl = '/src/world.ts'
+    const saveUrl = '/src/save.ts'
+    const { World } = await import(worldUrl)
+    const { loadGame } = await import(saveUrl)
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const world = new World(container)
+    world.update(loadGame(), 0)
+    const visibility = world.letters.map((letter: { object: { visible: boolean } }) => letter.object.visible)
+    world.renderer.dispose()
+    container.remove()
+    return visibility
+  })
+  expect(missing).toEqual([false, true, true])
+  await page.keyboard.press('Space')
+  await expect(page.locator('#status-title')).toHaveText('Започни изтрелване')
+  await page.reload()
+  await expect(page.locator('.fuel-segment.filled')).toHaveCount(1)
+  await page.keyboard.press('KeyF')
+  await expect(page.locator('.fuel-segment.filled')).toHaveCount(3)
+  await page.reload()
+  await expect(page.locator('.fuel-segment.filled')).toHaveCount(3)
+  await page.keyboard.down('Space')
+  await expect(page.locator('#status-title')).toHaveText('9')
+  await page.keyboard.up('Space')
+})
+
+test('rapid fuel collections play recorded names sequentially', async ({ page }) => {
+  await page.goto('/')
+  const result = await page.evaluate(async () => {
+    const soundUrl = '/src/audio/sound.ts'
+    const planetsUrl = '/src/planets.ts'
+    const { Sound } = await import(soundUrl)
+    const { PLANETS } = await import(planetsUrl)
+    const OriginalAudio = window.Audio
+    let active = 0
+    let maximum = 0
+    const played: string[] = []
+    class FakeAudio extends EventTarget {
+      volume = 1
+      error = null
+      constructor(private path: string) { super() }
+      play() {
+        active++
+        maximum = Math.max(maximum, active)
+        played.push(decodeURIComponent(this.path))
+        setTimeout(() => { active--; this.dispatchEvent(new Event('ended')) }, 100)
+        return Promise.resolve()
+      }
+      pause() {}
+    }
+    window.Audio = FakeAudio as unknown as typeof Audio
+    try {
+      const sound = new Sound(PLANETS[0])
+      sound.collectFuel('А', 0, false, false)
+      sound.collectFuel('Б', 1, false, false)
+      await new Promise((resolve) => setTimeout(resolve, 1800))
+      return { maximum, played }
+    } finally {
+      window.Audio = OriginalAudio
+    }
+  })
+  expect(result.maximum).toBe(1)
+  expect(result.played.map((path) => path.split('/').pop())).toEqual(['а.mp3', 'б.mp3'])
+})
+
+test('the full orbiting solar system stays in view on wide and narrow screens', async ({ page }) => {
+  await page.goto('/')
+  for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(viewport)
+    const result = await page.evaluate(async () => {
+      const worldUrl = '/src/world.ts'
+      const gameUrl = '/src/gameplay.ts'
+      const { World } = await import(worldUrl)
+      const { GameState } = await import(gameUrl)
+      const container = document.createElement('div')
+      document.body.appendChild(container)
+      const world = new World(container)
+      const game = new GameState()
+      game.phase = 'space'
+      game.shipX = 0
+      game.shipY = 0
+      world.update(game, 0)
+      world.camera.updateMatrixWorld()
+      const start = world.spacePlanets.map((group: { position: { clone: () => { project: (camera: unknown) => { x: number; y: number } } } }) => group.position.clone().project(world.camera))
+      game.orbitTime = 160
+      world.update(game, 160)
+      const end = world.spacePlanets.map((group: { position: { clone: () => { project: (camera: unknown) => { x: number; y: number } } } }) => group.position.clone().project(world.camera))
+      const voxelModels = world.spacePlanets.every((group: { children: { isInstancedMesh?: boolean; geometry?: { type: string } }[] }) =>
+        group.children[0].isInstancedMesh && group.children[0].geometry?.type === 'BoxGeometry')
+      let outermostX = 0
+      let outermostY = 0
+      let labelEdgeX = 0
+      let labelEdgeY = 0
+      let labelsOverlap = false
+      let minVisibleLabels = 8
+      for (let time = 0; time < 2800; time += 35) {
+        game.orbitTime = time
+        world.update(game, time)
+        const neptune = world.spacePlanets[7]
+        const center = neptune.position.clone().project(world.camera)
+        const labelSprite = world.spaceLabels[7]
+        const label = labelSprite.position.clone().add(neptune.position).project(world.camera)
+        outermostX = Math.max(outermostX, Math.abs(center.x))
+        outermostY = Math.max(outermostY, Math.abs(center.y))
+        if (labelSprite.visible) {
+          labelEdgeX = Math.max(labelEdgeX, Math.abs(label.x) + labelSprite.scale.x / (2 * world.camera.right))
+          labelEdgeY = Math.max(labelEdgeY, Math.abs(label.y) + labelSprite.scale.y / (2 * world.camera.top))
+        }
+        const visibleLabels = world.spaceLabels.flatMap((sprite: { visible: boolean; position: { clone: () => { add: (value: unknown) => { project: (camera: unknown) => { x: number; y: number } } } }; scale: { x: number; y: number } }, index: number) => {
+          if (!sprite.visible) return []
+          const point = sprite.position.clone().add(world.spacePlanets[index].position).project(world.camera)
+          return [{ x: point.x, y: point.y, halfWidth: sprite.scale.x / (2 * world.camera.right), halfHeight: sprite.scale.y / (2 * world.camera.top) }]
+        })
+        minVisibleLabels = Math.min(minVisibleLabels, visibleLabels.length)
+        for (let i = 0; i < visibleLabels.length; i++) {
+          for (let j = i + 1; j < visibleLabels.length; j++) {
+            const a = visibleLabels[i]
+            const b = visibleLabels[j]
+            if (Math.abs(a.x - b.x) < a.halfWidth + b.halfWidth - 0.0001 && Math.abs(a.y - b.y) < a.halfHeight + b.halfHeight - 0.0001) labelsOverlap = true
+          }
+        }
+      }
+      const positionUrl = '/src/planets.ts'
+      const { planetPosition } = await import(positionUrl)
+      const nearEarth = planetPosition(2, game.orbitTime)
+      game.shipX = nearEarth.x
+      game.shipY = nearEarth.y
+      for (let i = 0; i < 80; i++) world.update(game, 2800 + i * 0.05)
+      const closeZoom = world.camera.zoom
+      const highlighted = world.spaceHighlights.map((item: { visible: boolean }) => item.visible)
+      const focusedIndex = world.nearestPlanetIndex
+      game.shipX = 0
+      game.shipY = 0
+      for (let i = 0; i < 80; i++) world.update(game, 2804 + i * 0.05)
+      const farZoom = world.camera.zoom
+      game.phase = 'landing'
+      world.update(game, 2808)
+      const groundZoom = world.camera.zoom
+      container.remove()
+      world.renderer.dispose()
+      return { start, end, voxelModels, outermostX, outermostY, labelEdgeX, labelEdgeY, closeZoom, farZoom, groundZoom, highlighted, focusedIndex, labelsOverlap, minVisibleLabels }
+    })
+    expect(result.voxelModels).toBe(true)
+    expect(Math.max(result.outermostX, result.outermostY)).toBeGreaterThan(0.86)
+    expect(result.labelEdgeX).toBeLessThan(1)
+    expect(result.labelEdgeY).toBeLessThan(1)
+    expect(result.labelsOverlap).toBe(false)
+    expect(result.minVisibleLabels).toBeGreaterThanOrEqual(4)
+    expect(result.closeZoom).toBeGreaterThan(1.7)
+    expect(result.farZoom).toBeLessThan(1.01)
+    expect(result.groundZoom).toBe(1)
+    expect(result.focusedIndex).toBe(2)
+    expect(result.highlighted.filter(Boolean)).toHaveLength(1)
+    expect(result.highlighted[2]).toBe(true)
+    expect(result.start).toHaveLength(8)
+    for (let i = 0; i < result.start.length; i++) {
+      for (const point of [result.start[i], result.end[i]]) {
+        expect(Math.abs(point.x)).toBeLessThan(0.94)
+        expect(Math.abs(point.y)).toBeLessThan(0.94)
+      }
+      expect(Math.hypot(result.start[i].x - result.end[i].x, result.start[i].y - result.end[i].y)).toBeGreaterThan(0.01)
+    }
+  }
+})
+
+test('a gamepad can launch, fly to Mars, land and deploy the rover', async ({ page }, testInfo) => {
+  test.setTimeout(60_000)
+  await page.addInitScript(() => {
+    const controls = { x: 0, y: 0, held: false }
+    Object.assign(window, { testControls: controls })
+    Object.defineProperty(navigator, 'getGamepads', {
+      value: () => [{ connected: true, axes: [controls.x, controls.y], buttons: [{ get pressed() { return controls.held } }] }],
+    })
+  })
+  await page.goto('/')
+  await page.evaluate(async () => {
+    const url = '/src/audio/sound.ts'
+    const { Sound } = await import(url)
+    const update = Sound.prototype.update
+    Sound.prototype.update = function (phase: string, timer: number) {
+      const phases = Reflect.get(window, 'soundPhases') as string[] | undefined
+      if (phase === 'landing' || phase === 'deploy') {
+        Reflect.set(window, 'soundPhases', [...new Set([...(phases ?? []), phase])])
+      }
+      update.call(this, phase, timer)
+    }
+  })
+  await page.screenshot({ path: testInfo.outputPath('earth.png') })
+  await page.evaluate(() => { window.testControls.held = true })
+  await expect(page.locator('#status-title')).toHaveText('Изтрелване!', { timeout: 20000 })
+  await page.evaluate(() => { window.testControls.held = false })
+  await expect(page.locator('#flight-hint')).toBeVisible({ timeout: 10000 })
+  await expect(page.locator('#location-caption')).toHaveText('НАЙ-БЛИЗКА ПЛАНЕТА')
+  await expect(page.locator('#planet-name')).toHaveText('Земя')
+  await expect(page.locator('#view canvas')).toBeVisible()
+  await page.screenshot({ path: testInfo.outputPath('space.png') })
+  await page.evaluate(() => {
+    const controls = window.testControls
+    controls.x = 0.5
+    controls.y = -0.87
+  })
+  await expect(page.locator('#planet-name')).toHaveText('Марс', { timeout: 15000 })
+  await expect(page.locator('#status-title')).toContainText('Кацаме на Марс', { timeout: 15000 })
+  await page.evaluate(() => {
+    const controls = window.testControls
+    controls.x = 0
+    controls.y = 0
+  })
+  await expect(page.locator('#explore-hint')).toBeVisible({ timeout: 10000 })
+  expect(await page.evaluate(() => Reflect.get(window, 'soundPhases'))).toEqual(['landing', 'deploy'])
+  await expect(page.locator('#planet-name')).toHaveText('Марс')
+  await page.screenshot({ path: testInfo.outputPath('mars.png') })
+  await page.evaluate(() => { window.testControls.y = 1 })
+  await page.waitForTimeout(1700)
+  await page.evaluate(() => { window.testControls.y = -1 })
+  await expect(page.locator('#status-title')).toHaveText('Започни изтрелване', { timeout: 8000 })
+})
+
+test('landing and deployment effects play, respect mute and stop after deployment', async ({ page }) => {
+  await page.goto('/')
+  await page.keyboard.press('Shift')
+  const result = await page.evaluate(async () => {
+    const url = '/src/audio/landing-sounds.ts'
+    const { LandingSounds } = await import(url)
+    const context = new AudioContext()
+    await context.resume()
+    const master = context.createGain()
+    const analyser = context.createAnalyser()
+    master.connect(analyser).connect(context.destination)
+    const sounds = new LandingSounds(context, master)
+    const peak = async () => {
+      await new Promise((resolve) => setTimeout(resolve, 200))
+      const values = new Float32Array(analyser.fftSize)
+      analyser.getFloatTimeDomainData(values)
+      return Math.max(...values.map(Math.abs))
+    }
+    sounds.update('landing', 1)
+    const landing = await peak()
+    sounds.update('landing', 2)
+    sounds.update('deploy', 0)
+    const deploy = await peak()
+    master.gain.value = 0
+    const muted = await peak()
+    master.gain.value = 1
+    sounds.update('explore', 0)
+    await new Promise((resolve) => setTimeout(resolve, 500))
+    const stopped = await peak()
+    await context.close()
+    return { landing, deploy, muted, stopped }
+  })
+  expect(result.landing).toBeGreaterThan(0.001)
+  expect(result.deploy).toBeGreaterThan(0.001)
+  expect(result.muted).toBeLessThan(0.00001)
+  expect(result.stopped).toBeLessThan(0.00001)
+})
