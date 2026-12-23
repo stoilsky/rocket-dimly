@@ -15,7 +15,18 @@ app.innerHTML = `
   </header>
   <div class="location"><span class="location-icon">✦</span><div><small id="location-caption">СЕГА СМЕ НА</small><strong id="planet-name">Земя</strong></div></div>
   <div id="letter-popup" class="letter-popup" hidden><span>ЧУДЕСНО!</span><strong id="letter-value"></strong></div>
-  <div id="fuel-hud" class="fuel-hud" hidden aria-label="Ракетно гориво"><span class="fuel-icon">🚀</span><div id="fuel-segments" class="fuel-segments"></div></div>
+  <div id="fuel-hud" class="fuel-hud" hidden aria-label="Ракетно гориво">
+    <svg class="fuel-icon" viewBox="0 0 40 52" aria-hidden="true">
+      <path class="fuel-flame" d="M15 38 Q14 46 20 51 Q26 46 25 38 Z" fill="#ffae4c" stroke="#ffe488" stroke-width="2"/>
+      <path d="M13 26 L6 34 L7 40 L15 36 M27 26 L34 34 L33 40 L25 36" fill="#df785a" stroke="#fff9e8" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M20 3 C11 10 11 22 13 37 L27 37 C29 22 29 10 20 3 Z" fill="#fff9e8" stroke="#d7e7e2" stroke-width="2"/>
+      <circle cx="20" cy="21" r="4" fill="#62cfc7" stroke="#35576b" stroke-width="1.5"/>
+    </svg>
+    <div class="fuel-gauge">
+      <div id="fuel-tube" class="fuel-tube" role="progressbar" aria-label="Събрано гориво" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="fuel-level" class="fuel-level"></div></div>
+      <div id="fuel-segments" class="fuel-segments"></div>
+    </div>
+  </div>
   <div id="status" class="status" aria-live="polite">
     <div id="status-eyebrow" class="eyebrow">ГОТОВИ ЗА ПРИКЛЮЧЕНИЕ?</div>
     <div id="status-title" class="status-title">Започни изтрелване</div>
@@ -52,6 +63,8 @@ const exploreHint = element('#explore-hint')
 const keyboardHint = element('.keyboard-hint')
 const fuelHud = element('#fuel-hud')
 const fuelSegments = element('#fuel-segments')
+const fuelTube = element('#fuel-tube')
+const fuelLevel = element('#fuel-level')
 
 let audioStarted = false
 let audioStarting = false
@@ -138,16 +151,26 @@ function updateUI(): void {
   if (planetName.textContent !== displayedPlanet) planetName.textContent = displayedPlanet
   location.hidden = phase === 'space'
   fuelHud.hidden = !['ready', 'explore'].includes(phase) || game.fuel.required.length === 0
-  const signature = `${game.fuel.required.join('')}:${game.fuel.filled.map(Number).join('')}`
+  const signature = `${game.planet}:${JSON.stringify(game.fuel.required)}`
   if (fuelSignature !== signature) {
     fuelSignature = signature
-    fuelSegments.replaceChildren(...game.fuel.required.map((letter, index) => {
+    fuelSegments.replaceChildren(...game.fuel.required.map((letter) => {
       const segment = document.createElement('span')
-      segment.className = `fuel-segment${game.fuel.filled[index] ? ' filled' : ''}${!game.fuel.filled[index] && game.fuel.next === letter && game.fuel.filled.findIndex((value) => !value) === index ? ' next' : ''}`
+      segment.className = 'fuel-segment'
       segment.textContent = letter
       return segment
     }))
   }
+  const collected = game.fuel.filled.filter(Boolean).length
+  const progress = game.fuel.required.length ? collected / game.fuel.required.length : 0
+  fuelLevel.style.transform = `scaleY(${progress})`
+  fuelTube.setAttribute('aria-valuenow', String(Math.round(progress * 100)))
+  fuelHud.classList.toggle('full', game.fuel.full)
+  const nextIndex = game.fuel.filled.findIndex((value) => !value)
+  Array.from(fuelSegments.children).forEach((segment, index) => {
+    segment.classList.toggle('filled', game.fuel.filled[index])
+    segment.classList.toggle('next', index === nextIndex)
+  })
   launchButton.classList.toggle('fuel-ready', game.fuel.full && phase === 'ready')
   if (phase === 'ready') {
     eyebrow.textContent = 'ГОТОВИ ЗА ПРИКЛЮЧЕНИЕ?'

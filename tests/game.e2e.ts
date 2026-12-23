@@ -61,6 +61,82 @@ test('a fresh centered space session ignores old saves and resets progress on re
   expect(await page.evaluate(() => localStorage.getItem('rocket-dimly-space-v1'))).toBe(saved)
 })
 
+test('fuel HUD fills by collection count and resets on arrival', async ({ page }) => {
+  await page.goto('/')
+  await page.evaluate(async () => {
+    const worldUrl = '/src/world.ts'
+    const { World } = await import(worldUrl)
+    const update = World.prototype.update
+    World.prototype.update = function (game: import('../src/gameplay').GameState, elapsed: number) {
+      World.prototype.update = update
+      game.phase = 'ready'
+      game.planet = 3
+      game.fuel.arrive(3)
+      game.fuel.required = ['А', 'Б', 'В', 'Г']
+      game.fuel.filled = [false, false, false, false]
+      Reflect.set(window, 'hudTestGame', game)
+      return update.call(this, game, elapsed)
+    }
+  })
+  const hud = page.locator('#fuel-hud')
+  const segments = page.locator('.fuel-segment')
+  const tube = page.locator('#fuel-tube')
+  const level = page.locator('#fuel-level')
+  await expect(hud).toBeVisible()
+  await expect(segments).toHaveCount(4)
+  await expect(tube).toHaveAttribute('aria-valuenow', '0')
+  await expect(page.locator('.fuel-flame')).toBeHidden()
+
+  await page.evaluate(() => {
+    const game = Reflect.get(window, 'hudTestGame') as import('../src/gameplay').GameState
+    game.fuel.collect(2)
+  })
+  await expect(tube).toHaveAttribute('aria-valuenow', '25')
+  await expect(segments.nth(2)).toHaveClass(/filled/)
+  await expect(segments.nth(0)).not.toHaveClass(/filled/)
+  await expect(level).toHaveAttribute('style', 'transform: scaleY(0.25);')
+  await segments.nth(2).evaluate((segment) => Reflect.set(window, 'firstLitTile', segment))
+  await page.evaluate(() => {
+    const game = Reflect.get(window, 'hudTestGame') as import('../src/gameplay').GameState
+    game.fuel.collect(0)
+  })
+  await expect(tube).toHaveAttribute('aria-valuenow', '50')
+  expect(await segments.nth(2).evaluate((segment) => segment === Reflect.get(window, 'firstLitTile'))).toBe(true)
+  await page.evaluate(() => {
+    const game = Reflect.get(window, 'hudTestGame') as import('../src/gameplay').GameState
+    game.fuel.collect(3)
+    game.fuel.collect(1)
+  })
+  await expect(tube).toHaveAttribute('aria-valuenow', '100')
+  await expect(level).toHaveAttribute('style', 'transform: scaleY(1);')
+  await expect(page.locator('.fuel-flame')).toBeVisible()
+  await expect(page.locator('.fuel-segment.filled')).toHaveCount(4)
+
+  await page.evaluate(() => {
+    const game = Reflect.get(window, 'hudTestGame') as import('../src/gameplay').GameState
+    game.fuel.depart()
+    game.planet = 4
+    game.fuel.arrive(4)
+  })
+  await expect(tube).toHaveAttribute('aria-valuenow', '0')
+  await expect(segments).toHaveCount(3)
+  await expect(page.locator('.fuel-segment.filled')).toHaveCount(0)
+  await expect(page.locator('.fuel-flame')).toBeHidden()
+  await page.evaluate(() => {
+    const game = Reflect.get(window, 'hudTestGame') as import('../src/gameplay').GameState
+    game.fuel.depart()
+    game.planet = 4
+    game.fuel.arrive(4, () => 0)
+  })
+  await expect(segments).toHaveCount(1)
+  await page.evaluate(() => {
+    const game = Reflect.get(window, 'hudTestGame') as import('../src/gameplay').GameState
+    game.fuel.collect(0)
+  })
+  await expect(tube).toHaveAttribute('aria-valuenow', '100')
+  await expect(page.locator('.fuel-flame')).toBeVisible()
+})
+
 test('rapid fuel collections play recorded names sequentially', async ({ page }) => {
   await page.goto('/')
   const result = await page.evaluate(async () => {

@@ -185,7 +185,6 @@ export class World {
   private exhaust = new THREE.Group()
   private letters: Letter[] = []
   private fuelKey = ''
-  private fuelDisplay = new THREE.Group()
   private guide = label('✦')
   private guideTail = [label('✦'), label('✦')]
   private surprise = new THREE.Group()
@@ -224,7 +223,7 @@ export class World {
     sun.shadow.camera.bottom = -25
     this.scene.add(sun)
     this.rocketGlow.position.set(0, 3, 0)
-    this.scene.add(this.environment, this.rocket, this.rover, this.exhaust, this.fuelDisplay, this.guide, ...this.guideTail, this.surprise, this.rocketGlow)
+    this.scene.add(this.environment, this.rocket, this.rover, this.exhaust, this.guide, ...this.guideTail, this.surprise, this.rocketGlow)
     this.guide.scale.set(1.3, 1.3, 1)
     this.buildSpace()
     const outer = new THREE.Mesh(new THREE.ConeGeometry(0.9, 2.7, 16), material('#ff9b4c'))
@@ -441,9 +440,7 @@ export class World {
   private buildFuel(state: GameState): void {
     for (const item of this.letters) { this.environment.remove(item.object); disposeObject(item.object) }
     this.letters = []
-    disposeObject(this.fuelDisplay)
     disposeObject(this.surprise)
-    this.fuelDisplay.clear()
     this.surprise.clear()
     state.fuel.required.forEach((character, i) => {
       const angle = i * Math.PI * 2 / 3 + state.planet * 0.7
@@ -465,15 +462,6 @@ export class World {
       group.visible = !collected
       this.environment.add(group)
       this.letters.push({ character, index: i, x, z, object: group, collected })
-
-      const segment = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.8, 0.5), material(collected ? '#70d7cf' : '#c4c9c4'))
-      segment.position.set(3.3, 0.6 + i * 0.9, 0)
-      this.fuelDisplay.add(segment)
-      const text = label(character)
-      text.position.set(3.3, 0.6 + i * 0.9, 0.4)
-      text.scale.set(0.9, 0.9, 1)
-      text.material.opacity = collected ? 1 : 0.4
-      this.fuelDisplay.add(text)
     })
     if (state.fuel.surprise >= 0) {
       if (state.fuel.surprise === 0 || state.fuel.surprise === 3) {
@@ -578,7 +566,6 @@ export class World {
       this.fuelKey = fuelKey
       this.buildFuel(state)
     }
-    this.fuelDisplay.visible = state.phase === 'ready' || state.phase === 'explore'
     this.rocketGlow.intensity = state.fuel.full && (state.phase === 'ready' || state.phase === 'explore') ? 4 + Math.sin(elapsed * 1.5) : 0
     this.surprise.visible = state.phase === 'explore' || state.phase === 'ready'
     if (state.fuel.surprise === 3 && this.surprise.children[0]) {
