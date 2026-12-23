@@ -1,30 +1,11 @@
-import { MusicPlayer } from './music-player'
-import type { MusicEvent, MusicScore } from './jazz-score'
 import type { Planet } from '../planets'
 import type { Phase } from '../gameplay'
 import { LandingSounds } from './landing-sounds'
-import { renderPlanetTheme } from './planet-themes'
-
-function theme(planet: Planet): MusicScore {
-  return {
-    tempo: planet.tempo,
-    bar(index) {
-      const offset = (index % 2) * 4
-      const events: MusicEvent[] = []
-      for (let beat = 0; beat < 4; beat++) {
-        const note = planet.notes[(offset + beat) % planet.notes.length]
-        events.push({ instrument: 'lead', beat, note, duration: 0.8, velocity: 0.55 })
-        if (beat % 2 === 0) events.push({ instrument: 'bass', beat, note: planet.notes[(index % 2) * 4] - 24, duration: 1.6, velocity: 0.55 })
-      }
-      return events
-    },
-  }
-}
+import { renderPlanetTheme, type AudioTheme } from './planet-themes'
 
 export class Sound {
   private context?: AudioContext
   private master?: GainNode
-  private music?: MusicPlayer
   private landingSounds?: LandingSounds
   private voice?: HTMLAudioElement
   private voiceFinish?: () => void
@@ -32,9 +13,10 @@ export class Sound {
   private fuelGeneration = 0
   private fuelTones = new Set<{ oscillator: OscillatorNode; gain: GainNode }>()
   private planet: Planet
-  private selectedMusic: Planet
+  private selectedMusic: AudioTheme
+  private phase?: Phase
   private muted = false
-  private readonly themeBuffers = new Map<string, Promise<AudioBuffer>>()
+  private readonly themeBuffers = new Map<AudioTheme, Promise<AudioBuffer>>()
   private themeSource?: { source: AudioBufferSourceNode; gain: GainNode }
   private themeRequest = 0
   private duck?: GainNode
@@ -42,7 +24,7 @@ export class Sound {
 
   constructor(planet: Planet) {
     this.planet = planet
-    this.selectedMusic = planet
+    this.selectedMusic = planet.id
   }
 
   async unlock(): Promise<void> {
@@ -53,52 +35,45 @@ export class Sound {
       this.master.connect(this.context.destination)
       this.duck = this.context.createGain()
       this.duck.connect(this.master)
-      this.music = new MusicPlayer(this.context, this.duck, theme(this.planet))
       this.landingSounds = new LandingSounds(this.context, this.master)
     }
     if (this.context.state !== 'running') await this.context.resume()
-    this.music?.start()
     this.selectMusic(this.selectedMusic)
   }
 
   setPlanet(planet: Planet): void {
     this.planet = planet
-    this.selectedMusic = planet
+    this.selectedMusic = planet.id
     this.previewIndex = -1
-    this.selectMusic(planet)
+    this.selectMusic(planet.id)
   }
 
   previewThemes(planets: readonly Planet[]): void {
-    this.previewIndex = (this.previewIndex + 1) % 2
-    const planet = planets.find((item) => item.id === (this.previewIndex === 0 ? 'mercury' : 'neptune'))
+    const ordered = [...planets.filter((item) => item.id === 'mercury' || item.id === 'neptune'),
+      ...planets.filter((item) => item.id !== 'mercury' && item.id !== 'neptune')]
+    if (ordered.length === 0) return
+    this.previewIndex = (this.previewIndex + 1) % ordered.length
+    const planet = ordered[this.previewIndex]
     if (planet) {
-      this.selectedMusic = planet
-      this.selectMusic(planet)
+      this.selectedMusic = planet.id
+      this.selectMusic(planet.id)
       console.info(`Music preview: ${planet.name}`)
     }
   }
 
-  private selectMusic(planet: Planet): void {
+  private selectMusic(themeId: AudioTheme): void {
     const context = this.context
     const output = this.duck
-    const music = this.music
-    if (!context || !output || !music) return
+    if (!context || !output) return
     const request = ++this.themeRequest
-    if (planet.id !== 'mercury' && planet.id !== 'neptune') {
-      music.setScore(theme(planet))
-      music.setVolume(1)
-      this.fadeTheme()
-      return
-    }
-    let buffer = this.themeBuffers.get(planet.id)
+    let buffer = this.themeBuffers.get(themeId)
     if (!buffer) {
-      buffer = renderPlanetTheme(planet.id, context.sampleRate)
-      this.themeBuffers.set(planet.id, buffer)
+      buffer = renderPlanetTheme(themeId, context.sampleRate)
+      this.themeBuffers.set(themeId, buffer)
     }
     void buffer.then((rendered) => {
       if (request !== this.themeRequest) return
       this.fadeTheme()
-      music.setVolume(0)
       const source = context.createBufferSource()
       const gain = context.createGain()
       source.buffer = rendered
@@ -110,8 +85,8 @@ export class Sound {
       source.start()
       this.themeSource = { source, gain }
     }).catch((error: unknown) => {
-      this.themeBuffers.delete(planet.id)
-      console.error(`Unable to render music for ${planet.id}:`, error)
+      this.themeBuffers.delete(themeId)
+      console.error(`Unable to render music for ${themeId}:`, error)
     })
   }
 
@@ -127,6 +102,16 @@ export class Sound {
 
   update(phase: Phase, timer: number): void {
     this.landingSounds?.update(phase, timer)
+    if (phase !== this.phase) {
+      if (phase === 'space') {
+        this.selectedMusic = 'space'
+        this.selectMusic('space')
+      } else if (this.phase === 'space' && this.selectedMusic === 'space') {
+        this.selectedMusic = this.planet.id
+        this.selectMusic(this.selectedMusic)
+      }
+      this.phase = phase
+    }
   }
 
   stopVoice(): void {

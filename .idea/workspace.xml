@@ -4,15 +4,13 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="5548cf9a-c02f-4166-988b-de47f734e1ff" name="Changes" comment="initialize project structure with essential files and configurations">
+    <list default="true" id="5548cf9a-c02f-4166-988b-de47f734e1ff" name="Changes" comment="refactor fuel management and game state initialization; remove save functionality">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/README.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/fuel.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/fuel.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/gameplay.test.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/gameplay.test.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/gameplay.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/gameplay.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/main.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/save.ts" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/tests/game.e2e.ts" beforeDir="false" afterPath="$PROJECT_DIR$/tests/game.e2e.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/audio/planet-themes.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/audio/planet-themes.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/audio/sound.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/audio/sound.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/planets.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/planets.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/music.e2e.ts" beforeDir="false" afterPath="$PROJECT_DIR$/tests/music.e2e.ts" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -41,61 +39,61 @@
 }</component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.1909666830639183" />
-      <entry key="MS500" value="4.422628905027568" />
-      <entry key="S2" value="13.342177712183307" />
-      <entry key="S5" value="21.18498253983527" />
-      <entry key="S10" value="26.750676919507267" />
-      <entry key="S30" value="32.76901483448903" />
-      <entry key="S60" value="34.7544822467516" />
-      <entry key="M2" value="35.84207926025382" />
-      <entry key="M5" value="36.52802522379139" />
-      <entry key="M10" value="36.76251299091344" />
-      <entry key="M15" value="36.841339671404036" />
-      <entry key="M30" value="36.92050140176206" />
-      <entry key="H1" value="36.96056800168294" />
-      <entry key="H2" value="37.57627265165224" />
-      <entry key="H4" value="66.63878843567198" />
-      <entry key="D1" value="1056.3223356322828" />
-      <entry key="W1" value="1968.059161525443" />
+      <entry key="MS100" value="1.889732384221071" />
+      <entry key="MS500" value="4.480433254184222" />
+      <entry key="S2" value="6.181478930322271" />
+      <entry key="S5" value="6.653207896292843" />
+      <entry key="S10" value="6.82523559189153" />
+      <entry key="S30" value="9.808011014672623" />
+      <entry key="S60" value="27.35850572743257" />
+      <entry key="M2" value="74.2268935502762" />
+      <entry key="M5" value="175.88365464898936" />
+      <entry key="M10" value="250.82839620043336" />
+      <entry key="M15" value="284.9111205720655" />
+      <entry key="M30" value="325.1876962814299" />
+      <entry key="H1" value="348.0566193547364" />
+      <entry key="H2" value="360.81646893449977" />
+      <entry key="H4" value="395.31380888999706" />
+      <entry key="D1" value="1386.0586016317834" />
+      <entry key="W1" value="2302.4989006722744" />
     </decayedCancelled>
     <decayedSelected>
-      <entry key="MS100" value="3.188278405166876E-17" />
-      <entry key="MS500" value="5.020087044219067E-4" />
-      <entry key="S2" value="0.149684838077366" />
-      <entry key="S5" value="0.46781174891569977" />
-      <entry key="S10" value="0.6839676519512454" />
-      <entry key="S30" value="0.8810729216818483" />
-      <entry key="S60" value="0.9386548469388774" />
-      <entry key="M2" value="0.9688420134051156" />
-      <entry key="M5" value="0.987418330914595" />
-      <entry key="M10" value="0.9936892526915011" />
-      <entry key="M15" value="0.9957883976114168" />
-      <entry key="M30" value="0.9978919769264025" />
-      <entry key="H1" value="0.9989477034677301" />
-      <entry key="H2" value="1.0024741159697705" />
-      <entry key="H4" value="1.10920019939442" />
-      <entry key="D1" value="3.1954742176943354" />
-      <entry key="W1" value="4.671472523999875" />
+      <entry key="MS100" value="0.0" />
+      <entry key="MS500" value="0.0" />
+      <entry key="S2" value="3.590102921696457E-97" />
+      <entry key="S5" value="2.6426689358552828E-39" />
+      <entry key="S10" value="5.140689580061468E-20" />
+      <entry key="S30" value="3.718266038750424E-7" />
+      <entry key="S60" value="6.09775863637645E-4" />
+      <entry key="M2" value="0.024693640145544392" />
+      <entry key="M5" value="0.22752757912952196" />
+      <entry key="M10" value="0.4769985106156184" />
+      <entry key="M15" value="0.610489242128047" />
+      <entry key="M30" value="0.7813381099944351" />
+      <entry key="H1" value="0.8839353272032553" />
+      <entry key="H2" value="0.943000747684582" />
+      <entry key="H4" value="1.0757946336428585" />
+      <entry key="D1" value="3.179229578214163" />
+      <entry key="W1" value="4.668072525935908" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="0.43320558622384125" />
-      <entry key="MS500" value="4.166650741324966" />
-      <entry key="S2" value="13.318370821391126" />
-      <entry key="S5" value="21.421048855183916" />
-      <entry key="S10" value="27.235641510968865" />
-      <entry key="S30" value="33.5516040167959" />
-      <entry key="S60" value="35.638557648613826" />
-      <entry key="M2" value="36.78217324936928" />
-      <entry key="M5" value="37.5035772265668" />
-      <entry key="M10" value="37.75020640970916" />
-      <entry key="M15" value="37.83311680783568" />
-      <entry key="M30" value="37.916380700616266" />
-      <entry key="H1" value="37.95850759766506" />
-      <entry key="H2" value="38.57824134164618" />
-      <entry key="H4" value="67.74771777542058" />
-      <entry key="D1" value="1059.5176955803393" />
-      <entry key="W1" value="1972.7306100576304" />
+      <entry key="MS100" value="1.843080198468627" />
+      <entry key="MS500" value="4.456766180527549" />
+      <entry key="S2" value="6.1730287500796726" />
+      <entry key="S5" value="6.6495396972928695" />
+      <entry key="S10" value="6.823348759331173" />
+      <entry key="S30" value="9.80713262403422" />
+      <entry key="S60" value="27.357940419984242" />
+      <entry key="M2" value="74.24942383210801" />
+      <entry key="M5" value="176.1071986627688" />
+      <entry key="M10" value="251.30165794112244" />
+      <entry key="M15" value="285.5185090968204" />
+      <entry key="M30" value="325.9670974450458" />
+      <entry key="H1" value="348.9394708041064" />
+      <entry key="H2" value="361.75889532026275" />
+      <entry key="H4" value="396.38929058734027" />
+      <entry key="D1" value="1389.237709039481" />
+      <entry key="W1" value="2307.16694800947" />
     </decayedShown>
   </component>
   <component name="ProjectColorInfo">{
@@ -165,7 +163,7 @@
       <workItem from="1797929876895" duration="2695000" />
       <workItem from="1797946420133" duration="5671000" />
       <workItem from="1798041805520" duration="53000" />
-      <workItem from="1798041868606" duration="1148000" />
+      <workItem from="1798041868606" duration="2888000" />
     </task>
     <task id="LOCAL-00001" summary="initialize project structure with essential files and configurations">
       <option name="closed" value="true" />
@@ -175,7 +173,15 @@
       <option name="project" value="LOCAL" />
       <updated>1797967571399</updated>
     </task>
-    <option name="localTasksCounter" value="2" />
+    <task id="LOCAL-00002" summary="refactor fuel management and game state initialization; remove save functionality">
+      <option name="closed" value="true" />
+      <created>1798043456015</created>
+      <option name="number" value="00002" />
+      <option name="presentableId" value="LOCAL-00002" />
+      <option name="project" value="LOCAL" />
+      <updated>1798043456015</updated>
+    </task>
+    <option name="localTasksCounter" value="3" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -183,6 +189,7 @@
   </component>
   <component name="VcsManagerConfiguration">
     <MESSAGE value="initialize project structure with essential files and configurations" />
-    <option name="LAST_COMMIT_MESSAGE" value="initialize project structure with essential files and configurations" />
+    <MESSAGE value="refactor fuel management and game state initialization; remove save functionality" />
+    <option name="LAST_COMMIT_MESSAGE" value="refactor fuel management and game state initialization; remove save functionality" />
   </component>
 </project>

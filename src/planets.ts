@@ -1,5 +1,7 @@
+export type PlanetId = 'mercury' | 'venus' | 'earth' | 'mars' | 'jupiter' | 'saturn' | 'uranus' | 'neptune'
+
 export interface Planet {
-  id: string
+  id: PlanetId
   name: string
   color: string
   ground: string
