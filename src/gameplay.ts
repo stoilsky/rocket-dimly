@@ -25,12 +25,12 @@ function steer(heading: number, speed: number, input: Input, dt: number, maxSpee
 
 export class GameState {
   fuel = new Fuel()
-  phase: Phase = 'ready'
+  phase: Phase = 'space'
   planet = 2
   timer = 0
   count = 9
-  shipX = planetPosition(2, 0).x
-  shipY = planetPosition(2, 0).y
+  shipX = 0
+  shipY = 0
   shipHeading = -3 * Math.PI / 4
   shipSpeed = 0
   roverX = 0
@@ -41,6 +41,10 @@ export class GameState {
   orbitTime = 0
   private spaceArmed = false
   private readyArmed = true
+
+  constructor() {
+    this.fuel.depart()
+  }
 
   cancelCountdown(): boolean {
     if (this.phase !== 'countdown') return false

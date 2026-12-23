@@ -4,8 +4,15 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="5548cf9a-c02f-4166-988b-de47f734e1ff" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/.idea/modules.xml" afterDir="false" />
+    <list default="true" id="5548cf9a-c02f-4166-988b-de47f734e1ff" name="Changes" comment="initialize project structure with essential files and configurations">
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/README.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/fuel.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/fuel.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/gameplay.test.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/gameplay.test.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/gameplay.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/gameplay.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/main.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/save.ts" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/game.e2e.ts" beforeDir="false" afterPath="$PROJECT_DIR$/tests/game.e2e.ts" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -34,61 +41,61 @@
 }</component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.9461098411565438" />
-      <entry key="MS500" value="3.8254559307257794" />
-      <entry key="S2" value="4.651445470287498" />
-      <entry key="S5" value="4.855341690428508" />
-      <entry key="S10" value="4.926761578107558" />
-      <entry key="S30" value="4.9753849452922045" />
-      <entry key="S60" value="5.005958878714154" />
-      <entry key="M2" value="6.63136242530859" />
-      <entry key="M5" value="36.920153807965484" />
-      <entry key="M10" value="128.90253999170477" />
-      <entry key="M15" value="221.98909637898822" />
-      <entry key="M30" value="409.2760015113006" />
-      <entry key="H1" value="573.0209818131343" />
-      <entry key="H2" value="746.2271501424736" />
-      <entry key="H4" value="1043.2247228653393" />
-      <entry key="D1" value="1831.132585741764" />
-      <entry key="W1" value="2082.877768147449" />
+      <entry key="MS100" value="1.1909666830639183" />
+      <entry key="MS500" value="4.422628905027568" />
+      <entry key="S2" value="13.342177712183307" />
+      <entry key="S5" value="21.18498253983527" />
+      <entry key="S10" value="26.750676919507267" />
+      <entry key="S30" value="32.76901483448903" />
+      <entry key="S60" value="34.7544822467516" />
+      <entry key="M2" value="35.84207926025382" />
+      <entry key="M5" value="36.52802522379139" />
+      <entry key="M10" value="36.76251299091344" />
+      <entry key="M15" value="36.841339671404036" />
+      <entry key="M30" value="36.92050140176206" />
+      <entry key="H1" value="36.96056800168294" />
+      <entry key="H2" value="37.57627265165224" />
+      <entry key="H4" value="66.63878843567198" />
+      <entry key="D1" value="1056.3223356322828" />
+      <entry key="W1" value="1968.059161525443" />
     </decayedCancelled>
     <decayedSelected>
-      <entry key="MS100" value="0.0" />
-      <entry key="MS500" value="0.0" />
-      <entry key="S2" value="1.6096850601364757E-137" />
-      <entry key="S5" value="2.4977380861594227E-55" />
-      <entry key="S10" value="7.808357306210926E-28" />
-      <entry key="S30" value="1.8710773930345723E-9" />
-      <entry key="S60" value="7.471133251391519E-5" />
-      <entry key="M2" value="0.014960806820731821" />
-      <entry key="M5" value="0.35990170274256506" />
-      <entry key="M10" value="1.0390605201234928" />
-      <entry key="M15" value="1.4795570379690859" />
-      <entry key="M30" value="2.10680909208546" />
-      <entry key="H1" value="2.51404411812093" />
-      <entry key="H2" value="2.7462937819636934" />
-      <entry key="H4" value="2.8703450274492464" />
-      <entry key="D1" value="2.977991085885776" />
-      <entry key="W1" value="2.996845938247238" />
+      <entry key="MS100" value="3.188278405166876E-17" />
+      <entry key="MS500" value="5.020087044219067E-4" />
+      <entry key="S2" value="0.149684838077366" />
+      <entry key="S5" value="0.46781174891569977" />
+      <entry key="S10" value="0.6839676519512454" />
+      <entry key="S30" value="0.8810729216818483" />
+      <entry key="S60" value="0.9386548469388774" />
+      <entry key="M2" value="0.9688420134051156" />
+      <entry key="M5" value="0.987418330914595" />
+      <entry key="M10" value="0.9936892526915011" />
+      <entry key="M15" value="0.9957883976114168" />
+      <entry key="M30" value="0.9978919769264025" />
+      <entry key="H1" value="0.9989477034677301" />
+      <entry key="H2" value="1.0024741159697705" />
+      <entry key="H4" value="1.10920019939442" />
+      <entry key="D1" value="3.1954742176943354" />
+      <entry key="W1" value="4.671472523999875" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="1.9079185115259545" />
-      <entry key="MS500" value="3.812563739353649" />
-      <entry key="S2" value="4.6475709303324955" />
-      <entry key="S5" value="4.853725579413161" />
-      <entry key="S10" value="4.925941831615465" />
-      <entry key="S30" value="4.975109036964857" />
-      <entry key="S60" value="5.005893027722942" />
-      <entry key="M2" value="6.646117408870533" />
-      <entry key="M5" value="37.27844797612748" />
-      <entry key="M10" value="129.93853631313422" />
-      <entry key="M15" value="223.46530711710767" />
-      <entry key="M30" value="411.3799899907141" />
-      <entry key="H1" value="575.5331712333381" />
-      <entry key="H2" value="748.9723613486841" />
-      <entry key="H4" value="1046.0944586762303" />
-      <entry key="D1" value="1834.1104544224247" />
-      <entry key="W1" value="2085.8745957397628" />
+      <entry key="MS100" value="0.43320558622384125" />
+      <entry key="MS500" value="4.166650741324966" />
+      <entry key="S2" value="13.318370821391126" />
+      <entry key="S5" value="21.421048855183916" />
+      <entry key="S10" value="27.235641510968865" />
+      <entry key="S30" value="33.5516040167959" />
+      <entry key="S60" value="35.638557648613826" />
+      <entry key="M2" value="36.78217324936928" />
+      <entry key="M5" value="37.5035772265668" />
+      <entry key="M10" value="37.75020640970916" />
+      <entry key="M15" value="37.83311680783568" />
+      <entry key="M30" value="37.916380700616266" />
+      <entry key="H1" value="37.95850759766506" />
+      <entry key="H2" value="38.57824134164618" />
+      <entry key="H4" value="67.74771777542058" />
+      <entry key="D1" value="1059.5176955803393" />
+      <entry key="W1" value="1972.7306100576304" />
     </decayedShown>
   </component>
   <component name="ProjectColorInfo">{
@@ -122,24 +129,24 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent"><![CDATA[{
-  "keyToString": {
-    "ModuleVcsDetector.initialDetectionPerformed": "true",
-    "RunOnceActivity.ShowReadmeOnStart": "true",
-    "RunOnceActivity.git.unshallow": "true",
-    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
-    "copilot.chat.legacySessionMetadata.migrated": "true",
-    "javascript.preferred.runtime.type.id": "node",
-    "last_opened_file_path": "/Users/stoilstoychev/WebstormProjects/rocket-dimly",
-    "node.js.detected.package.eslint": "true",
-    "node.js.detected.package.tslint": "true",
-    "node.js.selected.package.eslint": "(autodetect)",
-    "node.js.selected.package.tslint": "(autodetect)",
-    "nodejs_package_manager_path": "npm",
-    "settings.editor.selected.configurable": "preferences.pluginManager",
-    "ts.external.directory.path": "/Users/stoilstoychev/WebstormProjects/rocket-dimly/node_modules/@typescript/typescript-darwin-arm64/lib"
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
+    &quot;copilot.chat.legacySessionMetadata.migrated&quot;: &quot;true&quot;,
+    &quot;javascript.preferred.runtime.type.id&quot;: &quot;node&quot;,
+    &quot;last_opened_file_path&quot;: &quot;/Users/stoilstoychev/WebstormProjects/rocket-dimly&quot;,
+    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
+    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
+    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
+    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
+    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
+    &quot;settings.editor.selected.configurable&quot;: &quot;preferences.pluginManager&quot;,
+    &quot;ts.external.directory.path&quot;: &quot;/Users/stoilstoychev/WebstormProjects/rocket-dimly/node_modules/@typescript/typescript-darwin-arm64/lib&quot;
   }
-}]]></component>
+}</component>
   <component name="SharedIndexes">
     <attachedChunks>
       <set>
@@ -156,11 +163,26 @@
       <updated>1797862218718</updated>
       <workItem from="1797862219745" duration="6053000" />
       <workItem from="1797929876895" duration="2695000" />
-      <workItem from="1797946420133" duration="2481000" />
+      <workItem from="1797946420133" duration="5671000" />
+      <workItem from="1798041805520" duration="53000" />
+      <workItem from="1798041868606" duration="1148000" />
     </task>
+    <task id="LOCAL-00001" summary="initialize project structure with essential files and configurations">
+      <option name="closed" value="true" />
+      <created>1797967571399</created>
+      <option name="number" value="00001" />
+      <option name="presentableId" value="LOCAL-00001" />
+      <option name="project" value="LOCAL" />
+      <updated>1797967571399</updated>
+    </task>
+    <option name="localTasksCounter" value="2" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
     <option name="version" value="3" />
+  </component>
+  <component name="VcsManagerConfiguration">
+    <MESSAGE value="initialize project structure with essential files and configurations" />
+    <option name="LAST_COMMIT_MESSAGE" value="initialize project structure with essential files and configurations" />
   </component>
 </project>

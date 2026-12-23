@@ -6,6 +6,31 @@ import { ALPHABET, ORBIT_RADII, PLANETS, planetPosition } from './planets'
 const idle = { x: 0, y: 0, held: false }
 const held = { ...idle, held: true }
 
+function readyGame(): GameState {
+  const game = new GameState()
+  game.phase = 'ready'
+  game.fuel = new Fuel()
+  return game
+}
+
+describe('new game', () => {
+  it('starts in space at the center with fresh progress and can land on Earth', () => {
+    const game = new GameState()
+    expect(game.phase).toBe('space')
+    expect([game.shipX, game.shipY]).toEqual([0, 0])
+    expect(game.fuel.launched).toBe(true)
+    expect(game.fuel.counts).toEqual({})
+    game.update(idle, 0.01)
+    const earth = planetPosition(2, game.orbitTime)
+    game.shipX = earth.x - 0.04
+    game.shipY = earth.y
+    game.update({ x: 1, y: 0, held: false }, 0.01)
+    expect(game.phase).toBe('landing')
+    expect(game.planet).toBe(2)
+    expect(game.fuel.required).toHaveLength(1)
+  })
+})
+
 describe('voice assets', () => {
   it('has a pre-recorded letter for every letter in the game', () => {
     const assets = import.meta.glob('../public/audio/bg/letters/*.mp3')
@@ -17,7 +42,7 @@ describe('voice assets', () => {
 
 describe('launch', () => {
   it('counts down only while a button is held and restarts from nine after release', () => {
-    const game = new GameState()
+    const game = readyGame()
     expect(game.update(held, 0.1)).toEqual([{ type: 'number', value: 9 }])
     expect(game.update(held, 1)).toEqual([{ type: 'number', value: 8 }])
     expect(game.update(idle, 0.1)).toEqual([{ type: 'abort' }])
@@ -37,7 +62,7 @@ describe('launch', () => {
   })
 
   it('requires a fresh press after focus is lost', () => {
-    const game = new GameState()
+    const game = readyGame()
     game.update(held, 0.1)
     expect(game.cancelCountdown()).toBe(true)
     game.update(held, 1)
@@ -48,8 +73,28 @@ describe('launch', () => {
   })
 
   describe('rocket fuel', () => {
+    it('marks a planet complete only after collecting its letters and keeps it complete on revisits', () => {
+      const fuel = new Fuel()
+      expect(fuel.completed.every((value) => !value)).toBe(true)
+      fuel.arrive(3)
+      fuel.collect(0)
+      fuel.collect(1)
+      expect(fuel.visited[3]).toBe(true)
+      expect(fuel.completed[3]).toBe(false)
+      fuel.collect(2)
+      expect(fuel.completed[3]).toBe(true)
+      fuel.depart()
+      fuel.arrive(2, () => 0)
+      expect(fuel.completed[2]).toBe(false)
+      fuel.collect(0)
+      expect(fuel.completed[2]).toBe(true)
+      fuel.depart()
+      fuel.arrive(3, () => 0)
+      expect(fuel.completed[3]).toBe(true)
+    })
+
     it('only allows the first Earth launch for free and keeps duplicates as separate segments', () => {
-      const game = new GameState()
+      const game = readyGame()
       expect(game.fuel.required).toEqual([])
       expect(game.fuel.canLaunch(2)).toBe(true)
       game.fuel.depart()
@@ -83,16 +128,12 @@ describe('launch', () => {
       expect(fuel.surprise).not.toBe(previous)
     })
 
-    it('restores partial fuel and lets a reboarded player return to the rover', () => {
-      const game = new GameState()
+    it('keeps partial fuel and lets a reboarded player return to the rover', () => {
+      const game = readyGame()
       game.fuel.depart()
       game.planet = 3
       game.fuel.arrive(3)
       game.fuel.collect(1)
-      const loaded = Fuel.load(JSON.parse(JSON.stringify(game.fuel.save())))
-      expect(loaded?.filled).toEqual([false, true, false])
-      expect(loaded?.required).toEqual(game.fuel.required)
-      game.fuel = loaded!
       expect(game.update(held, 0.1)).toEqual([{ type: 'fuel-needed' }])
       game.update(idle, 0.1)
       game.update({ ...idle, x: 1 }, 0.1)

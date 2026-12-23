@@ -1,6 +1,6 @@
 # Ракета Димли
 
-A gentle Bulgarian alphabet adventure for a young player. Launch from Earth, fly to any of eight planets, collect letters with the rover, and return to the rocket to travel again. There are no fail states or timers in exploration.
+A gentle Bulgarian alphabet adventure for a young player. Fly to any of eight planets, collect letters with the rover, and return to the rocket to travel again. There are no fail states or timers in exploration.
 
 ## Play
 
@@ -15,9 +15,9 @@ Open the address printed by Vite. Audio may require a keyboard press or click fi
 
 - **Gamepad:** hold any button to count down; releasing it cancels the launch. Use the left stick to fly or drive in the direction shown on screen.
 - **Keyboard:** hold Space to launch and use WASD or the arrow keys to fly and drive. The on-screen launch button can also be held with a pointer.
-- The space view shows the whole solar system as the planets slowly orbit the Sun; sizes, distances and speeds are exaggerated for play. The nearest planet is highlighted and named, and the camera zooms in as the rocket approaches it. The rocket turns and accelerates like the rover. Fly near a planet to land automatically. Drive over the floating letters to hear them. Once the rover has moved away from the rocket, drive back to it to launch again.
-- The first launch from Earth is free. On a first visit, collect the three letters shown in the fuel tank; revisits require one less-frequently collected letter. Drive back to the rocket when the tank is full. If you return early, move the stick to go back out and collect the missing letters.
-- The space map suggests an unvisited planet; select a marker or fly toward any planet. Fuel, visits and letter counts are saved locally in the browser, and missing letters reappear after reloading.
+- The space view shows the whole solar system as the planets slowly orbit the Sun; sizes, distances and speeds are exaggerated for play. The camera zooms in as the rocket approaches a planet. The rocket turns and accelerates like the rover. Fly near a planet to land automatically. Drive over the floating letters to hear them. Once the rover has moved away from the rocket, drive back to it to launch again.
+- On a first visit, collect the three letters shown in the fuel tank; revisits require one less-frequently collected letter. Drive back to the rocket when the tank is full. If you return early, move the stick to go back out and collect the missing letters.
+- Collect all the letters on a planet to mark it with a flag in the space view. Fly toward any planet. Refreshing starts a new journey in the center of the solar system; progress is not saved.
 - The music button mutes music, speech and sound effects. In the development server, press **F** to fill the current tank, or **M** to alternate between the Mercury and Neptune music previews without changing the current planet. Landing on a planet restores its music.
 
 The gas and ice giants have imagined solid exploration surfaces for play, rather than scientifically accurate landings. Planet music and landing and rover-deployment sound effects are generated locally. Existing Bulgarian speech is prerecorded using `bg-BG-KalinaNeural` and `bg-BG-BorislavNeural`; check applicable Microsoft service terms before distributing those recordings. The ready-for-flight phrase uses the local MIT-licensed bgmtts2 `woman3` voice. Speech playback does not use browser text-to-speech.

@@ -16,9 +16,6 @@ header { position: fixed; top: 26px; left: 32px; right: 32px; display: flex; jus
 .location-icon { display: grid; place-items: center; width: 34px; height: 34px; background: #f2d394; border-radius: 11px; color: #ac7852; }
 .location small { font-size: 8px; letter-spacing: .15em; color: #aa9481; }
 .location strong { font-size: 15px; line-height: 1.2; }
-.location.is-space { background: #20335aef; border: 1px solid #ffffff88; color: #fffaf0; }
-.location.is-space small { color: #f3cb7c; }
-.location.is-space strong { font-size: 20px; }
 .status { position: fixed; bottom: 35px; left: 50%; transform: translateX(-50%); width: min(390px, calc(100vw - 32px)); padding: 20px 24px 17px; text-align: center; background: #fffaf2f0; border: 1px solid #fff; border-radius: 25px; box-shadow: 0 12px 45px #4d55472c; color: #584b47; }
 .eyebrow { font-size: 10px; font-weight: 900; letter-spacing: .18em; color: #c39273; }
 .status-title { font-size: clamp(24px, 4vw, 32px); font-weight: 900; line-height: 1.2; margin: 6px 0 2px; }
@@ -42,21 +39,15 @@ header { position: fixed; top: 26px; left: 32px; right: 32px; display: flex; jus
 .launch-button.fuel-ready span { display: inline-block; animation: fuel-hint 1.8s ease-in-out infinite; }
 .fuel-button-icon { display: none; }
 .launch-button.fuel-ready .fuel-button-icon { display: inline-grid; place-items: center; margin-left: 12px; width: 40px; height: 40px; border: 2px solid white; border-radius: 50%; font-size: 24px; animation: fuel-hint 1.8s ease-in-out infinite; }
-.planet-picker { position: fixed; left: 50%; top: 24px; transform: translateX(-50%); display: flex; gap: 9px; padding: 8px 12px; border-radius: 24px; background: #20335ac9; }
-.planet-choice { display: grid; place-items: center; width: 25px; height: 25px; padding: 0; border: 0; border-radius: 50%; color: #fff9dd; font-size: 12px; }
-.planet-choice.unvisited { animation: planet-shine 2.8s ease-in-out infinite; }
-.planet-choice.suggested { outline: 3px solid #fff1ae; outline-offset: 3px; }
 @keyframes fuel-fill { 0% { transform: scale(.7); } 55% { transform: scale(1.13); } 100% { transform: scale(1); } }
 @keyframes fuel-hint { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.25); filter: brightness(1.3); } }
-@keyframes planet-shine { 0%, 100% { box-shadow: 0 0 2px #fff9; } 50% { box-shadow: 0 0 12px #fff9; } }
 @media (max-width: 600px) {
   header { top: 16px; left: 16px; right: 16px; }
   .brand strong { font-size: 12px; }
   .location { left: 16px; top: 76px; }
   .status { bottom: 18px; }
   .fuel-hud { left: 16px; top: 145px; }
-  .planet-picker { top: 135px; gap: 5px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .fuel-segment.filled, .fuel-hud.hint .fuel-segment.next, .launch-button.fuel-ready span, .launch-button.fuel-ready .fuel-button-icon, .planet-choice.unvisited { animation: none; }
+  .fuel-segment.filled, .fuel-hud.hint .fuel-segment.next, .launch-button.fuel-ready span, .launch-button.fuel-ready .fuel-button-icon { animation: none; }
 }

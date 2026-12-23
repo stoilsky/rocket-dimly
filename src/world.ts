@@ -98,6 +98,32 @@ function planetLabel(text: string): THREE.Sprite {
   return sprite
 }
 
+function planetFlag(radius: number): THREE.Sprite {
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 128
+  const context = canvas.getContext('2d')
+  if (!context) throw new Error('Canvas flag rendering is unavailable')
+  context.lineJoin = 'round'
+  context.lineWidth = 8
+  context.strokeStyle = '#533c3a'
+  context.fillStyle = '#fff4d8'
+  context.strokeRect(22, 12, 12, 104)
+  context.fillRect(22, 12, 12, 104)
+  context.fillStyle = '#e15c4e'
+  context.beginPath()
+  context.moveTo(34, 16)
+  context.lineTo(106, 16)
+  context.lineTo(90, 38)
+  context.lineTo(106, 60)
+  context.lineTo(34, 60)
+  context.closePath()
+  context.stroke()
+  context.fill()
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(canvas), transparent: true, depthWrite: false }))
+  sprite.scale.set(radius * 1.4, radius * 1.4, 1)
+  return sprite
+}
+
 function voxelPlanet(planet: Planet, radius: number): THREE.InstancedMesh {
   const steps = 18
   const size = radius * 2 / steps
@@ -173,13 +199,11 @@ export class World {
   private spaceRocket = new THREE.Group()
   private spacePlanets: THREE.Group[] = []
   private spaceLabels: THREE.Sprite[] = []
-  private spaceHighlights: THREE.Mesh[] = []
-  private spaceVisitMarks: THREE.Sprite[] = []
+  private spaceFlags: THREE.Sprite[] = []
   private spaceSunLabel = planetLabel('Слънце')
   private spaceFocus = new THREE.Vector3()
   private lastSpaceElapsed = 0
   nearestPlanetIndex = 0
-  suggestedPlanetIndex = -1
   private inSpace = false
 
   constructor(container: HTMLElement) {
@@ -258,21 +282,12 @@ export class World {
       }
       const name = planetLabel(planet.name)
       group.add(name)
-      const highlightRadius = radius * (planet.id === 'saturn' || planet.id === 'uranus' ? 2.2 : 1.3)
-      const highlight = new THREE.Mesh(
-        new THREE.RingGeometry(highlightRadius, highlightRadius + 0.16, 64),
-        new THREE.MeshBasicMaterial({ color: '#ffe3a2', transparent: true, opacity: 0.8, depthTest: false, side: THREE.DoubleSide }),
-      )
-      highlight.visible = false
-      group.add(highlight)
-      const visitMark = label('✦')
-      visitMark.position.set(radius * 0.9, radius + 1.5, 0)
-      visitMark.scale.set(1.6, 1.6, 1)
-      group.add(visitMark)
-      this.spaceVisitMarks.push(visitMark)
+      const flag = planetFlag(radius)
+      flag.visible = false
+      group.add(flag)
+      this.spaceFlags.push(flag)
       this.spacePlanets.push(group)
       this.spaceLabels.push(name)
-      this.spaceHighlights.push(highlight)
       this.spaceScene.add(group)
     })
     const rocket = voxel(rocketModel, 0.34)
@@ -549,13 +564,10 @@ export class World {
       this.camera.lookAt(this.spaceFocus)
       this.camera.updateProjectionMatrix()
       this.camera.updateMatrixWorld()
-      this.spaceHighlights.forEach((highlight, index) => {
-        highlight.visible = index === this.nearestPlanetIndex
-        highlight.quaternion.copy(this.camera.quaternion)
-      })
-      this.spaceVisitMarks.forEach((mark, index) => {
-        mark.material.opacity = state.fuel.visited[index] ? 0.7 : 0.55 + 0.25 * Math.sin(elapsed * 2 + index)
-        mark.scale.setScalar(index === this.suggestedPlanetIndex ? 2.8 : state.fuel.visited[index] ? 1.4 : 2)
+      const cameraDirection = this.camera.getWorldDirection(new THREE.Vector3())
+      this.spaceFlags.forEach((flag, index) => {
+        flag.visible = state.fuel.completed[index]
+        flag.position.copy(cameraDirection).multiplyScalar(-SPACE_PLANET_RADII[index] * 1.2)
       })
       this.layoutSpaceLabels()
       return undefined

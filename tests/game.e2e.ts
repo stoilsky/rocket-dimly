@@ -4,64 +4,61 @@ declare global {
   interface Window { testControls: { x: number; y: number; held: boolean } }
 }
 
-test('launch countdown aborts on release and starts again from nine', async ({ page }) => {
-  const errors: string[] = []
-  page.on('pageerror', (error) => errors.push(error.message))
-  await page.goto('/')
-  await expect(page.locator('#planet-name')).toHaveText('Земя')
-  await expect(page.locator('#status-title')).toHaveText('Започни изтрелване')
-  await page.keyboard.down('Space')
-  await expect(page.locator('#status-title')).toHaveText('9')
-  await expect(page.locator('#status-title')).toHaveText('8', { timeout: 5000 })
-  await page.keyboard.up('Space')
-  await expect(page.locator('#status-title')).toHaveText('Започни изтрелване')
-  await page.keyboard.down('Space')
-  await expect(page.locator('#status-title')).toHaveText('9')
-  await page.keyboard.up('Space')
-  expect(errors).toEqual([])
-})
-
-test('partial fuel survives reload, blocks launch and debug fill permits countdown', async ({ page }) => {
+test('a fresh centered space session ignores old saves and resets progress on reload', async ({ page }) => {
   await page.addInitScript(() => {
-    if (!sessionStorage.getItem('fuel-fixture')) {
+    if (!localStorage.getItem('rocket-dimly-space-v1')) {
       localStorage.setItem('rocket-dimly-space-v1', JSON.stringify({
         planet: 3, phase: 'ready', shipX: 0, shipY: 0, orbitTime: 0,
         roverX: 3, roverZ: 3, heading: 0, leftRocket: false,
         fuel: { launched: true, visited: [false, false, true, true, false, false, false, false],
           counts: { К: 1 }, required: ['К', 'Л', 'М'], filled: [true, false, false], surprise: -1 },
       }))
-      sessionStorage.setItem('fuel-fixture', '1')
     }
   })
   await page.goto('/')
-  await expect(page.locator('.fuel-segment')).toHaveCount(3)
-  await expect(page.locator('.fuel-segment.filled')).toHaveCount(1)
-  const missing = await page.evaluate(async () => {
+  await expect(page.locator('#flight-hint')).toBeVisible()
+  await expect(page.locator('#status')).toBeHidden()
+  await expect(page.locator('.location')).toBeHidden()
+  await expect(page.locator('#planet-picker')).toHaveCount(0)
+  const saved = await page.evaluate(() => localStorage.getItem('rocket-dimly-space-v1'))
+  const initial = await page.evaluate(async () => {
     const worldUrl = '/src/world.ts'
-    const saveUrl = '/src/save.ts'
     const { World } = await import(worldUrl)
-    const { loadGame } = await import(saveUrl)
-    const container = document.createElement('div')
-    document.body.appendChild(container)
-    const world = new World(container)
-    world.update(loadGame(), 0)
-    const visibility = world.letters.map((letter: { object: { visible: boolean } }) => letter.object.visible)
-    world.renderer.dispose()
-    container.remove()
-    return visibility
+    return await new Promise((resolve) => {
+      const update = World.prototype.update
+      World.prototype.update = function (game: import('../src/gameplay').GameState, elapsed: number) {
+        World.prototype.update = update
+        const snapshot = { phase: game.phase, x: game.shipX, y: game.shipY, visited: [...game.fuel.visited], counts: { ...game.fuel.counts } }
+        game.phase = 'ready'
+        game.planet = 3
+        game.shipX = 0.6
+        game.fuel.arrive(3)
+        game.fuel.collect(0)
+        resolve(snapshot)
+        return update.call(this, game, elapsed)
+      }
+    })
   })
-  expect(missing).toEqual([false, true, true])
-  await page.keyboard.press('Space')
-  await expect(page.locator('#status-title')).toHaveText('Започни изтрелване')
+  expect(initial).toEqual({ phase: 'space', x: 0, y: 0, visited: [false, false, true, false, false, false, false, false], counts: {} })
+  await expect(page.locator('#fuel-hud')).toBeVisible()
+  await page.waitForTimeout(2100)
+  expect(await page.evaluate(() => localStorage.getItem('rocket-dimly-space-v1'))).toBe(saved)
   await page.reload()
-  await expect(page.locator('.fuel-segment.filled')).toHaveCount(1)
-  await page.keyboard.press('KeyF')
-  await expect(page.locator('.fuel-segment.filled')).toHaveCount(3)
-  await page.reload()
-  await expect(page.locator('.fuel-segment.filled')).toHaveCount(3)
-  await page.keyboard.down('Space')
-  await expect(page.locator('#status-title')).toHaveText('9')
-  await page.keyboard.up('Space')
+  await expect(page.locator('#flight-hint')).toBeVisible()
+  const restarted = await page.evaluate(async () => {
+    const worldUrl = '/src/world.ts'
+    const { World } = await import(worldUrl)
+    return await new Promise((resolve) => {
+      const update = World.prototype.update
+      World.prototype.update = function (game: import('../src/gameplay').GameState, elapsed: number) {
+        World.prototype.update = update
+        resolve({ phase: game.phase, x: game.shipX, y: game.shipY, visited: [...game.fuel.visited], counts: { ...game.fuel.counts } })
+        return update.call(this, game, elapsed)
+      }
+    })
+  })
+  expect(restarted).toEqual(initial)
+  expect(await page.evaluate(() => localStorage.getItem('rocket-dimly-space-v1'))).toBe(saved)
 })
 
 test('rapid fuel collections play recorded names sequentially', async ({ page }) => {
@@ -167,7 +164,6 @@ test('the full orbiting solar system stays in view on wide and narrow screens', 
       game.shipY = nearEarth.y
       for (let i = 0; i < 80; i++) world.update(game, 2800 + i * 0.05)
       const closeZoom = world.camera.zoom
-      const highlighted = world.spaceHighlights.map((item: { visible: boolean }) => item.visible)
       const focusedIndex = world.nearestPlanetIndex
       game.shipX = 0
       game.shipY = 0
@@ -178,7 +174,7 @@ test('the full orbiting solar system stays in view on wide and narrow screens', 
       const groundZoom = world.camera.zoom
       container.remove()
       world.renderer.dispose()
-      return { start, end, voxelModels, outermostX, outermostY, labelEdgeX, labelEdgeY, closeZoom, farZoom, groundZoom, highlighted, focusedIndex, labelsOverlap, minVisibleLabels }
+      return { start, end, voxelModels, outermostX, outermostY, labelEdgeX, labelEdgeY, closeZoom, farZoom, groundZoom, focusedIndex, labelsOverlap, minVisibleLabels }
     })
     expect(result.voxelModels).toBe(true)
     expect(Math.max(result.outermostX, result.outermostY)).toBeGreaterThan(0.86)
@@ -190,8 +186,6 @@ test('the full orbiting solar system stays in view on wide and narrow screens', 
     expect(result.farZoom).toBeLessThan(1.01)
     expect(result.groundZoom).toBe(1)
     expect(result.focusedIndex).toBe(2)
-    expect(result.highlighted.filter(Boolean)).toHaveLength(1)
-    expect(result.highlighted[2]).toBe(true)
     expect(result.start).toHaveLength(8)
     for (let i = 0; i < result.start.length; i++) {
       for (const point of [result.start[i], result.end[i]]) {
@@ -203,7 +197,51 @@ test('the full orbiting solar system stays in view on wide and narrow screens', 
   }
 })
 
-test('a gamepad can launch, fly to Mars, land and deploy the rover', async ({ page }, testInfo) => {
+test('completed planets display a 2D flag centered on the orb', async ({ page }) => {
+  await page.goto('/')
+  const result = await page.evaluate(async () => {
+    const worldUrl = '/src/world.ts'
+    const gameUrl = '/src/gameplay.ts'
+    const { World } = await import(worldUrl)
+    const { GameState } = await import(gameUrl)
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const world = new World(container)
+    const game = new GameState()
+    world.update(game, 0)
+    const initial = world.spaceFlags.map((flag: { visible: boolean }) => flag.visible)
+    game.fuel.arrive(3)
+    game.fuel.collect(0)
+    world.update(game, 1)
+    const partial = world.spaceFlags[3].visible
+    game.fuel.collect(1)
+    game.fuel.collect(2)
+    game.fuel.depart()
+    game.orbitTime = 20
+    world.update(game, 2)
+    const flag = world.spaceFlags[3]
+    const planet = world.spacePlanets[3]
+    const completed = world.spaceFlags.map((item: { visible: boolean }) => item.visible)
+    const center = planet.position.clone().project(world.camera)
+    const flagCenter = flag.position.clone().add(planet.position).project(world.camera)
+    const centered = Math.hypot(center.x - flagCenter.x, center.y - flagCenter.y) < 0.00001
+    const spriteFlag = flag.parent === planet && flag.isSprite && flag.material.depthTest
+    game.fuel.arrive(3, () => 0)
+    world.update(game, 3)
+    const revisit = flag.visible
+    world.renderer.dispose()
+    container.remove()
+    return { initial, partial, completed, centered, spriteFlag, revisit }
+  })
+  expect(result.initial).toEqual(Array(8).fill(false))
+  expect(result.partial).toBe(false)
+  expect(result.completed).toEqual([false, false, false, true, false, false, false, false])
+  expect(result.centered).toBe(true)
+  expect(result.spriteFlag).toBe(true)
+  expect(result.revisit).toBe(true)
+})
+
+test('a gamepad can fly to Mars, land, deploy the rover and launch again', async ({ page }, testInfo) => {
   test.setTimeout(60_000)
   await page.addInitScript(() => {
     const controls = { x: 0, y: 0, held: false }
@@ -225,19 +263,30 @@ test('a gamepad can launch, fly to Mars, land and deploy the rover', async ({ pa
       update.call(this, phase, timer)
     }
   })
-  await page.screenshot({ path: testInfo.outputPath('earth.png') })
-  await page.evaluate(() => { window.testControls.held = true })
-  await expect(page.locator('#status-title')).toHaveText('Изтрелване!', { timeout: 20000 })
-  await page.evaluate(() => { window.testControls.held = false })
   await expect(page.locator('#flight-hint')).toBeVisible({ timeout: 10000 })
   await expect(page.locator('#location-caption')).toHaveText('НАЙ-БЛИЗКА ПЛАНЕТА')
-  await expect(page.locator('#planet-name')).toHaveText('Земя')
   await expect(page.locator('#view canvas')).toBeVisible()
   await page.screenshot({ path: testInfo.outputPath('space.png') })
-  await page.evaluate(() => {
+  await page.evaluate(async () => {
+    const worldUrl = '/src/world.ts'
+    const planetsUrl = '/src/planets.ts'
+    const { World } = await import(worldUrl)
+    const { planetPosition } = await import(planetsUrl)
     const controls = window.testControls
-    controls.x = 0.5
-    controls.y = -0.87
+    const update = World.prototype.update
+    World.prototype.update = function (game: import('../src/gameplay').GameState, elapsed: number) {
+      if (game.phase === 'space') {
+        const mars = planetPosition(3, game.orbitTime)
+        const distance = Math.hypot(mars.x - game.shipX, mars.y - game.shipY)
+        controls.x = (mars.x - game.shipX) / distance
+        controls.y = (mars.y - game.shipY) / distance
+      } else {
+        controls.x = 0
+        controls.y = 0
+        World.prototype.update = update
+      }
+      return update.call(this, game, elapsed)
+    }
   })
   await expect(page.locator('#planet-name')).toHaveText('Марс', { timeout: 15000 })
   await expect(page.locator('#status-title')).toContainText('Кацаме на Марс', { timeout: 15000 })
@@ -252,8 +301,26 @@ test('a gamepad can launch, fly to Mars, land and deploy the rover', async ({ pa
   await page.screenshot({ path: testInfo.outputPath('mars.png') })
   await page.evaluate(() => { window.testControls.y = 1 })
   await page.waitForTimeout(1700)
-  await page.evaluate(() => { window.testControls.y = -1 })
+  await page.evaluate(async () => {
+    const worldUrl = '/src/world.ts'
+    const { World } = await import(worldUrl)
+    const update = World.prototype.update
+    World.prototype.update = function (game: import('../src/gameplay').GameState, elapsed: number) {
+      if (game.phase === 'ready') {
+        window.testControls.y = 0
+        World.prototype.update = update
+      }
+      return update.call(this, game, elapsed)
+    }
+    window.testControls.y = -1
+  })
   await expect(page.locator('#status-title')).toHaveText('Започни изтрелване', { timeout: 8000 })
+  await page.keyboard.press('KeyF')
+  await expect(page.locator('.fuel-segment.filled')).toHaveCount(3)
+  await page.evaluate(() => { window.testControls.held = true })
+  await expect(page.locator('#status-title')).toHaveText('Изтрелване!', { timeout: 20000 })
+  await page.evaluate(() => { window.testControls.held = false })
+  await expect(page.locator('#flight-hint')).toBeVisible({ timeout: 10000 })
 })
 
 test('landing and deployment effects play, respect mute and stop after deployment', async ({ page }) => {
