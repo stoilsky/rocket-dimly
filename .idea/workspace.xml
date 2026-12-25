@@ -4,10 +4,7 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="5548cf9a-c02f-4166-988b-de47f734e1ff" name="Changes" comment="enhance Mercury terrain generation with vertex color support and improve shading mechanics">
-      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/README.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/world.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/world.ts" afterDir="false" />
+    <list default="true" id="5548cf9a-c02f-4166-988b-de47f734e1ff" name="Changes" comment="add rocket landing gear functionality and enhance flame behavior during flight phases">
       <change beforePath="$PROJECT_DIR$/tests/game.e2e.ts" beforeDir="false" afterPath="$PROJECT_DIR$/tests/game.e2e.ts" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
@@ -37,23 +34,23 @@
 }</component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="2.1077866247145662" />
-      <entry key="MS500" value="2.7082398962449714" />
-      <entry key="S2" value="4.284629954799271" />
-      <entry key="S5" value="10.179925457972557" />
-      <entry key="S10" value="23.646264451472337" />
-      <entry key="S30" value="71.94881098711353" />
-      <entry key="S60" value="106.39933072394335" />
-      <entry key="M2" value="134.81936014287518" />
-      <entry key="M5" value="217.8652777642193" />
-      <entry key="M10" value="380.80886849342556" />
-      <entry key="M15" value="507.3590032124053" />
-      <entry key="M30" value="719.6392010802155" />
-      <entry key="H1" value="878.8551001166874" />
-      <entry key="H2" value="977.5677395431214" />
-      <entry key="H4" value="1034.6694835880935" />
-      <entry key="D1" value="1740.4505732712475" />
-      <entry key="W1" value="3592.5349033101506" />
+      <entry key="MS100" value="2.1110628780644394" />
+      <entry key="MS500" value="4.564504705566094" />
+      <entry key="S2" value="11.20406336169832" />
+      <entry key="S5" value="17.79073681445093" />
+      <entry key="S10" value="25.74228901565275" />
+      <entry key="S30" value="45.122179851444955" />
+      <entry key="S60" value="68.0103334842164" />
+      <entry key="M2" value="101.05482865853921" />
+      <entry key="M5" value="185.78878161807486" />
+      <entry key="M10" value="339.7203189422522" />
+      <entry key="M15" value="474.9441250743047" />
+      <entry key="M30" value="729.5255982177177" />
+      <entry key="H1" value="939.5409334854576" />
+      <entry key="H2" value="1076.7761723575877" />
+      <entry key="H4" value="1157.4852904094469" />
+      <entry key="D1" value="1882.8213107772654" />
+      <entry key="W1" value="3740.2974033481737" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
@@ -64,34 +61,34 @@
       <entry key="S30" value="0.0" />
       <entry key="S60" value="0.0" />
       <entry key="M2" value="0.0" />
-      <entry key="M5" value="9.436624534985403E-143" />
-      <entry key="M10" value="9.714229014690158E-72" />
-      <entry key="M15" value="4.552733459555675E-48" />
-      <entry key="M30" value="2.1337135373727113E-24" />
-      <entry key="H1" value="1.4607269557319331E-12" />
-      <entry key="H2" value="1.2122335886902375E-6" />
-      <entry key="H4" value="0.0012197378807800312" />
-      <entry key="D1" value="1.0266240011663696" />
-      <entry key="W1" value="3.971984332412056" />
+      <entry key="M5" value="2.7107352866960614E-143" />
+      <entry key="M10" value="5.206472209371603E-72" />
+      <entry key="M15" value="3.003970774108629E-48" />
+      <entry key="M30" value="1.7331966922760005E-24" />
+      <entry key="H1" value="1.3165122760484576E-12" />
+      <entry key="H2" value="1.1508381442630164E-6" />
+      <entry key="H4" value="0.0011884488070828913" />
+      <entry key="D1" value="1.0221871282446435" />
+      <entry key="W1" value="3.9695274697728533" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="2.071941516201879" />
-      <entry key="MS500" value="2.6984104790386607" />
-      <entry key="S2" value="4.280246354834675" />
-      <entry key="S5" value="10.175252641500625" />
-      <entry key="S10" value="23.64069319733393" />
-      <entry key="S30" value="71.94319620873655" />
-      <entry key="S60" value="106.39519696705986" />
-      <entry key="M2" value="134.81675715973418" />
-      <entry key="M5" value="217.86365482549397" />
-      <entry key="M10" value="380.80743172106776" />
-      <entry key="M15" value="507.3576959600601" />
-      <entry key="M30" value="719.6382390711049" />
-      <entry key="H1" value="878.8544991258877" />
-      <entry key="H2" value="977.5674023135807" />
-      <entry key="H4" value="1034.6705223236231" />
-      <entry key="D1" value="1741.477119812469" />
-      <entry key="W1" value="3596.5068594529916" />
+      <entry key="MS100" value="2.0810518336615274" />
+      <entry key="MS500" value="4.549370725335973" />
+      <entry key="S2" value="11.192946037743177" />
+      <entry key="S5" value="17.783468200946768" />
+      <entry key="S10" value="25.736944953038545" />
+      <entry key="S30" value="45.11896922691345" />
+      <entry key="S60" value="68.00787230720988" />
+      <entry key="M2" value="101.05297599737492" />
+      <entry key="M5" value="185.78740966543072" />
+      <entry key="M10" value="339.7190494551798" />
+      <entry key="M15" value="474.9429181744389" />
+      <entry key="M30" value="729.5246386225506" />
+      <entry key="H1" value="939.540301194287" />
+      <entry key="H2" value="1076.7758064944999" />
+      <entry key="H4" value="1157.4862795426866" />
+      <entry key="D1" value="1883.8434169403338" />
+      <entry key="W1" value="3744.2669020968956" />
     </decayedShown>
   </component>
   <component name="ProjectColorInfo">{
@@ -163,7 +160,7 @@
       <workItem from="1797929876895" duration="2695000" />
       <workItem from="1797946420133" duration="5671000" />
       <workItem from="1798041805520" duration="53000" />
-      <workItem from="1798041868606" duration="8659000" />
+      <workItem from="1798041868606" duration="8973000" />
     </task>
     <task id="LOCAL-00001" summary="initialize project structure with essential files and configurations">
       <option name="closed" value="true" />
@@ -221,7 +218,15 @@
       <option name="project" value="LOCAL" />
       <updated>1798184816792</updated>
     </task>
-    <option name="localTasksCounter" value="8" />
+    <task id="LOCAL-00008" summary="add rocket landing gear functionality and enhance flame behavior during flight phases">
+      <option name="closed" value="true" />
+      <created>1798186497970</created>
+      <option name="number" value="00008" />
+      <option name="presentableId" value="LOCAL-00008" />
+      <option name="project" value="LOCAL" />
+      <updated>1798186497970</updated>
+    </task>
+    <option name="localTasksCounter" value="9" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -235,6 +240,7 @@
     <MESSAGE value="add Mercury terrain generation and rover mechanics with corresponding tests" />
     <MESSAGE value="add planet selection feature to start exploration on a chosen planet" />
     <MESSAGE value="enhance Mercury terrain generation with vertex color support and improve shading mechanics" />
-    <option name="LAST_COMMIT_MESSAGE" value="enhance Mercury terrain generation with vertex color support and improve shading mechanics" />
+    <MESSAGE value="add rocket landing gear functionality and enhance flame behavior during flight phases" />
+    <option name="LAST_COMMIT_MESSAGE" value="add rocket landing gear functionality and enhance flame behavior during flight phases" />
   </component>
 </project>

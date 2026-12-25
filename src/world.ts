@@ -5,7 +5,7 @@ import { ORBIT_RADII, PLANETS, planetPosition } from './planets'
 import type { GameState } from './gameplay'
 import { DEPLOY_DURATION, LANDING_DURATION, TAKEOFF_DURATION } from './gameplay'
 import { mercuryDirection, mercuryDistance, mercuryGeometry, mercuryOrientation, mercuryTerrainRadius } from './mercury'
-import { createRocket, legDeployment, ROCKET_HEIGHT } from './rocket'
+import { COCKPIT_ANGLE, createRocket, legDeployment, ROCKET_HEIGHT } from './rocket'
 
 interface VoxelModel { palette: Record<string, string>; layers: string[][] }
 interface Letter { character: string; index: number; x: number; z: number; object: THREE.Group; collected: boolean }
@@ -198,6 +198,7 @@ export class World {
   private planetIndex = -1
   private spaceScene = new THREE.Scene()
   private spaceRocket = new THREE.Group()
+  private spaceRocketBody!: THREE.Group
   private spacePlanets: THREE.Group[] = []
   private spaceLabels: THREE.Sprite[] = []
   private spaceFlags: THREE.Sprite[] = []
@@ -287,6 +288,7 @@ export class World {
     spaceModel.setLegDeployment(0)
     spaceModel.flame.visible = false
     const rocket = spaceModel.object
+    this.spaceRocketBody = rocket
     rocket.scale.setScalar(0.77)
     rocket.position.y = -ROCKET_HEIGHT * 0.77 / 2
     const tilted = new THREE.Group()
@@ -568,6 +570,8 @@ export class World {
       this.camera.updateProjectionMatrix()
       this.camera.updateMatrixWorld()
       const cameraDirection = this.camera.getWorldDirection(new THREE.Vector3())
+      const view = cameraDirection.clone().negate().applyAxisAngle(new THREE.Vector3(0, 1, 0), -state.shipHeading)
+      this.spaceRocketBody.rotation.y = Math.atan2(view.x, -view.y) - COCKPIT_ANGLE
       this.spaceFlags.forEach((flag, index) => {
         flag.visible = state.fuel.completed[index]
         flag.position.copy(cameraDirection).multiplyScalar(-SPACE_PLANET_RADII[index] * 1.2)

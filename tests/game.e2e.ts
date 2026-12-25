@@ -11,6 +11,8 @@ test('rocket landing gear and flame follow the flight phases', async ({ page }) 
     const gameUrl = '/src/gameplay.ts'
     const { World } = await import(worldUrl)
     const { GameState, COUNTDOWN_DURATION, LANDING_DURATION } = await import(gameUrl)
+    const threeUrl = '/node_modules/three/build/three.module.js'
+    const { Box3 } = await import(threeUrl)
     const world = new World(document.createElement('div'))
     const game = new GameState(2)
     const rocket = Reflect.get(world, 'rocket')
@@ -22,13 +24,22 @@ test('rocket landing gear and flame follow the flight phases', async ({ page }) 
       world.update(game, 1)
       return { angle: leg.rotation.z, flame: flame.visible, exit: flame.position.y }
     }
-    return {
+    const samples = {
       ready: sample('ready', 0),
       countdown: sample('countdown', COUNTDOWN_DURATION - 1.5),
       takeoff: sample('takeoff', 0),
       landing: sample('landing', LANDING_DURATION),
       abort: sample('ready', 0),
       spaceLeg: Reflect.get(world, 'spaceRocket').getObjectByName('landing-leg').rotation.z,
+    }
+    const lander = rocket.getObjectByName('landing-module')
+    const bounds = new Box3().setFromObject(lander)
+    return {
+      ...samples,
+      landerBottom: bounds.min.y,
+      landerTop: bounds.max.y,
+      legHeight: leg.getWorldPosition(bounds.min.clone()).y,
+      spaceLander: !!Reflect.get(world, 'spaceRocket').getObjectByName('landing-module'),
     }
   })
   expect(result.ready.angle).toBeCloseTo(result.landing.angle)
@@ -39,6 +50,42 @@ test('rocket landing gear and flame follow the flight phases', async ({ page }) 
   expect(result.ready.flame).toBe(false)
   expect(result.takeoff.flame).toBe(true)
   expect(result.takeoff.exit).toBeCloseTo(0.48)
+  expect(result.landerBottom).toBeGreaterThan(result.takeoff.exit)
+  expect(result.legHeight).toBeGreaterThan(result.landerBottom)
+  expect(result.landerTop - result.landerBottom).toBeGreaterThan(0.8)
+  expect(result.spaceLander).toBe(true)
+})
+
+test('space rocket cockpit faces the camera as the ship turns', async ({ page }) => {
+  await page.goto('/')
+  const alignments = await page.evaluate(async () => {
+    const worldUrl = '/src/world.ts'
+    const gameUrl = '/src/gameplay.ts'
+    const rocketUrl = '/src/rocket.ts'
+    const threeUrl = '/node_modules/three/build/three.module.js'
+    const { World } = await import(worldUrl)
+    const { GameState } = await import(gameUrl)
+    const { COCKPIT_ANGLE } = await import(rocketUrl)
+    const { Quaternion, Vector3 } = await import(threeUrl)
+    const world = new World(document.createElement('div'))
+    const game = new GameState()
+    const spaceRocket = Reflect.get(world, 'spaceRocket')
+    const body = Reflect.get(world, 'spaceRocketBody')
+    return [0, Math.PI / 2, Math.PI, -Math.PI / 2, -3 * Math.PI / 4].map((heading) => {
+      game.shipHeading = heading
+      world.update(game, 1)
+      const rotation = body.getWorldQuaternion(new Quaternion())
+      const axis = new Vector3(0, 1, 0).applyQuaternion(rotation)
+      const cockpit = new Vector3(Math.sin(COCKPIT_ANGLE), 0, Math.cos(COCKPIT_ANGLE)).applyQuaternion(rotation)
+      const view = world.camera.getWorldDirection(new Vector3()).negate()
+      view.addScaledVector(axis, -view.dot(axis)).normalize()
+      return { alignment: cockpit.dot(view), heading: spaceRocket.rotation.y }
+    })
+  })
+  for (const [index, alignment] of alignments.entries()) {
+    expect(alignment.alignment).toBeCloseTo(1, 5)
+    expect(alignment.heading).toBeCloseTo([0, Math.PI / 2, Math.PI, -Math.PI / 2, -3 * Math.PI / 4][index])
+  }
 })
 
 test('planet links start directly on each planet and invalid links start in space', async ({ page }) => {
