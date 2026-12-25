@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { GameState } from './gameplay'
+import { ASTRONAUT_EXIT_DURATION, ASTRONAUT_EXIT_HEADING, DEPLOY_SEQUENCE_DURATION, GameState } from './gameplay'
 import { Fuel } from './fuel'
 import { ALPHABET, ORBIT_RADII, PLANETS, PLANET_FUEL_LETTERS, planetPosition } from './planets'
 import { mercuryOrientation } from './mercury'
@@ -213,8 +213,21 @@ describe('space and exploration', () => {
     expect(game.phase).toBe('landing')
     expect(game.planet).toBe(3)
     game.update(idle, 3.2)
-    game.update(idle, 2.5)
+    game.update(idle, ASTRONAUT_EXIT_DURATION - 0.01)
+    expect(game.phase).toBe('deploy')
+    expect(game.update(idle, 0.02)).toEqual([{ type: 'explore' }])
     expect(game.phase).toBe('explore')
+    expect(game.heading).toBe(ASTRONAUT_EXIT_HEADING)
+    expect(game.arrivalDeploymentTimer).toBeGreaterThanOrEqual(ASTRONAUT_EXIT_DURATION)
+    expect(game.arrivalDeploymentTimer).toBeLessThan(DEPLOY_SEQUENCE_DURATION)
+    game.update(idle, 0.05)
+    expect(game.heading).toBe(ASTRONAUT_EXIT_HEADING)
+    const start = game.mercuryFrame.clone()
+    game.update({ x: 1, y: 1, held: false }, 0.05)
+    expect(game.speed).toBeGreaterThan(0)
+    expect(game.mercuryFrame.angleTo(start)).toBeGreaterThan(0)
+    game.update(idle, DEPLOY_SEQUENCE_DURATION)
+    expect(game.arrivalDeploymentTimer).toBeUndefined()
     game.mercuryFrame.copy(mercuryOrientation(7, 0))
     game.update(idle, 0.01)
     game.mercuryFrame.copy(mercuryOrientation(1, 0))

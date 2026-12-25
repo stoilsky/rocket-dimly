@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as THREE from 'three'
 import { OBB } from 'three/examples/jsm/math/OBB.js'
-import { COUNTDOWN_DURATION, DEPLOY_DURATION, LANDING_DURATION } from './gameplay'
+import { ASTRONAUT_EXIT_DURATION, COUNTDOWN_DURATION, DEPLOY_DURATION, GameState, LANDING_DURATION } from './gameplay'
 import { armBayOpening, createRocket, hatchOpening, legDeployment, miningArmDeployment, SURFACE_ROCKET_HEADING } from './rocket'
+import { HingeSounds } from './audio/hinge-sounds'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -26,14 +27,31 @@ describe('rocket landing gear', () => {
 })
 
 describe('rocket mining arm', () => {
+  it('continues opening and deploying after the astronaut becomes controllable', () => {
+    const game = new GameState()
+    const idle = { x: 0, y: 0, held: false }
+    game.phase = 'landing'
+    game.update(idle, LANDING_DURATION)
+    game.update(idle, ASTRONAUT_EXIT_DURATION)
+    expect(game.phase).toBe('explore')
+    expect(hatchOpening('deploy', game.arrivalDeploymentTimer!)).toBe(0)
+    game.update({ x: 1, y: 0, held: false }, 0.6)
+    expect(game.speed).toBeGreaterThan(0)
+    expect(hatchOpening('deploy', game.arrivalDeploymentTimer!)).toBeGreaterThan(0)
+    expect(miningArmDeployment('deploy', game.arrivalDeploymentTimer!)).toBe(0)
+    game.update(idle, 1)
+    expect(miningArmDeployment('deploy', game.arrivalDeploymentTimer!)).toBeGreaterThan(0)
+  })
+
   it('waits until touchdown, then extends from its side bay during deployment', () => {
     expect(miningArmDeployment('landing', 0)).toBe(0)
     expect(miningArmDeployment('landing', LANDING_DURATION)).toBe(0)
     expect(miningArmDeployment('deploy', 0)).toBe(0)
-    expect(miningArmDeployment('deploy', DEPLOY_DURATION)).toBe(1)
-    for (const phase of ['deploy', 'explore', 'ready'] as const) {
-      expect(miningArmDeployment(phase, DEPLOY_DURATION)).toBe(1)
-    }
+    expect(miningArmDeployment('deploy', ASTRONAUT_EXIT_DURATION)).toBe(0)
+    expect(miningArmDeployment('deploy', ASTRONAUT_EXIT_DURATION + 1.2)).toBeCloseTo(0)
+    expect(miningArmDeployment('deploy', ASTRONAUT_EXIT_DURATION + DEPLOY_DURATION)).toBe(1)
+    expect(miningArmDeployment('explore', DEPLOY_DURATION)).toBe(1)
+    expect(miningArmDeployment('ready', DEPLOY_DURATION)).toBe(1)
   })
 
   it('keeps folding through the countdown before tucking into the rocket', () => {
@@ -48,7 +66,8 @@ describe('rocket mining arm', () => {
   it('opens the cargo hatch after landing and keeps it open until launch preparation', () => {
     expect(hatchOpening('landing', LANDING_DURATION)).toBe(0)
     expect(hatchOpening('deploy', 0)).toBe(0)
-    expect(hatchOpening('deploy', 1.2)).toBe(1)
+    expect(hatchOpening('deploy', ASTRONAUT_EXIT_DURATION)).toBe(0)
+    expect(hatchOpening('deploy', ASTRONAUT_EXIT_DURATION + 1.2)).toBe(1)
     expect(hatchOpening('explore', 0)).toBe(1)
     expect(hatchOpening('ready', 0)).toBe(1)
     expect(hatchOpening('countdown', 0)).toBe(1)
@@ -60,7 +79,8 @@ describe('rocket mining arm', () => {
   it('opens the arm bay only after landing and closes it after the arm retracts', () => {
     expect(armBayOpening('landing', LANDING_DURATION)).toBe(0)
     expect(armBayOpening('deploy', 0)).toBe(0)
-    expect(armBayOpening('deploy', 0.8)).toBe(1)
+    expect(armBayOpening('deploy', ASTRONAUT_EXIT_DURATION)).toBe(0)
+    expect(armBayOpening('deploy', ASTRONAUT_EXIT_DURATION + 0.8)).toBe(1)
     expect(armBayOpening('ready', 0)).toBe(1)
     expect(armBayOpening('countdown', 0)).toBe(1)
     expect(armBayOpening('countdown', 7)).toBe(0)
@@ -68,6 +88,39 @@ describe('rocket mining arm', () => {
 })
 
 describe('rocket cargo hatch model', () => {
+  it('reports hinge motion for deployment, mining, countdown and recovery', () => {
+    const context = new Proxy({ createLinearGradient: () => ({ addColorStop: () => {} }) }, {
+      get: (target, key) => key in target ? Reflect.get(target, key) : () => {},
+      set: () => true,
+    })
+    vi.stubGlobal('document', { createElement: () => ({ getContext: () => context }) })
+    const rocket = createRocket()
+    const play = vi.fn()
+    const sounds = new HingeSounds(play)
+    let time = 0
+    const advance = (phase: 'landing' | 'deploy' | 'explore' | 'countdown' | 'ready', duration: number): void => {
+      for (let timer = 0; timer < duration; timer += 1 / 60) {
+        time += 1 / 60
+        sounds.update(rocket.setMiningAnimation(phase, timer, time), time)
+      }
+    }
+    advance('landing', 0.2)
+    expect(play).not.toHaveBeenCalled()
+    advance('deploy', ASTRONAUT_EXIT_DURATION + DEPLOY_DURATION)
+    expect(play.mock.calls.map(([hinge]) => hinge)).toEqual(expect.arrayContaining(['arm', 'cargo', 'bay']))
+    play.mockClear()
+    advance('explore', 7)
+    expect(play.mock.calls.map(([hinge]) => hinge)).toContain('arm')
+    expect(play.mock.calls.map(([hinge]) => hinge)).not.toContain('cargo')
+    expect(play.mock.calls.map(([hinge]) => hinge)).not.toContain('bay')
+    play.mockClear()
+    advance('countdown', 7.4)
+    expect(play.mock.calls.map(([hinge]) => hinge)).toEqual(expect.arrayContaining(['arm', 'cargo', 'bay']))
+    play.mockClear()
+    advance('ready', 1.7)
+    expect(play.mock.calls.map(([hinge]) => hinge)).toEqual(expect.arrayContaining(['arm', 'cargo', 'bay']))
+  })
+
   it('fits the nose when closed and smoothly reopens after a cancelled countdown', () => {
     const gradient = { addColorStop: vi.fn() }
     const context = new Proxy({ createLinearGradient: () => gradient }, {

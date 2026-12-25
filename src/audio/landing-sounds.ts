@@ -1,4 +1,4 @@
-import { COUNTDOWN_DURATION, DEPLOY_DURATION, LANDING_DURATION, TAKEOFF_DURATION } from '../gameplay'
+import { ASTRONAUT_EXIT_DURATION, COUNTDOWN_DURATION, DEPLOY_DURATION, LANDING_DURATION, TAKEOFF_DURATION } from '../gameplay'
 import type { Phase } from '../gameplay'
 
 interface Loop {
@@ -53,12 +53,13 @@ export class LandingSounds {
       this.loop.oscillator.frequency.setTargetAtTime(72 - progress * 28, now, 0.12)
       this.loop.filter.frequency.setTargetAtTime(420 - progress * 180, now, 0.12)
     } else if (phase === 'deploy') {
-      const progress = Math.min(1, timer / DEPLOY_DURATION)
+      const mechanismTimer = Math.max(0, timer - ASTRONAUT_EXIT_DURATION)
+      const progress = Math.min(1, mechanismTimer / DEPLOY_DURATION)
       const fade = Math.min(1, (1 - progress) * 8)
-      const door = Math.max(0, 1 - timer / 0.8)
-      this.loop.gain.gain.setTargetAtTime((0.045 + 0.012 * Math.sin(timer * 13)) * fade, now, 0.08)
-      this.loop.oscillator.frequency.setTargetAtTime(125 + door * 150 + 25 * Math.sin(timer * 5), now, 0.08)
-      this.loop.filter.frequency.setTargetAtTime(650 + door * 600 + 150 * Math.sin(timer * 4), now, 0.08)
+      const door = Math.max(0, 1 - mechanismTimer / 0.8)
+      this.loop.gain.gain.setTargetAtTime((0.045 + 0.012 * Math.sin(mechanismTimer * 13)) * fade, now, 0.08)
+      this.loop.oscillator.frequency.setTargetAtTime(125 + door * 150 + 25 * Math.sin(mechanismTimer * 5), now, 0.08)
+      this.loop.filter.frequency.setTargetAtTime(650 + door * 600 + 150 * Math.sin(mechanismTimer * 4), now, 0.08)
     }
   }
 

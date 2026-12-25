@@ -4,11 +4,11 @@ import { ExhaustSimulation } from './exhaust'
 import type { Planet } from './planets'
 import { ORBIT_RADII, PLANETS, planetPosition } from './planets'
 import type { GameState } from './gameplay'
-import { COUNTDOWN_DURATION, DEPLOY_DURATION, LANDING_DURATION, TAKEOFF_DURATION } from './gameplay'
+import { ASTRONAUT_EXIT_DURATION, ASTRONAUT_EXIT_HEADING, COUNTDOWN_DURATION, DEPLOY_SEQUENCE_DURATION, LANDING_DURATION, TAKEOFF_DURATION } from './gameplay'
 import { mercuryDirection, mercuryDistance, mercuryOrientation } from './mercury'
 import { letterPosition, surfaceGeometry, surfaceRadius } from './planet-surface'
 import { PlanetSky } from './planet-sky'
-import { COCKPIT_ANGLE, createRocket, legDeployment, NOZZLE_EXIT, ROCKET_HEIGHT, SURFACE_ROCKET_HEADING } from './rocket'
+import { COCKPIT_ANGLE, createRocket, legDeployment, NOZZLE_EXIT, ROCKET_HEIGHT, SURFACE_ROCKET_HEADING, type RocketHinges } from './rocket'
 import { spacePlanet, spaceRing } from './space-planets'
 import { createSun, type SunModel } from './sun'
 
@@ -176,6 +176,7 @@ export class World {
   readonly renderer: THREE.WebGLRenderer
   private environment = new THREE.Group()
   private rocketModel = createRocket()
+  hingePositions: RocketHinges = { arm: undefined, cargo: 0, bay: 0 }
   private rocket = this.rocketModel.object
   private miningPlanetIndex = -1
   private miningStartedAt = 0
@@ -488,9 +489,12 @@ export class World {
   update(state: GameState, elapsed: number): number | undefined {
     if (this.miningPlanetIndex !== state.planet) {
       this.miningPlanetIndex = state.planet
-      this.miningStartedAt = elapsed + (state.phase === 'landing' ? LANDING_DURATION + DEPLOY_DURATION : 0)
+      this.miningStartedAt = elapsed + (state.phase === 'landing' ? LANDING_DURATION + DEPLOY_SEQUENCE_DURATION : 0)
     }
-    this.rocketModel.setMiningAnimation(state.phase, state.timer, Math.max(0, elapsed - this.miningStartedAt))
+    const deploymentTimer = state.arrivalDeploymentTimer
+    const rocketPhase = deploymentTimer !== undefined && (state.phase === 'deploy' || state.phase === 'explore' || state.phase === 'ready')
+      ? 'deploy' : state.phase
+    this.hingePositions = this.rocketModel.setMiningAnimation(rocketPhase, rocketPhase === 'deploy' ? deploymentTimer ?? state.timer : state.timer, Math.max(0, elapsed - this.miningStartedAt))
     const inSpace = state.phase === 'space'
     if (this.inSpace !== inSpace) {
       this.inSpace = inSpace
@@ -551,7 +555,7 @@ export class World {
     const mercuryFrame = state.phase === 'explore'
       ? state.mercuryFrame
       : state.phase === 'deploy'
-        ? mercuryOrientation(3 * Math.min(1, state.timer / DEPLOY_DURATION), 3 * Math.min(1, state.timer / DEPLOY_DURATION))
+        ? mercuryOrientation(3 * Math.min(1, state.timer / ASTRONAUT_EXIT_DURATION), 3 * Math.min(1, state.timer / ASTRONAUT_EXIT_DURATION))
         : new THREE.Quaternion()
     const inverseFrame = mercuryFrame.clone().invert()
     const roverDirection = new THREE.Vector3(0, 1, 0).applyQuaternion(mercuryFrame)
@@ -631,8 +635,8 @@ export class World {
       this.exhaustCloud.clear()
       this.landingDust = false
     }
-    this.astronauts.update(elapsed, state.phase === 'deploy' ? 3 * Math.SQRT2 / DEPLOY_DURATION : state.speed,
-      state.phase === 'deploy' ? Math.PI / 4 : state.heading, mercuryFrame, PLANETS[state.planet],
+    this.astronauts.update(elapsed, state.phase === 'deploy' ? 3 * Math.SQRT2 / ASTRONAUT_EXIT_DURATION : state.speed,
+      state.phase === 'deploy' ? ASTRONAUT_EXIT_HEADING : state.heading, mercuryFrame, PLANETS[state.planet],
       state.phase === 'explore' || state.phase === 'deploy')
     this.astronauts.dust.quaternion.copy(inverseFrame)
     this.astronauts.dust.position.set(0, -terrainRadius, 0)

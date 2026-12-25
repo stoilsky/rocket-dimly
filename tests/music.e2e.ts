@@ -1,5 +1,68 @@
 import { expect, test } from '@playwright/test'
 
+test('moving rocket hinges play audio in the game loop', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.goto('/?p=1')
+  await page.evaluate(async () => {
+    const soundUrl = '/src/audio/sound.ts'
+    const { Sound } = await import(soundUrl)
+    const hinge = Sound.prototype.hinge
+    const createOscillator = AudioContext.prototype.createOscillator
+    let playingHinge = false
+    Reflect.set(window, 'hingeOscillators', 0)
+    Sound.prototype.hinge = function (name: string, speed: number) {
+      playingHinge = true
+      try { return hinge.call(this, name, speed) } finally { playingHinge = false }
+    }
+    AudioContext.prototype.createOscillator = function () {
+      if (playingHinge) Reflect.set(window, 'hingeOscillators', Reflect.get(window, 'hingeOscillators') + 1)
+      return createOscillator.call(this)
+    }
+  })
+  await page.keyboard.press('Shift')
+  await expect.poll(() => page.evaluate(() => Reflect.get(window, 'hingeOscillators')), { timeout: 15_000 }).toBeGreaterThan(0)
+  expect(errors).toEqual([])
+})
+
+test('hinge motors sustain while moving and fade out without clipping', async ({ page }) => {
+  await page.goto('/')
+  const result = await page.evaluate(async () => {
+    const soundUrl = '/src/audio/sound.ts'
+    const planetsUrl = '/src/planets.ts'
+    const { Sound } = await import(soundUrl)
+    const { PLANETS } = await import(planetsUrl)
+    const context = new OfflineAudioContext(1, 48000, 48000)
+    const output = context.createGain()
+    output.connect(context.destination)
+    const sound = new Sound(PLANETS[0])
+    Reflect.set(sound, 'context', context)
+    Reflect.set(sound, 'master', output)
+    sound.updateHinges({ arm: [0, 1], cargo: 0, bay: 0 }, 0)
+    sound.updateHinges({ arm: [0.1, 1], cargo: 0.1, bay: 0.1 }, 0.1)
+    const suspended = context.suspend(0.35)
+    const rendered = context.startRendering()
+    await suspended
+    sound.updateHinges({ arm: [0.1, 1], cargo: 0.1, bay: 0.1 }, 0.45)
+    await context.resume()
+    const samples = (await rendered).getChannelData(0)
+    let sum = 0
+    let tailSum = 0
+    let peak = 0
+    const start = Math.floor(context.sampleRate * 0.2)
+    const end = Math.floor(context.sampleRate * 0.33)
+    for (let i = start; i < end; i++) {
+      sum += samples[i] ** 2
+      peak = Math.max(peak, Math.abs(samples[i]))
+    }
+    for (let i = Math.floor(context.sampleRate * 0.7); i < samples.length; i++) tailSum += samples[i] ** 2
+    return { rms: Math.sqrt(sum / (end - start)), tail: Math.sqrt(tailSum / (samples.length - Math.floor(context.sampleRate * 0.7))), peak }
+  })
+  expect(result.rms).toBeGreaterThan(0.015)
+  expect(result.tail).toBeLessThan(0.001)
+  expect(result.peak).toBeLessThan(0.5)
+})
+
 test('rendered themes are gentle, similarly loud and continuous at the loop seam', async ({ page }) => {
   test.setTimeout(120_000)
   await page.goto('/')

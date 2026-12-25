@@ -1,12 +1,24 @@
 import type { Planet } from '../planets'
 import type { Phase } from '../gameplay'
 import { LandingSounds } from './landing-sounds'
+import { HingeSounds, type Hinge } from './hinge-sounds'
 import { renderPlanetTheme, type AudioTheme } from './planet-themes'
+import type { RocketHinges } from '../rocket'
+
+interface HingeMotor {
+  motor: OscillatorNode
+  overtone: OscillatorNode
+  noise: AudioBufferSourceNode
+  gain: GainNode
+  variation: number
+}
 
 export class Sound {
   private context?: AudioContext
   private master?: GainNode
   private landingSounds?: LandingSounds
+  private hingeNoise?: AudioBuffer
+  private readonly hingeMotors = new Map<Hinge, HingeMotor>()
   private voice?: HTMLAudioElement
   private voiceFinish?: () => void
   private fuelQueue: Promise<void> = Promise.resolve()
@@ -21,6 +33,7 @@ export class Sound {
   private themeRequest = 0
   private duck?: GainNode
   private previewIndex = -1
+  private readonly hingeSounds = new HingeSounds((hinge, speed) => this.hinge(hinge, speed))
 
   constructor(planet: Planet) {
     this.planet = planet
@@ -112,6 +125,73 @@ export class Sound {
       }
       this.phase = phase
     }
+  }
+
+  updateHinges(hinges: RocketHinges, elapsed: number): void {
+    this.hingeSounds.update(hinges, elapsed)
+  }
+
+  stopHinges(): void {
+    for (const hinge of this.hingeMotors.keys()) this.hinge(hinge, 0)
+  }
+
+  private hinge(hinge: Hinge, speed: number): void {
+    if (!this.context || !this.master) return
+    const now = this.context.currentTime
+    let voice = this.hingeMotors.get(hinge)
+    if (speed <= 0 || this.muted) {
+      if (voice) {
+        voice.gain.gain.setTargetAtTime(0, now, 0.04)
+        voice.motor.stop(now + 0.25)
+        voice.overtone.stop(now + 0.25)
+        voice.noise.stop(now + 0.25)
+        this.hingeMotors.delete(hinge)
+      }
+      return
+    }
+    if (!voice) {
+      if (!this.hingeNoise) {
+        this.hingeNoise = this.context.createBuffer(1, this.context.sampleRate, this.context.sampleRate)
+        const samples = this.hingeNoise.getChannelData(0)
+        for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1
+      }
+      const motor = this.context.createOscillator()
+      const overtone = this.context.createOscillator()
+      const noise = this.context.createBufferSource()
+      const filter = this.context.createBiquadFilter()
+      const motorFilter = this.context.createBiquadFilter()
+      const overtoneGain = this.context.createGain()
+      const noiseGain = this.context.createGain()
+      const gain = this.context.createGain()
+      motor.type = 'sawtooth'
+      overtone.type = 'sine'
+      overtoneGain.gain.value = 0.13
+      noiseGain.gain.value = 0.08
+      motorFilter.type = 'lowpass'
+      motorFilter.frequency.value = 1500
+      filter.type = 'bandpass'
+      filter.frequency.value = 2000
+      filter.Q.value = 1.5
+      noise.buffer = this.hingeNoise
+      noise.loop = true
+      gain.gain.setValueAtTime(0, now)
+      motor.connect(motorFilter).connect(gain).connect(this.master)
+      overtone.connect(overtoneGain).connect(gain)
+      noise.connect(filter).connect(noiseGain).connect(gain)
+      motor.addEventListener('ended', () => {
+        motor.disconnect(); overtone.disconnect(); noise.disconnect(); filter.disconnect(); motorFilter.disconnect()
+        overtoneGain.disconnect(); noiseGain.disconnect(); gain.disconnect()
+      }, { once: true })
+      voice = { motor, overtone, noise, gain, variation: 0.95 + Math.random() * 0.1 }
+      this.hingeMotors.set(hinge, voice)
+      motor.start(now)
+      overtone.start(now)
+      noise.start(now)
+    }
+    const frequency = (hinge === 'arm' ? 1 : 0.8) * voice.variation * (135 + 75 * Math.sqrt(Math.min(speed, 4)))
+    voice.motor.frequency.setTargetAtTime(frequency, now, 0.08)
+    voice.overtone.frequency.setTargetAtTime(frequency * 4.12, now, 0.08)
+    voice.gain.gain.setTargetAtTime(hinge === 'arm' ? 0.065 : 0.055, now, 0.06)
   }
 
   stopVoice(): void {
@@ -245,7 +325,10 @@ export class Sound {
   toggleMute(): boolean {
     this.muted = !this.muted
     if (this.master) this.master.gain.value = this.muted ? 0 : 1
-    if (this.muted) this.stopVoice()
+    if (this.muted) {
+      this.stopVoice()
+      this.stopHinges()
+    }
     return this.muted
   }
 }

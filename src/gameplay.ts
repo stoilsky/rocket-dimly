@@ -9,7 +9,10 @@ export type GameEvent = { type: 'number'; value: number } | { type: 'launch' | '
 export const COUNTDOWN_DURATION = 9
 export const TAKEOFF_DURATION = 4.5
 export const LANDING_DURATION = 3.2
+export const ASTRONAUT_EXIT_DURATION = 2.5
+export const ASTRONAUT_EXIT_HEADING = Math.PI / 4
 export const DEPLOY_DURATION = 2.5
+export const DEPLOY_SEQUENCE_DURATION = ASTRONAUT_EXIT_DURATION + DEPLOY_DURATION
 
 function steer(heading: number, speed: number, input: Input, dt: number, maxSpeed: number): { heading: number; speed: number } {
   const magnitude = Math.min(1, Math.hypot(input.x, input.y))
@@ -40,6 +43,7 @@ export class GameState {
   mercuryFrame = new Quaternion()
   heading = 0
   speed = 0
+  arrivalDeploymentTimer: number | undefined
   leftRocket = false
   orbitTime = 0
   private spaceArmed = false
@@ -58,13 +62,13 @@ export class GameState {
     }
   }
 
-  private beginExploration(): void {
+  private beginExploration(heading = 0): void {
     this.phase = 'explore'
     this.timer = 0
     this.roverX = 3
     this.roverZ = 3
     this.mercuryFrame.copy(mercuryOrientation(3, 3))
-    this.heading = 0
+    this.heading = heading
     this.speed = 0
     this.leftRocket = false
   }
@@ -80,6 +84,14 @@ export class GameState {
   update(input: Input, dt: number): GameEvent[] {
     this.orbitTime += dt
     const events: GameEvent[] = []
+    if (this.arrivalDeploymentTimer !== undefined) {
+      if (this.phase === 'deploy' || this.phase === 'explore' || this.phase === 'ready') {
+        this.arrivalDeploymentTimer += dt
+        if (this.arrivalDeploymentTimer >= DEPLOY_SEQUENCE_DURATION) this.arrivalDeploymentTimer = undefined
+      } else {
+        this.arrivalDeploymentTimer = undefined
+      }
+    }
     if (this.phase === 'ready') {
       if (!input.held) this.readyArmed = true
       if (!this.fuel.canLaunch(this.planet) && Math.hypot(input.x, input.y) > 0.18 && !input.held) {
@@ -173,11 +185,15 @@ export class GameState {
       }
     } else if (this.phase === 'landing') {
       this.timer += dt
-      if (this.timer >= LANDING_DURATION) { this.phase = 'deploy'; this.timer = 0 }
+      if (this.timer >= LANDING_DURATION) {
+        this.phase = 'deploy'
+        this.timer = 0
+        this.arrivalDeploymentTimer = 0
+      }
     } else if (this.phase === 'deploy') {
       this.timer += dt
-      if (this.timer >= DEPLOY_DURATION) {
-        this.beginExploration()
+      if (this.timer >= ASTRONAUT_EXIT_DURATION) {
+        this.beginExploration(ASTRONAUT_EXIT_HEADING)
         events.push({ type: 'explore' })
       }
     } else {

@@ -4,12 +4,18 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="5548cf9a-c02f-4166-988b-de47f734e1ff" name="Changes" comment="add animated sun to Mercury's sky and ensure it is excluded from other planetary skies">
+    <list default="true" id="5548cf9a-c02f-4166-988b-de47f734e1ff" name="Changes" comment="refactor arm bay and door positioning, update rotation logic for arm bay door">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/README.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/audio/landing-sounds.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/audio/landing-sounds.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/audio/sound.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/audio/sound.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/gameplay.test.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/gameplay.test.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/gameplay.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/gameplay.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/main.ts" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/rocket.test.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/rocket.test.ts" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/rocket.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/rocket.ts" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/world.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/world.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/music.e2e.ts" beforeDir="false" afterPath="$PROJECT_DIR$/tests/music.e2e.ts" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -38,23 +44,23 @@
 }</component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="2.2524268720608767" />
-      <entry key="MS500" value="5.257831857735891" />
-      <entry key="S2" value="13.721721208830694" />
-      <entry key="S5" value="26.789918812017092" />
-      <entry key="S10" value="42.38655539504021" />
-      <entry key="S30" value="66.08368886970001" />
-      <entry key="S60" value="75.46753184431398" />
-      <entry key="M2" value="80.93231308375752" />
-      <entry key="M5" value="85.35386030369854" />
-      <entry key="M10" value="103.31173968753744" />
-      <entry key="M15" value="134.6812194890385" />
-      <entry key="M30" value="247.01442765548535" />
-      <entry key="H1" value="638.774360293093" />
-      <entry key="H2" value="1591.9154479852514" />
-      <entry key="H4" value="2796.5294141607956" />
-      <entry key="D1" value="5234.31754737193" />
-      <entry key="W1" value="7554.699556032892" />
+      <entry key="MS100" value="1.8774466118520277" />
+      <entry key="MS500" value="4.45224392366255" />
+      <entry key="S2" value="13.646477644142013" />
+      <entry key="S5" value="29.724431088617216" />
+      <entry key="S10" value="48.61375566748848" />
+      <entry key="S30" value="79.76754567399428" />
+      <entry key="S60" value="100.25781591050432" />
+      <entry key="M2" value="130.91028506867144" />
+      <entry key="M5" value="227.0690873220577" />
+      <entry key="M10" value="380.75740886686106" />
+      <entry key="M15" value="499.5130583299241" />
+      <entry key="M30" value="739.8394688021642" />
+      <entry key="H1" value="1171.6226052653362" />
+      <entry key="H2" value="2119.196355450068" />
+      <entry key="H4" value="3379.391463931998" />
+      <entry key="D1" value="6008.136208808474" />
+      <entry key="W1" value="8394.835793348315" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
@@ -65,34 +71,34 @@
       <entry key="S30" value="0.0" />
       <entry key="S60" value="0.0" />
       <entry key="M2" value="0.0" />
-      <entry key="M5" value="1.9330028354111707E-159" />
-      <entry key="M10" value="4.396592811952319E-80" />
-      <entry key="M15" value="1.2456924445784928E-53" />
-      <entry key="M30" value="3.529436845421103E-27" />
-      <entry key="H1" value="5.940919872793549E-14" />
-      <entry key="H2" value="2.4447172614187726E-7" />
-      <entry key="H4" value="5.477566698338654E-4" />
-      <entry key="D1" value="0.8983900647392218" />
-      <entry key="W1" value="3.8969915059768825" />
+      <entry key="M5" value="2.708567310349546E-161" />
+      <entry key="M10" value="5.204389791656091E-81" />
+      <entry key="M15" value="3.0031697276699416E-54" />
+      <entry key="M30" value="1.7329655875629417E-27" />
+      <entry key="H1" value="4.162899791278172E-14" />
+      <entry key="H2" value="2.0464435522704348E-7" />
+      <entry key="H4" value="5.011563527910777E-4" />
+      <entry key="D1" value="0.8851751257448502" />
+      <entry key="W1" value="3.8887503919624677" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="2.2130299956042263" />
-      <entry key="MS500" value="5.238596389826648" />
-      <entry key="S2" value="13.709007390834758" />
-      <entry key="S5" value="26.779651446830897" />
-      <entry key="S10" value="42.37832151614583" />
-      <entry key="S30" value="66.07938984803413" />
-      <entry key="S60" value="75.46507642574738" />
-      <entry key="M2" value="80.93099647907994" />
-      <entry key="M5" value="85.35330621190133" />
-      <entry key="M10" value="103.31141677689943" />
-      <entry key="M15" value="134.6809516201668" />
-      <entry key="M30" value="247.01419830277734" />
-      <entry key="H1" value="638.7740664860878" />
-      <entry key="H2" value="1591.9150697367452" />
-      <entry key="H4" value="2796.529620673225" />
-      <entry key="D1" value="5235.215800455119" />
-      <entry key="W1" value="7558.596509139832" />
+      <entry key="MS100" value="1.8584590405159351" />
+      <entry key="MS500" value="4.441315892147628" />
+      <entry key="S2" value="13.637391502227784" />
+      <entry key="S5" value="29.716105321605927" />
+      <entry key="S10" value="48.606718933040035" />
+      <entry key="S30" value="79.76357947359695" />
+      <entry key="S60" value="100.25530219425197" />
+      <entry key="M2" value="130.90863848950488" />
+      <entry key="M5" value="227.06792689953318" />
+      <entry key="M10" value="380.7564044153026" />
+      <entry key="M15" value="499.5121668953721" />
+      <entry key="M30" value="739.8388012762703" />
+      <entry key="H1" value="1171.6220725056007" />
+      <entry key="H2" value="2119.1958606910985" />
+      <entry key="H4" value="3379.3915598000463" />
+      <entry key="D1" value="6009.021232867157" />
+      <entry key="W1" value="8398.724503107522" />
     </decayedShown>
   </component>
   <component name="ProjectColorInfo">{
@@ -128,6 +134,7 @@
   </component>
   <component name="PropertiesComponent"><![CDATA[{
   "keyToString": {
+    "JavaScript Debug.Unnamed.executor": "Debug",
     "ModuleVcsDetector.initialDetectionPerformed": "true",
     "RunOnceActivity.ShowReadmeOnStart": "true",
     "RunOnceActivity.git.unshallow": "true",
@@ -146,6 +153,11 @@
     "ts.external.directory.path": "/Users/stoilstoychev/WebstormProjects/rocket-dimly/node_modules/@typescript/typescript-darwin-arm64/lib"
   }
 }]]></component>
+  <component name="RunManager">
+    <configuration name="Unnamed" type="JavascriptDebugType" nameIsGenerated="true" engineId="98ca6316-2f89-46d9-a9e5-fa9e2b0625b3" uri="http://localhost:5173/?p=3">
+      <method v="2" />
+    </configuration>
+  </component>
   <component name="SharedIndexes">
     <attachedChunks>
       <set>
@@ -164,7 +176,7 @@
       <workItem from="1797929876895" duration="2695000" />
       <workItem from="1797946420133" duration="5671000" />
       <workItem from="1798041805520" duration="53000" />
-      <workItem from="1798041868606" duration="15933000" />
+      <workItem from="1798041868606" duration="17760000" />
     </task>
     <task id="LOCAL-00001" summary="initialize project structure with essential files and configurations">
       <option name="closed" value="true" />
@@ -310,7 +322,23 @@
       <option name="project" value="LOCAL" />
       <updated>1798191164156</updated>
     </task>
-    <option name="localTasksCounter" value="19" />
+    <task id="LOCAL-00019" summary="add mining arm deployment mechanics and update rocket model to include cargo hatch functionality">
+      <option name="closed" value="true" />
+      <created>1798202696100</created>
+      <option name="number" value="00019" />
+      <option name="presentableId" value="LOCAL-00019" />
+      <option name="project" value="LOCAL" />
+      <updated>1798202696100</updated>
+    </task>
+    <task id="LOCAL-00020" summary="refactor arm bay and door positioning, update rotation logic for arm bay door">
+      <option name="closed" value="true" />
+      <created>1798202827102</created>
+      <option name="number" value="00020" />
+      <option name="presentableId" value="LOCAL-00020" />
+      <option name="project" value="LOCAL" />
+      <updated>1798202827102</updated>
+    </task>
+    <option name="localTasksCounter" value="21" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -335,6 +363,8 @@
     <MESSAGE value="enhance rocket takeoff mechanics with improved exhaust simulation and dynamic rendering" />
     <MESSAGE value="add landing dust simulation that drifts and dissipates after touchdown" />
     <MESSAGE value="add animated sun to Mercury's sky and ensure it is excluded from other planetary skies" />
-    <option name="LAST_COMMIT_MESSAGE" value="add animated sun to Mercury's sky and ensure it is excluded from other planetary skies" />
+    <MESSAGE value="add mining arm deployment mechanics and update rocket model to include cargo hatch functionality" />
+    <MESSAGE value="refactor arm bay and door positioning, update rotation logic for arm bay door" />
+    <option name="LAST_COMMIT_MESSAGE" value="refactor arm bay and door positioning, update rotation logic for arm bay door" />
   </component>
 </project>

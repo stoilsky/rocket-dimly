@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { COUNTDOWN_DURATION, DEPLOY_DURATION, LANDING_DURATION } from './gameplay'
+import { ASTRONAUT_EXIT_DURATION, COUNTDOWN_DURATION, DEPLOY_DURATION, LANDING_DURATION } from './gameplay'
 import type { Phase } from './gameplay'
 
 const LANDER_HEIGHT = 0.85
@@ -9,22 +9,32 @@ export const NOZZLE_EXIT = 0.48
 export const COCKPIT_ANGLE = Math.PI / 4
 export const SURFACE_ROCKET_HEADING = Math.PI
 
+function deployMechanismTimer(phase: Phase, timer: number): number {
+  return phase === 'deploy' ? Math.max(0, timer - ASTRONAUT_EXIT_DURATION) : timer
+}
+
+export interface RocketHinges {
+  arm: readonly number[] | undefined
+  cargo: number
+  bay: number
+}
+
 export function miningArmDeployment(phase: Phase, timer: number): number {
   if (phase === 'countdown') return 1 - THREE.MathUtils.smoothstep(timer, 5.8, 6.6)
-  if (phase === 'deploy') return THREE.MathUtils.smoothstep(timer, 0, DEPLOY_DURATION * 0.75)
+  if (phase === 'deploy') return THREE.MathUtils.smoothstep(deployMechanismTimer(phase, timer), 1.2, DEPLOY_DURATION)
   if (phase === 'explore' || phase === 'ready') return 1
   return 0
 }
 
 export function hatchOpening(phase: Phase, timer: number): number {
-  if (phase === 'deploy') return THREE.MathUtils.smoothstep(timer, 0, 1.2)
+  if (phase === 'deploy') return THREE.MathUtils.smoothstep(deployMechanismTimer(phase, timer), 0, 1.2)
   if (phase === 'explore' || phase === 'ready') return 1
   if (phase === 'countdown') return 1 - THREE.MathUtils.smoothstep(timer, 6.4, 7.5)
   return 0
 }
 
 export function armBayOpening(phase: Phase, timer: number): number {
-  if (phase === 'deploy') return THREE.MathUtils.smoothstep(timer, 0, 0.8)
+  if (phase === 'deploy') return THREE.MathUtils.smoothstep(deployMechanismTimer(phase, timer), 0, 0.8)
   if (phase === 'explore' || phase === 'ready') return 1
   if (phase === 'countdown') return 1 - THREE.MathUtils.smoothstep(timer, 5.8, 7)
   return 0
@@ -101,7 +111,7 @@ export function createRocket(): {
   object: THREE.Group
   flame: THREE.Group
   setLegDeployment: (amount: number) => void
-  setMiningAnimation: (phase: Phase, timer: number, elapsed: number) => void
+  setMiningAnimation: (phase: Phase, timer: number, elapsed: number) => RocketHinges
 } {
   const object = new THREE.Group()
   object.name = 'rocket'
@@ -325,7 +335,7 @@ export function createRocket(): {
     }
   }
 
-  const setMiningAnimation = (phase: Phase, timer: number, elapsed: number): void => {
+  const setMiningAnimation = (phase: Phase, timer: number, elapsed: number): RocketHinges => {
     const deployment = miningArmDeployment(phase, timer)
     const cycleLength = 7
     const cycle = ((elapsed % cycleLength) + cycleLength) % cycleLength / cycleLength
@@ -418,6 +428,11 @@ export function createRocket(): {
     cargoRocks.forEach((rock, index) => { rock.visible = index < loadedCount })
     previousPhase = phase
     if (unfoldStartedAt !== undefined && unfolding >= 1) unfoldStartedAt = undefined
+    return {
+      arm: arm.visible ? armSegments.flatMap((segment) => [segment.rotation.z, segment.scale.x]) : undefined,
+      cargo: cargoHatch.rotation.x,
+      bay: armBayDoor.rotation.y,
+    }
   }
 
   const legs: { pivot: THREE.Group; foot: THREE.Group }[] = []

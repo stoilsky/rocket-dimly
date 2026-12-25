@@ -113,7 +113,12 @@ function suspendCountdown(): void {
   if (game.cancelCountdown()) sound.stopVoice()
 }
 window.addEventListener('blur', suspendCountdown)
-document.addEventListener('visibilitychange', () => { if (document.hidden) suspendCountdown() })
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    suspendCountdown()
+    sound.stopHinges()
+  }
+})
 
 function handleEvent(event: GameEvent): void {
   switch (event.type) {
@@ -210,8 +215,12 @@ function frame(now: number): void {
   if (!audioStarted && (controls.held || Math.hypot(controls.x, controls.y) > 0)) unlock()
   if (controls.held || Math.hypot(controls.x, controls.y) > 0.1) lastActivity = elapsed
   for (const event of game.update(controls, dt)) handleEvent(event)
-  sound.update(game.phase, game.timer)
+  const deploymentTimer = game.arrivalDeploymentTimer
+  const soundPhase = deploymentTimer !== undefined && (game.phase === 'deploy' || game.phase === 'explore' || game.phase === 'ready')
+    ? 'deploy' : game.phase
+  sound.update(soundPhase, soundPhase === 'deploy' ? deploymentTimer ?? game.timer : game.timer)
   const index = world.update(game, elapsed)
+  if (!document.hidden) sound.updateHinges(world.hingePositions, elapsed)
   if (index !== undefined) {
     const result = game.fuel.collect(index)
     if (result) {
