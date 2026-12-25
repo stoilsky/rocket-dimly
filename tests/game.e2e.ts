@@ -91,7 +91,7 @@ test('rocket landing gear and flame follow the flight phases', async ({ page }) 
     const worldUrl = '/src/world.ts'
     const gameUrl = '/src/gameplay.ts'
     const { World } = await import(worldUrl)
-    const { GameState, COUNTDOWN_DURATION, LANDING_DURATION } = await import(gameUrl)
+    const { GameState, COUNTDOWN_DURATION, LANDING_DURATION, TAKEOFF_DURATION } = await import(gameUrl)
     const threeUrl = '/node_modules/three/build/three.module.js'
     const { Box3 } = await import(threeUrl)
     const world = new World(document.createElement('div'))
@@ -116,37 +116,47 @@ test('rocket landing gear and flame follow the flight phases', async ({ page }) 
       spaceLeg: Reflect.get(world, 'spaceRocket').getObjectByName('landing-leg').rotation.z,
       smokePuffCount: smokePuffs.length,
     }
-    const firstPuffPosition = smokePuffs[0]?.position.clone()
     game.phase = 'takeoff'
     game.timer = 0.5
     world.update(game, 2)
-    const smokeMovement = firstPuffPosition ? smokePuffs[0].position.distanceTo(firstPuffPosition) : 0
     world.render()
     const lander = rocket.getObjectByName('landing-module')
     const bounds = new Box3().setFromObject(lander)
     const legHeight = leg.getWorldPosition(bounds.min.clone()).y
+    let clock = 3
     const smokeSample = (phase: import('../src/gameplay').Phase, timer: number) => {
       game.phase = phase
       game.timer = timer
-      world.update(game, 2)
+      game.count = Math.max(1, COUNTDOWN_DURATION - Math.floor(timer))
+      world.update(game, clock)
+      const visiblePuffs = smokePuffs.filter((puff: { visible: boolean }) => puff.visible)
       return {
         visible: exhaust.visible,
-        scale: exhaust.scale.x,
         rocketY: rocket.position.y,
-        puffDistance: Math.hypot(smokePuffs[0].position.x, smokePuffs[0].position.z),
-        opacity: smokePuffs.reduce((total: number, puff: { material: { opacity: number } }) => total + puff.material.opacity, 0) / smokePuffs.length,
+        count: visiblePuffs.length,
+        coreDistance: Math.min(...visiblePuffs.map((puff: { position: { x: number; z: number } }) => Math.hypot(puff.position.x, puff.position.z))),
+        spread: Math.max(0, ...visiblePuffs.map((puff: { position: { x: number; z: number } }) => Math.hypot(puff.position.x, puff.position.z))),
       }
     }
+    const advance = (phase: import('../src/gameplay').Phase, start: number, end: number) => {
+      const steps = Math.round((end - start) * 20)
+      for (let i = 1; i <= steps; i++) {
+        clock += (end - start) / steps
+        smokeSample(phase, start + (end - start) * i / steps)
+      }
+      return smokeSample(phase, end)
+    }
+    smokeSample('ready', 0)
     const smoke = {
       start: smokeSample('countdown', 0),
-      middle: smokeSample('countdown', COUNTDOWN_DURATION / 2),
-      end: smokeSample('countdown', COUNTDOWN_DURATION),
+      middle: advance('countdown', 0, COUNTDOWN_DURATION / 2),
+      end: advance('countdown', COUNTDOWN_DURATION / 2, COUNTDOWN_DURATION),
       ignition: smokeSample('takeoff', 0),
-      moving: smokeSample('takeoff', 0.2),
-      surge: smokeSample('takeoff', 0.35),
-      burst: smokeSample('takeoff', 0.48),
-      fading: smokeSample('takeoff', 1.9),
-      finished: smokeSample('takeoff', 2),
+      moving: advance('takeoff', 0, 0.2),
+      burst: advance('takeoff', 0.2, 0.5),
+      late: advance('takeoff', 0.5, 2),
+      departure: advance('takeoff', 2, TAKEOFF_DURATION),
+      space: smokeSample('space', 0),
       abort: smokeSample('ready', 0),
       restart: smokeSample('countdown', 0),
     }
@@ -156,7 +166,6 @@ test('rocket landing gear and flame follow the flight phases', async ({ page }) 
       landerTop: bounds.max.y,
       legHeight,
       spaceLander: !!Reflect.get(world, 'spaceRocket').getObjectByName('landing-module'),
-      smokeMovement,
       smoke,
     }
   })
@@ -174,23 +183,19 @@ test('rocket landing gear and flame follow the flight phases', async ({ page }) 
   expect(result.abort.exhaust).toBe(false)
   expect(result.takeoff.exit).toBeCloseTo(0.48)
   expect(result.smokePuffCount).toBeGreaterThan(0)
-  expect(result.smokeMovement).toBeGreaterThan(0)
-  expect(result.smoke.start.scale).toBeLessThan(result.smoke.middle.scale)
-  expect(result.smoke.middle.scale).toBeLessThan(result.smoke.end.scale)
-  expect(result.smoke.start.opacity).toBeLessThan(result.smoke.middle.opacity)
-  expect(result.smoke.middle.opacity).toBeLessThan(result.smoke.end.opacity)
-  expect(result.smoke.ignition.scale).toBeCloseTo(result.smoke.end.scale)
-  expect(result.smoke.ignition.opacity).toBeCloseTo(result.smoke.end.opacity)
+  expect(result.smoke.start.count).toBeLessThan(result.smoke.middle.count)
+  expect(result.smoke.middle.count).toBeLessThan(result.smoke.end.count)
+  expect(result.smoke.end.spread).toBeGreaterThan(result.smoke.middle.spread)
+  expect(result.smoke.ignition.count).toBe(result.smoke.end.count)
   expect(result.smoke.moving.rocketY).toBeGreaterThan(result.smoke.ignition.rocketY)
-  expect(result.smoke.moving.scale).toBeCloseTo(result.smoke.ignition.scale)
-  expect(result.smoke.surge.scale).toBeGreaterThan(result.smoke.moving.scale * 1.4)
-  expect(result.smoke.burst.scale).toBeGreaterThan(result.smoke.moving.scale * 2)
-  expect(result.smoke.burst.puffDistance).toBeGreaterThan(result.smoke.moving.puffDistance)
-  expect(result.smoke.fading.opacity).toBeLessThan(result.smoke.burst.opacity * 0.1)
-  expect(result.smoke.finished.visible).toBe(false)
+  expect(result.smoke.burst.count).toBeGreaterThan(result.smoke.moving.count)
+  expect(result.smoke.burst.coreDistance).toBeLessThan(1)
+  expect(result.smoke.late.visible).toBe(true)
+  expect(result.smoke.departure.visible).toBe(true)
+  expect(result.smoke.departure.count).toBeGreaterThan(0)
+  expect(result.smoke.space.visible).toBe(false)
   expect(result.smoke.abort.visible).toBe(false)
-  expect(result.smoke.restart.scale).toBeCloseTo(result.smoke.start.scale)
-  expect(result.smoke.restart.opacity).toBeCloseTo(result.smoke.start.opacity)
+  expect(result.smoke.restart.count).toBe(0)
   expect(result.landerBottom).toBeGreaterThan(result.takeoff.exit)
   expect(result.legHeight).toBeGreaterThan(result.landerBottom)
   expect(result.landerTop - result.landerBottom).toBeGreaterThan(0.8)

@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { Astronauts } from './astronauts'
+import { ExhaustSimulation } from './exhaust'
 import type { Planet } from './planets'
 import { ORBIT_RADII, PLANETS, planetPosition } from './planets'
 import type { GameState } from './gameplay'
@@ -7,7 +8,7 @@ import { COUNTDOWN_DURATION, DEPLOY_DURATION, LANDING_DURATION, TAKEOFF_DURATION
 import { mercuryDirection, mercuryDistance, mercuryOrientation } from './mercury'
 import { letterPosition, surfaceGeometry, surfaceRadius } from './planet-surface'
 import { PlanetSky } from './planet-sky'
-import { COCKPIT_ANGLE, createRocket, legDeployment, ROCKET_HEIGHT } from './rocket'
+import { COCKPIT_ANGLE, createRocket, legDeployment, NOZZLE_EXIT, ROCKET_HEIGHT } from './rocket'
 import { spacePlanet, spaceRing } from './space-planets'
 
 interface Letter { character: string; index: number; x: number; z: number; object: THREE.Group; collected: boolean }
@@ -23,7 +24,11 @@ function material(color: string | number): THREE.MeshStandardMaterial {
   return new THREE.MeshStandardMaterial({ color, roughness: 0.85, flatShading: true })
 }
 
-function createExhaustCloud(): { group: THREE.Group; update: (elapsed: number, density: number, burst: number) => void } {
+function createExhaustCloud(): {
+  group: THREE.Group
+  update: (elapsed: number, thrust: number, nozzleHeight: number, impactX: number) => void
+  clear: () => void
+} {
   let seed = 193
   const random = (): number => {
     seed = (seed * 1664525 + 1013904223) >>> 0
@@ -52,54 +57,38 @@ function createExhaustCloud(): { group: THREE.Group; update: (elapsed: number, d
   const colors = ['#eee9df', '#d9d4ca', '#c9c4bb', '#e4d7c6']
   const group = new THREE.Group()
   group.name = 'rocket-exhaust-cloud'
-  const puffs: { sprite: THREE.Sprite; angle: number; phase: number; radius: number; height: number; rise: number; size: number }[] = []
-  for (let cluster = 0; cluster < 9; cluster++) {
-    const clusterAngle = cluster * Math.PI * 2 / 9
-    const clusterRadius = 2.3 + random() * 0.9
-    const clusterHeight = 0.2 + random() * 0.45
-    for (let lobe = 0; lobe < 8; lobe++) {
-      const material = new THREE.SpriteMaterial({
-        map: texture,
-        color: colors[Math.floor(random() * colors.length)],
-        transparent: true,
-        opacity: 0,
-        depthWrite: false,
-      })
-      const sprite = new THREE.Sprite(material)
-      group.add(sprite)
-      puffs.push({
-        sprite,
-        angle: clusterAngle + (random() - 0.5) * 0.42,
-        phase: random(),
-        radius: clusterRadius + (random() - 0.5) * 1.1,
-        height: clusterHeight + (lobe % 4) * 0.28 + random() * 0.2,
-        rise: 0.5 + random() * 1.15,
-        size: 1.35 + random() * 1.15,
-      })
-    }
+  const simulation = new ExhaustSimulation()
+  const sprites = simulation.particles.map((_, index) => {
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: texture, color: colors[index % colors.length], transparent: true, opacity: 0, depthWrite: false,
+    }))
+    sprite.visible = false
+    group.add(sprite)
+    return sprite
+  })
+  let lastTime: number | undefined
+  const update = (elapsed: number, thrust: number, nozzleHeight: number, impactX: number): void => {
+    const dt = lastTime === undefined ? 0 : Math.max(0, Math.min(0.1, elapsed - lastTime))
+    lastTime = elapsed
+    simulation.update(dt, thrust, nozzleHeight, impactX)
+    simulation.particles.forEach((particle, index) => {
+      const sprite = sprites[index]
+      sprite.visible = particle.age < particle.lifetime
+      if (!sprite.visible) return
+      sprite.position.copy(particle.position)
+      const size = particle.size * (0.35 + 1.15 * (1 - Math.exp(-particle.age * 0.7)))
+      sprite.scale.set(size * 1.12, size, 1)
+      sprite.material.opacity = 0.8 * THREE.MathUtils.smoothstep(particle.age, 0, 0.35)
+        * (1 - THREE.MathUtils.smoothstep(particle.age, particle.lifetime - 2, particle.lifetime))
+      sprite.material.rotation = particle.rotation + particle.age * 0.08
+    })
   }
-  const update = (elapsed: number, density: number, burst: number): void => {
-    const turbulence = Math.sin(burst * Math.PI)
-    for (const puff of puffs) {
-      const age = (elapsed * 0.38 + puff.phase) % 1
-      const fadeIn = THREE.MathUtils.smoothstep(age, 0, 0.08)
-      const fadeOut = 1 - THREE.MathUtils.smoothstep(age, 0.7, 1)
-      const angle = puff.angle + Math.sin(elapsed * 0.65 + puff.phase * Math.PI * 2) * 0.08
-        + Math.sin(elapsed * 18 + puff.phase * Math.PI * 2) * turbulence * 0.1
-      const distance = puff.radius + age * 1.15 + burst * (0.35 + puff.phase * 0.9)
-      puff.sprite.position.set(Math.cos(angle) * distance, puff.height + age * puff.rise + burst * puff.rise * 0.4, Math.sin(angle) * distance)
-      const size = puff.size * (0.72 + age * 0.78) * (1 + burst * (0.1 + puff.phase * 0.2))
-      puff.sprite.scale.set(
-        size * 1.12,
-        size,
-        1,
-      )
-      puff.sprite.material.opacity = fadeIn * fadeOut * 0.82 * density
-      puff.sprite.material.rotation = Math.sin(elapsed * 0.4 + puff.phase * Math.PI * 2) * 0.09
-    }
+  const clear = (): void => {
+    simulation.clear()
+    lastTime = undefined
+    for (const sprite of sprites) sprite.visible = false
   }
-  update(0, 0, 0)
-  return { group, update }
+  return { group, update, clear }
 }
 
 function disposeObject(root: THREE.Object3D): void {
@@ -498,6 +487,8 @@ export class World {
       this.resize()
     }
     if (this.inSpace) {
+      this.exhaust.visible = false
+      this.exhaustCloud.clear()
       this.spaceSky.update(elapsed)
       this.spaceRings.forEach((ring) => { ring.rotation.z = elapsed * 0.025 })
       this.spacePlanets.forEach((group, index) => {
@@ -587,26 +578,6 @@ export class World {
     this.rocket.rotation.set(0, 0, 0)
     this.rocketModel.setLegDeployment(legDeployment(state.phase, state.timer))
     this.flame.visible = state.phase === 'countdown' || state.phase === 'takeoff' || state.phase === 'landing'
-    this.exhaust.visible = state.phase === 'countdown' || (state.phase === 'takeoff' && state.timer < 2) || (state.phase === 'landing' && state.timer > 2)
-    this.exhaust.position.set(0, 0, 0)
-    this.exhaust.rotation.set(0, 0, 0)
-    if (this.exhaust.visible) {
-      let amount = 1.25
-      let density = 1
-      let burst = 0
-      if (state.phase === 'countdown') {
-        const progress = THREE.MathUtils.smoothstep(state.timer, 0, COUNTDOWN_DURATION)
-        amount = THREE.MathUtils.lerp(0.3, 1.15, progress)
-        density = THREE.MathUtils.lerp(0.2, 1, progress)
-      } else if (state.phase === 'takeoff') {
-        burst = THREE.MathUtils.smoothstep(state.timer, 0.22, 0.48)
-        amount = THREE.MathUtils.lerp(1.15, 2.45, burst)
-        density = 1 - THREE.MathUtils.smoothstep(state.timer, 0.9, 2)
-      }
-      this.exhaustCloud.update(elapsed, density, burst)
-      this.exhaust.scale.setScalar(amount)
-      this.exhaust.rotation.set(0, elapsed * 0.25, 0)
-    }
     if (this.flame.visible) {
       const intensity = state.phase === 'countdown' ? 0.35 + (9 - state.count) * 0.065 : 1
       this.flame.scale.set(1, intensity * (0.9 + Math.sin(elapsed * 24) * 0.1), 1)
@@ -620,6 +591,22 @@ export class World {
     if (state.phase === 'ready' || state.phase === 'explore') {
       if (elapsed < this.hopUntil) this.rocket.position.y = Math.sin((this.hopUntil - elapsed) / 0.6 * Math.PI) * 0.8
       if (elapsed < this.wiggleUntil) this.rocket.rotation.z = Math.sin(elapsed * 18) * 0.12
+    }
+    this.exhaust.visible = state.phase === 'countdown' || state.phase === 'takeoff' || (state.phase === 'landing' && state.timer > 2)
+    this.exhaust.position.set(0, 0, 0)
+    this.exhaust.rotation.set(0, 0, 0)
+    if (this.exhaust.visible) {
+      const thrust = state.phase === 'countdown'
+        ? THREE.MathUtils.lerp(0.18, 1, THREE.MathUtils.smoothstep(state.timer, 0, COUNTDOWN_DURATION))
+        : state.phase === 'takeoff'
+          ? 1 + 2.5 * THREE.MathUtils.smoothstep(state.timer, 0.22, 0.48)
+          : 1.6
+      const angle = this.rocket.rotation.z
+      const nozzleHeight = this.rocket.position.y + Math.cos(angle) * NOZZLE_EXIT
+      const impactX = this.rocket.position.x - Math.sin(angle) * NOZZLE_EXIT + nozzleHeight * Math.tan(angle)
+      this.exhaustCloud.update(elapsed, thrust, nozzleHeight, impactX)
+    } else {
+      this.exhaustCloud.clear()
     }
     this.astronauts.update(elapsed, state.phase === 'deploy' ? 3 * Math.SQRT2 / DEPLOY_DURATION : state.speed,
       state.phase === 'deploy' ? Math.PI / 4 : state.heading, mercuryFrame, PLANETS[state.planet],

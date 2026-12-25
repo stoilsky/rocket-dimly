@@ -4,12 +4,7 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="5548cf9a-c02f-4166-988b-de47f734e1ff" name="Changes" comment="update README to reflect astronaut character and enhance exploration descriptions">
-      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/README.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/gameplay.test.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/gameplay.test.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/gameplay.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/gameplay.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/main.ts" afterDir="false" />
+    <list default="true" id="5548cf9a-c02f-4166-988b-de47f734e1ff" name="Changes" comment="enhance rocket launch mechanics with exhaust effects and initial fuel state">
       <change beforePath="$PROJECT_DIR$/src/world.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/world.ts" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/tests/game.e2e.ts" beforeDir="false" afterPath="$PROJECT_DIR$/tests/game.e2e.ts" afterDir="false" />
     </list>
@@ -40,23 +35,23 @@
 }</component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.8220148563320553" />
-      <entry key="MS500" value="5.839282906621133" />
-      <entry key="S2" value="17.278800609275798" />
-      <entry key="S5" value="31.639314203338916" />
-      <entry key="S10" value="41.62911689665066" />
-      <entry key="S30" value="66.13046718138649" />
-      <entry key="S60" value="101.51170326776591" />
-      <entry key="M2" value="167.3388718121303" />
-      <entry key="M5" value="365.69452193084635" />
-      <entry key="M10" value="655.9697580317807" />
-      <entry key="M15" value="902.6032234304762" />
-      <entry key="M30" value="1466.1897820821825" />
-      <entry key="H1" value="2092.50750476813" />
-      <entry key="H2" value="2602.8450951250416" />
-      <entry key="H4" value="2938.2403120170748" />
-      <entry key="D1" value="3905.545586567418" />
-      <entry key="W1" value="5820.272035158576" />
+      <entry key="MS100" value="1.6204591290936325" />
+      <entry key="MS500" value="5.440725247607716" />
+      <entry key="S2" value="14.163853327231259" />
+      <entry key="S5" value="25.148603826840517" />
+      <entry key="S10" value="43.1490369380631" />
+      <entry key="S30" value="102.70408130435213" />
+      <entry key="S60" value="157.4814939913525" />
+      <entry key="M2" value="238.9398503842511" />
+      <entry key="M5" value="450.0405448109974" />
+      <entry key="M10" value="754.7770512789128" />
+      <entry key="M15" value="1013.7557922575181" />
+      <entry key="M30" value="1605.0697469083223" />
+      <entry key="H1" value="2267.002920833123" />
+      <entry key="H2" value="2811.358124845946" />
+      <entry key="H4" value="3171.2935631336204" />
+      <entry key="D1" value="4163.481382874452" />
+      <entry key="W1" value="6083.776379972562" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
@@ -67,34 +62,34 @@
       <entry key="S30" value="0.0" />
       <entry key="S60" value="0.0" />
       <entry key="M2" value="0.0" />
-      <entry key="M5" value="1.1248286037395106E-146" />
-      <entry key="M10" value="1.0605793717301094E-73" />
-      <entry key="M15" value="2.240588575497066E-49" />
-      <entry key="M30" value="4.73348558200273E-25" />
-      <entry key="H1" value="6.880048767845165E-13" />
-      <entry key="H2" value="8.319506201646292E-7" />
-      <entry key="H4" value="0.0010104669886433755" />
-      <entry key="D1" value="0.9949181408998026" />
-      <entry key="W1" value="3.954223674288342" />
+      <entry key="M5" value="6.744570691957779E-147" />
+      <entry key="M10" value="8.212533526237412E-74" />
+      <entry key="M15" value="1.8893747352614462E-49" />
+      <entry key="M30" value="4.346693841606803E-25" />
+      <entry key="H1" value="6.592961099297433E-13" />
+      <entry key="H2" value="8.144080318723875E-7" />
+      <entry key="H4" value="9.997568284449323E-4" />
+      <entry key="D1" value="0.9931527691678727" />
+      <entry key="W1" value="3.9532205782663534" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="1.7927054487811052" />
-      <entry key="MS500" value="5.8224935658562496" />
-      <entry key="S2" value="17.266351665738043" />
-      <entry key="S5" value="31.63017524859076" />
-      <entry key="S10" value="41.62309628041705" />
-      <entry key="S30" value="66.12725824039276" />
-      <entry key="S60" value="101.50923195837392" />
-      <entry key="M2" value="167.33683059772545" />
-      <entry key="M5" value="365.6926861883208" />
-      <entry key="M10" value="655.9680622229444" />
-      <entry key="M15" value="902.6016278030927" />
-      <entry key="M30" value="1466.1884025549282" />
-      <entry key="H1" value="2092.5064611877665" />
-      <entry key="H2" value="2602.8444222782086" />
-      <entry key="H4" value="2938.240933724951" />
-      <entry key="D1" value="3906.5403870406385" />
-      <entry key="W1" value="5824.226224611105" />
+      <entry key="MS100" value="1.591121156677079" />
+      <entry key="MS500" value="5.425082675108774" />
+      <entry key="S2" value="14.153457395905043" />
+      <entry key="S5" value="25.140708985275154" />
+      <entry key="S10" value="43.142140750930686" />
+      <entry key="S30" value="102.69870434539384" />
+      <entry key="S60" value="157.47742056256857" />
+      <entry key="M2" value="238.93679824165818" />
+      <entry key="M5" value="450.03825516591155" />
+      <entry key="M10" value="754.7751028014363" />
+      <entry key="M15" value="1013.7540133352825" />
+      <entry key="M30" value="1605.0682582666498" />
+      <entry key="H1" value="2267.0018085532297" />
+      <entry key="H2" value="2811.3574097274454" />
+      <entry key="H4" value="3171.294149937372" />
+      <entry key="D1" value="4164.474413453801" />
+      <entry key="W1" value="6087.729565661616" />
     </decayedShown>
   </component>
   <component name="ProjectColorInfo">{
@@ -166,7 +161,7 @@
       <workItem from="1797929876895" duration="2695000" />
       <workItem from="1797946420133" duration="5671000" />
       <workItem from="1798041805520" duration="53000" />
-      <workItem from="1798041868606" duration="12135000" />
+      <workItem from="1798041868606" duration="12442000" />
     </task>
     <task id="LOCAL-00001" summary="initialize project structure with essential files and configurations">
       <option name="closed" value="true" />
@@ -280,7 +275,15 @@
       <option name="project" value="LOCAL" />
       <updated>1798189054270</updated>
     </task>
-    <option name="localTasksCounter" value="15" />
+    <task id="LOCAL-00015" summary="enhance rocket launch mechanics with exhaust effects and initial fuel state">
+      <option name="closed" value="true" />
+      <created>1798189968077</created>
+      <option name="number" value="00015" />
+      <option name="presentableId" value="LOCAL-00015" />
+      <option name="project" value="LOCAL" />
+      <updated>1798189968077</updated>
+    </task>
+    <option name="localTasksCounter" value="16" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -301,6 +304,7 @@
     <MESSAGE value="add dynamic rendering for space and planetary skies with animated rings and moons" />
     <MESSAGE value="update guide visibility logic to include returning to rocket condition and adjust target calculation" />
     <MESSAGE value="update README to reflect astronaut character and enhance exploration descriptions" />
-    <option name="LAST_COMMIT_MESSAGE" value="update README to reflect astronaut character and enhance exploration descriptions" />
+    <MESSAGE value="enhance rocket launch mechanics with exhaust effects and initial fuel state" />
+    <option name="LAST_COMMIT_MESSAGE" value="enhance rocket launch mechanics with exhaust effects and initial fuel state" />
   </component>
 </project>
