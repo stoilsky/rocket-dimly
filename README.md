@@ -37,7 +37,7 @@ npx playwright install chromium
 npm run test:browser
 ```
 
-`src/gameplay.ts` contains the phase state machine and screen-relative driving, `src/world.ts` creates the voxel and low-poly scenes, `src/mercury.ts` defines Mercury's spherical terrain and coordinates, and `src/planets.ts` defines destinations and music themes. Speech recordings can be generated with `npm run speech -- --help`.
+`src/gameplay.ts` contains the phase state machine and screen-relative driving, `src/world.ts` creates the scenes, `src/rocket.ts` builds the textured rocket and its landing gear, `src/mercury.ts` defines Mercury's spherical terrain and coordinates, and `src/planets.ts` defines destinations and music themes. Speech recordings can be generated with `npm run speech -- --help`.
 
 For experimenting with the separate bgmtts2 `woman3` voice, create a Python virtual environment and run:
 

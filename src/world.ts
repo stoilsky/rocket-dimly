@@ -1,11 +1,11 @@
 import * as THREE from 'three'
-import rocketModel from './assets/voxels/rocket.json'
 import roverModel from './assets/voxels/rover.json'
 import type { Planet } from './planets'
 import { ORBIT_RADII, PLANETS, planetPosition } from './planets'
 import type { GameState } from './gameplay'
 import { DEPLOY_DURATION, LANDING_DURATION, TAKEOFF_DURATION } from './gameplay'
 import { mercuryDirection, mercuryDistance, mercuryGeometry, mercuryOrientation, mercuryTerrainRadius } from './mercury'
+import { createRocket, legDeployment, ROCKET_HEIGHT } from './rocket'
 
 interface VoxelModel { palette: Record<string, string>; layers: string[][] }
 interface Letter { character: string; index: number; x: number; z: number; object: THREE.Group; collected: boolean }
@@ -180,9 +180,10 @@ export class World {
   readonly camera = new THREE.OrthographicCamera(-12, 12, 8, -8, 0.1, 200)
   readonly renderer: THREE.WebGLRenderer
   private environment = new THREE.Group()
-  private rocket = voxel(rocketModel, 0.44)
+  private rocketModel = createRocket()
+  private rocket = this.rocketModel.object
   private rover = voxel(roverModel, 0.32)
-  private flame = new THREE.Group()
+  private flame = this.rocketModel.flame
   private exhaust = new THREE.Group()
   private letters: Letter[] = []
   private fuelKey = ''
@@ -227,14 +228,6 @@ export class World {
     this.scene.add(this.environment, this.rocket, this.rover, this.exhaust, this.guide, ...this.guideTail, this.surprise, this.rocketGlow)
     this.guide.scale.set(1.3, 1.3, 1)
     this.buildSpace()
-    const outer = new THREE.Mesh(new THREE.ConeGeometry(0.9, 2.7, 16), material('#ff9b4c'))
-    outer.rotation.z = Math.PI
-    outer.position.y = -1.15
-    const inner = new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.8, 16), new THREE.MeshBasicMaterial({ color: '#fff2a1' }))
-    inner.rotation.z = Math.PI
-    inner.position.y = -0.8
-    this.flame.add(outer, inner)
-    this.rocket.add(this.flame)
     for (let i = 0; i < 10; i++) {
       const puff = new THREE.Mesh(new THREE.IcosahedronGeometry(0.55 + (i % 3) * 0.13, 2), material(i % 3 === 0 ? '#f2b36e' : '#f1e4ce'))
       const angle = i * Math.PI * 2 / 10
@@ -290,8 +283,12 @@ export class World {
       this.spaceLabels.push(name)
       this.spaceScene.add(group)
     })
-    const rocket = voxel(rocketModel, 0.34)
-    rocket.position.y = -11 * 0.34 / 2
+    const spaceModel = createRocket()
+    spaceModel.setLegDeployment(0)
+    spaceModel.flame.visible = false
+    const rocket = spaceModel.object
+    rocket.scale.setScalar(0.77)
+    rocket.position.y = -ROCKET_HEIGHT * 0.77 / 2
     const tilted = new THREE.Group()
     tilted.rotation.x = Math.PI / 2
     tilted.add(rocket)
@@ -633,6 +630,7 @@ export class World {
     })
     this.rocket.position.set(0, 0, 0)
     this.rocket.rotation.set(0, 0, 0)
+    this.rocketModel.setLegDeployment(legDeployment(state.phase, state.timer))
     this.flame.visible = state.phase === 'countdown' || state.phase === 'takeoff' || state.phase === 'landing'
     this.exhaust.visible = state.phase === 'countdown' || (state.phase === 'takeoff' && state.timer < 2) || (state.phase === 'landing' && state.timer > 2)
     this.exhaust.position.set(0, 0, 0)
@@ -644,7 +642,7 @@ export class World {
     }
     if (this.flame.visible) {
       const intensity = state.phase === 'countdown' ? 0.35 + (9 - state.count) * 0.065 : 1
-      this.flame.scale.setScalar(intensity * (0.9 + Math.sin(elapsed * 24) * 0.1))
+      this.flame.scale.set(1, intensity * (0.9 + Math.sin(elapsed * 24) * 0.1), 1)
     }
     if (state.phase === 'countdown') this.rocket.position.x = Math.sin(elapsed * 42) * (9 - state.count) * 0.006
     if (state.phase === 'takeoff') {

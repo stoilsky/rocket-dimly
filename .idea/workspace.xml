@@ -4,7 +4,12 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="5548cf9a-c02f-4166-988b-de47f734e1ff" name="Changes" comment="add planet selection feature to start exploration on a chosen planet" />
+    <list default="true" id="5548cf9a-c02f-4166-988b-de47f734e1ff" name="Changes" comment="enhance Mercury terrain generation with vertex color support and improve shading mechanics">
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/README.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/world.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/world.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/game.e2e.ts" beforeDir="false" afterPath="$PROJECT_DIR$/tests/game.e2e.ts" afterDir="false" />
+    </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -32,23 +37,23 @@
 }</component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.5641192970474094" />
-      <entry key="MS500" value="4.943476837198988" />
-      <entry key="S2" value="14.002821891252001" />
-      <entry key="S5" value="27.27359858921913" />
-      <entry key="S10" value="43.3579640479079" />
-      <entry key="S30" value="76.2252327228731" />
-      <entry key="S60" value="98.54570883013014" />
-      <entry key="M2" value="129.57388556246548" />
-      <entry key="M5" value="200.09573750672007" />
-      <entry key="M10" value="267.84913623763873" />
-      <entry key="M15" value="303.35706150882635" />
-      <entry key="M30" value="348.9580422780458" />
-      <entry key="H1" value="376.54803620405545" />
-      <entry key="H2" value="391.8106015109409" />
-      <entry key="H4" value="401.9514935476537" />
-      <entry key="D1" value="1073.120029531594" />
-      <entry key="W1" value="2914.041649296648" />
+      <entry key="MS100" value="2.1077866247145662" />
+      <entry key="MS500" value="2.7082398962449714" />
+      <entry key="S2" value="4.284629954799271" />
+      <entry key="S5" value="10.179925457972557" />
+      <entry key="S10" value="23.646264451472337" />
+      <entry key="S30" value="71.94881098711353" />
+      <entry key="S60" value="106.39933072394335" />
+      <entry key="M2" value="134.81936014287518" />
+      <entry key="M5" value="217.8652777642193" />
+      <entry key="M10" value="380.80886849342556" />
+      <entry key="M15" value="507.3590032124053" />
+      <entry key="M30" value="719.6392010802155" />
+      <entry key="H1" value="878.8551001166874" />
+      <entry key="H2" value="977.5677395431214" />
+      <entry key="H4" value="1034.6694835880935" />
+      <entry key="D1" value="1740.4505732712475" />
+      <entry key="W1" value="3592.5349033101506" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
@@ -59,34 +64,34 @@
       <entry key="S30" value="0.0" />
       <entry key="S60" value="0.0" />
       <entry key="M2" value="0.0" />
-      <entry key="M5" value="2.8655949747391793E-141" />
-      <entry key="M10" value="5.353125231805286E-71" />
-      <entry key="M15" value="1.4203812661895357E-47" />
-      <entry key="M30" value="3.76879459004239E-24" />
-      <entry key="H1" value="1.9413427637740006E-12" />
-      <entry key="H2" value="1.397503493185527E-6" />
-      <entry key="H4" value="0.0013096335917717017" />
-      <entry key="D1" value="1.0388638378422683" />
-      <entry key="W1" value="3.9787151102585323" />
+      <entry key="M5" value="9.436624534985403E-143" />
+      <entry key="M10" value="9.714229014690158E-72" />
+      <entry key="M15" value="4.552733459555675E-48" />
+      <entry key="M30" value="2.1337135373727113E-24" />
+      <entry key="H1" value="1.4607269557319331E-12" />
+      <entry key="H2" value="1.2122335886902375E-6" />
+      <entry key="H4" value="0.0012197378807800312" />
+      <entry key="D1" value="1.0266240011663696" />
+      <entry key="W1" value="3.971984332412056" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="1.5354976407700451" />
-      <entry key="MS500" value="4.926619279869185" />
-      <entry key="S2" value="13.990250192818285" />
-      <entry key="S5" value="27.26349633483714" />
-      <entry key="S10" value="43.349816478164165" />
-      <entry key="S30" value="76.22000513892344" />
-      <entry key="S60" value="98.5416173120277" />
-      <entry key="M2" value="129.5706280160761" />
-      <entry key="M5" value="200.0935127863535" />
-      <entry key="M10" value="267.84762880263116" />
-      <entry key="M15" value="303.35592142948246" />
-      <entry key="M30" value="348.95738586139186" />
-      <entry key="H1" value="376.5476818818377" />
-      <entry key="H2" value="391.81041846337155" />
-      <entry key="H4" value="401.9527078789998" />
-      <entry key="D1" value="1074.158830985591" />
-      <entry key="W1" value="2918.0203384430993" />
+      <entry key="MS100" value="2.071941516201879" />
+      <entry key="MS500" value="2.6984104790386607" />
+      <entry key="S2" value="4.280246354834675" />
+      <entry key="S5" value="10.175252641500625" />
+      <entry key="S10" value="23.64069319733393" />
+      <entry key="S30" value="71.94319620873655" />
+      <entry key="S60" value="106.39519696705986" />
+      <entry key="M2" value="134.81675715973418" />
+      <entry key="M5" value="217.86365482549397" />
+      <entry key="M10" value="380.80743172106776" />
+      <entry key="M15" value="507.3576959600601" />
+      <entry key="M30" value="719.6382390711049" />
+      <entry key="H1" value="878.8544991258877" />
+      <entry key="H2" value="977.5674023135807" />
+      <entry key="H4" value="1034.6705223236231" />
+      <entry key="D1" value="1741.477119812469" />
+      <entry key="W1" value="3596.5068594529916" />
     </decayedShown>
   </component>
   <component name="ProjectColorInfo">{
@@ -158,7 +163,7 @@
       <workItem from="1797929876895" duration="2695000" />
       <workItem from="1797946420133" duration="5671000" />
       <workItem from="1798041805520" duration="53000" />
-      <workItem from="1798041868606" duration="7132000" />
+      <workItem from="1798041868606" duration="8659000" />
     </task>
     <task id="LOCAL-00001" summary="initialize project structure with essential files and configurations">
       <option name="closed" value="true" />
@@ -208,7 +213,15 @@
       <option name="project" value="LOCAL" />
       <updated>1798184577280</updated>
     </task>
-    <option name="localTasksCounter" value="7" />
+    <task id="LOCAL-00007" summary="enhance Mercury terrain generation with vertex color support and improve shading mechanics">
+      <option name="closed" value="true" />
+      <created>1798184816792</created>
+      <option name="number" value="00007" />
+      <option name="presentableId" value="LOCAL-00007" />
+      <option name="project" value="LOCAL" />
+      <updated>1798184816792</updated>
+    </task>
+    <option name="localTasksCounter" value="8" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -221,6 +234,7 @@
     <MESSAGE value="add fuel HUD functionality with collection mechanics and visual updates" />
     <MESSAGE value="add Mercury terrain generation and rover mechanics with corresponding tests" />
     <MESSAGE value="add planet selection feature to start exploration on a chosen planet" />
-    <option name="LAST_COMMIT_MESSAGE" value="add planet selection feature to start exploration on a chosen planet" />
+    <MESSAGE value="enhance Mercury terrain generation with vertex color support and improve shading mechanics" />
+    <option name="LAST_COMMIT_MESSAGE" value="enhance Mercury terrain generation with vertex color support and improve shading mechanics" />
   </component>
 </project>

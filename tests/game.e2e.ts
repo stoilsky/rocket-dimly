@@ -4,6 +4,43 @@ declare global {
   interface Window { testControls: { x: number; y: number; held: boolean } }
 }
 
+test('rocket landing gear and flame follow the flight phases', async ({ page }) => {
+  await page.goto('/?p=3')
+  const result = await page.evaluate(async () => {
+    const worldUrl = '/src/world.ts'
+    const gameUrl = '/src/gameplay.ts'
+    const { World } = await import(worldUrl)
+    const { GameState, COUNTDOWN_DURATION, LANDING_DURATION } = await import(gameUrl)
+    const world = new World(document.createElement('div'))
+    const game = new GameState(2)
+    const rocket = Reflect.get(world, 'rocket')
+    const flame = Reflect.get(world, 'flame')
+    const leg = rocket.getObjectByName('landing-leg')
+    const sample = (phase: import('../src/gameplay').Phase, timer: number) => {
+      game.phase = phase
+      game.timer = timer
+      world.update(game, 1)
+      return { angle: leg.rotation.z, flame: flame.visible, exit: flame.position.y }
+    }
+    return {
+      ready: sample('ready', 0),
+      countdown: sample('countdown', COUNTDOWN_DURATION - 1.5),
+      takeoff: sample('takeoff', 0),
+      landing: sample('landing', LANDING_DURATION),
+      abort: sample('ready', 0),
+      spaceLeg: Reflect.get(world, 'spaceRocket').getObjectByName('landing-leg').rotation.z,
+    }
+  })
+  expect(result.ready.angle).toBeCloseTo(result.landing.angle)
+  expect(result.abort.angle).toBeCloseTo(result.ready.angle)
+  expect(result.countdown.angle).toBeGreaterThan(result.ready.angle)
+  expect(result.countdown.angle).toBeLessThan(result.takeoff.angle)
+  expect(result.spaceLeg).toBeCloseTo(result.takeoff.angle)
+  expect(result.ready.flame).toBe(false)
+  expect(result.takeoff.flame).toBe(true)
+  expect(result.takeoff.exit).toBeCloseTo(0.48)
+})
+
 test('planet links start directly on each planet and invalid links start in space', async ({ page }) => {
   const names = ['Меркурий', 'Венера', 'Земя', 'Марс', 'Юпитер', 'Сатурн', 'Уран', 'Нептун']
   for (const [index, name] of names.entries()) {
