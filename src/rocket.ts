@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { COUNTDOWN_DURATION, LANDING_DURATION } from './gameplay'
+import { COUNTDOWN_DURATION, DEPLOY_DURATION, LANDING_DURATION } from './gameplay'
 import type { Phase } from './gameplay'
 
 const LANDER_HEIGHT = 0.85
@@ -7,6 +7,28 @@ const HEIGHT = 5.7 + LANDER_HEIGHT
 export const ROCKET_HEIGHT = HEIGHT
 export const NOZZLE_EXIT = 0.48
 export const COCKPIT_ANGLE = Math.PI / 4
+export const SURFACE_ROCKET_HEADING = Math.PI
+
+export function miningArmDeployment(phase: Phase, timer: number): number {
+  if (phase === 'countdown') return 1 - THREE.MathUtils.smoothstep(timer, 5.8, 6.6)
+  if (phase === 'deploy') return THREE.MathUtils.smoothstep(timer, 0, DEPLOY_DURATION * 0.75)
+  if (phase === 'explore' || phase === 'ready') return 1
+  return 0
+}
+
+export function hatchOpening(phase: Phase, timer: number): number {
+  if (phase === 'deploy') return THREE.MathUtils.smoothstep(timer, 0, 1.2)
+  if (phase === 'explore' || phase === 'ready') return 1
+  if (phase === 'countdown') return 1 - THREE.MathUtils.smoothstep(timer, 6.4, 7.5)
+  return 0
+}
+
+export function armBayOpening(phase: Phase, timer: number): number {
+  if (phase === 'deploy') return THREE.MathUtils.smoothstep(timer, 0, 0.8)
+  if (phase === 'explore' || phase === 'ready') return 1
+  if (phase === 'countdown') return 1 - THREE.MathUtils.smoothstep(timer, 5.8, 7)
+  return 0
+}
 
 export function legDeployment(phase: Phase, timer: number): number {
   if (phase === 'space' || phase === 'takeoff') return 0
@@ -75,7 +97,12 @@ function hullDecals(): THREE.CanvasTexture {
   return texture
 }
 
-export function createRocket(): { object: THREE.Group; flame: THREE.Group; setLegDeployment: (amount: number) => void } {
+export function createRocket(): {
+  object: THREE.Group
+  flame: THREE.Group
+  setLegDeployment: (amount: number) => void
+  setMiningAnimation: (phase: Phase, timer: number, elapsed: number) => void
+} {
   const object = new THREE.Group()
   object.name = 'rocket'
   const white = new THREE.MeshStandardMaterial({ color: '#f1f0eb', roughness: 0.37, metalness: 0.08 })
@@ -137,12 +164,31 @@ export function createRocket(): { object: THREE.Group; flame: THREE.Group; setLe
     new THREE.Vector2(0.4, 5.38), new THREE.Vector2(0.22, 5.65),
     new THREE.Vector2(0.13, 5.7),
   ]
-  mesh(new THREE.LatheGeometry(profile, 48), white, 0, 0, 0, upper)
+  const hatchHalfAngle = Math.PI / 6
+  const hatchProfile = profile.slice(0, 4)
+  const hatchAngle = Math.PI
+  mesh(new THREE.LatheGeometry(profile.slice(3), 48), white, 0, 0, 0, upper)
+  const noseShell = mesh(new THREE.LatheGeometry(hatchProfile, 40, hatchAngle + hatchHalfAngle, Math.PI * 2 - 2 * hatchHalfAngle), white, 0, 0, 0, upper)
+  noseShell.name = 'cargo-nose-shell'
+  const cargoHatch = new THREE.Group()
+  cargoHatch.name = 'cargo-hatch'
+  const hingeY = hatchProfile[0].y
+  const hingeZ = -hatchProfile[0].x
+  cargoHatch.position.set(0, hingeY, hingeZ)
+  upper.add(cargoHatch)
+  const hatchGeometry = new THREE.LatheGeometry(hatchProfile, 8, hatchAngle - hatchHalfAngle, 2 * hatchHalfAngle)
+  hatchGeometry.translate(0, -hingeY, -hingeZ)
+  const hatchDoor = mesh(hatchGeometry, white, 0, 0, 0, cargoHatch)
+  hatchDoor.name = 'cargo-hatch-door'
+  const cargoInterior = mesh(new THREE.LatheGeometry(hatchProfile, 8, hatchAngle - hatchHalfAngle, 2 * hatchHalfAngle), dark, 0, 0, 0, upper)
+  cargoInterior.name = 'cargo-interior'
+  cargoInterior.scale.set(0.7, 1, 0.7)
   const beacon = mesh(new THREE.SphereGeometry(0.15, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#e8a82c', emissive: '#6e3900', metalness: 0.35, roughness: 0.2 }), 0, HEIGHT - LANDER_HEIGHT, 0, upper)
   beacon.scale.y = 0.65
-  for (const angle of [COCKPIT_ANGLE, COCKPIT_ANGLE + Math.PI]) {
+  {
     const panel = new THREE.Group()
-    panel.rotation.y = angle
+    panel.name = 'cockpit-windows'
+    panel.rotation.y = COCKPIT_ANGLE
     upper.add(panel)
     const frame = mesh(new THREE.SphereGeometry(0.32, 24, 16), seam, 0, 4.75, 0.58, panel)
     frame.scale.set(1, 1.12, 0.14)
@@ -150,6 +196,226 @@ export function createRocket(): { object: THREE.Group; flame: THREE.Group; setLe
     window.scale.set(1, 1.1, 0.14)
     const upperWindow = mesh(new THREE.SphereGeometry(0.19, 24, 16), glass, 0, 5.28, 0.39, panel)
     upperWindow.scale.set(0.8, 1.1, 0.16)
+  }
+
+  const miningHardware = new THREE.Group()
+  miningHardware.rotation.y = Math.PI
+  object.add(miningHardware)
+  const armBay = new THREE.Group()
+  armBay.position.set(0.34, 1.42, 0.78)
+  miningHardware.add(armBay)
+  mesh(new THREE.BoxGeometry(0.72, 0.58, 0.1), seam, 0, 0, -0.055, armBay)
+  mesh(new THREE.BoxGeometry(0.56, 0.42, 0.04), dark, 0, 0, 0.015, armBay)
+  const armBayDoor = new THREE.Group()
+  armBayDoor.position.set(0.28, 0, 0.09)
+  armBay.add(armBayDoor)
+  mesh(new THREE.BoxGeometry(0.56, 0.5, 0.075), white, -0.28, 0, 0, armBayDoor)
+  mesh(new THREE.BoxGeometry(0.42, 0.035, 0.018), navy, -0.28, -0.17, 0.05, armBayDoor)
+  mesh(new THREE.BoxGeometry(0.045, 0.045, 0.02), new THREE.MeshStandardMaterial({ color: '#e99024', metalness: 0.3 }), -0.06, 0.18, 0.05, armBayDoor)
+
+  const cargoBay = new THREE.Group()
+  cargoBay.position.set(0, 4.64, -0.45)
+  upper.add(cargoBay)
+  const cargoRocks: THREE.Mesh[] = []
+  for (let i = 0; i < 6; i++) {
+    const rock = mesh(new THREE.IcosahedronGeometry(0.14, 0), new THREE.MeshStandardMaterial({
+      color: ['#c77935', '#d7a348', '#9d6242'][i % 3], roughness: 0.82, flatShading: true,
+    }), [-0.17, 0, 0.17][i % 3], -0.18 + Math.floor(i / 3) * 0.28, -0.07, cargoBay)
+    rock.scale.set(1, 0.8, 0.75)
+    rock.visible = false
+    cargoRocks.push(rock)
+  }
+
+  const arm = new THREE.Group()
+  arm.name = 'mining-arm'
+  arm.position.set(0.34, 1.42, 0.84)
+  const armHousingPosition = arm.position.clone()
+  miningHardware.add(arm)
+  const armMetal = new THREE.MeshStandardMaterial({ color: '#aeb8bb', roughness: 0.34, metalness: 0.72 })
+  const armDark = new THREE.MeshStandardMaterial({ color: '#35434d', roughness: 0.42, metalness: 0.65 })
+  const clawRed = new THREE.MeshStandardMaterial({ color: '#d44735', roughness: 0.48, metalness: 0.18 })
+  const pivot = mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.25, 16), navy, 0, 0, 0, arm)
+  pivot.rotation.x = Math.PI / 2
+  const segmentLengths = [1.1, 1.1, 1.1, 1.1]
+  const armSegments: THREE.Group[] = []
+  const armAngles = segmentLengths.map(() => 0)
+  let armParent: THREE.Group = arm
+  segmentLengths.forEach((length) => {
+    const segment = new THREE.Group()
+    armParent.add(segment)
+    armSegments.push(segment)
+    mesh(new THREE.BoxGeometry(length, 0.16, 0.2), armDark, length / 2, 0, 0, segment)
+    for (const y of [-0.065, 0.065]) {
+      mesh(new THREE.BoxGeometry(length * 0.78, 0.035, 0.035), armMetal, length / 2, y, 0.12, segment)
+    }
+    for (const x of [0.12, length - 0.12]) {
+      mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.25, 12), armMetal, x, 0, 0, segment).rotation.x = Math.PI / 2
+    }
+    const joint = new THREE.Group()
+    joint.position.x = length
+    segment.add(joint)
+    mesh(new THREE.SphereGeometry(0.12, 16, 12), armDark, 0, 0, 0, joint)
+    mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.28, 12), armMetal, 0, 0, 0, joint).rotation.x = Math.PI / 2
+    armParent = joint
+  })
+  const claw = new THREE.Group()
+  claw.name = 'mining-claw'
+  armParent.add(claw)
+  mesh(new THREE.SphereGeometry(0.13, 16, 12), armDark, 0, 0, 0, claw)
+  const leftJaw = mesh(new THREE.BoxGeometry(0.36, 0.11, 0.16), clawRed, 0.2, 0.12, 0, claw)
+  const rightJaw = mesh(new THREE.BoxGeometry(0.36, 0.11, 0.16), clawRed, 0.2, -0.12, 0, claw)
+  const payload = new THREE.Group()
+  payload.position.set(0.36, 0, 0)
+  claw.add(payload)
+  for (let i = 0; i < 4; i++) {
+    const nugget = mesh(new THREE.IcosahedronGeometry(0.11, 0), new THREE.MeshStandardMaterial({
+      color: i % 2 ? '#c87834' : '#e0b450', roughness: 0.72, flatShading: true,
+    }), (i % 2) * 0.12, Math.floor(i / 2) * 0.12, 0, payload)
+    nugget.scale.set(1, 0.8, 0.75)
+  }
+  const sourceRocks = new THREE.Group()
+  sourceRocks.position.set(2.14, 0.11, 0.84)
+  miningHardware.add(sourceRocks)
+  for (let i = 0; i < 7; i++) {
+    const rock = mesh(new THREE.IcosahedronGeometry(0.16, 0), new THREE.MeshStandardMaterial({
+      color: ['#a96743', '#c58143', '#d19a4d'][i % 3], roughness: 0.88, flatShading: true,
+    }), (i % 3 - 1) * 0.18, (Math.floor(i / 3) % 2) * 0.09, (Math.floor(i / 3) - 1) * 0.16, sourceRocks)
+    rock.scale.set(1.15, 0.72, 0.88)
+  }
+  let loadedCount = 0
+  let previousPhase: Phase = 'space'
+  let unfoldStartedAt: number | undefined
+  let unfoldStartScales = segmentLengths.map(() => 1)
+  let stowingPayload = false
+  let stowCarrying = false
+  let cargoOpening = 0
+  let countdownStartOpening = 0
+  let recoveryStartOpening = 0
+  const countdownStartTarget = new THREE.Vector2()
+
+  const setArmTarget = (x: number, y: number): void => {
+    const targetX = x - arm.position.x
+    const targetY = y - arm.position.y
+    for (let iteration = 0; iteration < 24; iteration++) {
+      for (let index = armSegments.length - 1; index >= 0; index--) {
+        let jointX = 0
+        let jointY = 0
+        let angle = 0
+        for (let before = 0; before < index; before++) {
+          angle += armAngles[before]
+          jointX += Math.cos(angle) * segmentLengths[before]
+          jointY += Math.sin(angle) * segmentLengths[before]
+        }
+        let endX = jointX
+        let endY = jointY
+        let endAngle = angle
+        for (let after = index; after < armSegments.length; after++) {
+          endAngle += armAngles[after]
+          endX += Math.cos(endAngle) * segmentLengths[after]
+          endY += Math.sin(endAngle) * segmentLengths[after]
+        }
+        const targetAngle = Math.atan2(targetY - jointY, targetX - jointX)
+        const currentAngle = Math.atan2(endY - jointY, endX - jointX)
+        const correction = Math.atan2(Math.sin(targetAngle - currentAngle), Math.cos(targetAngle - currentAngle))
+        armAngles[index] += correction
+        armSegments[index].rotation.z = armAngles[index]
+      }
+    }
+  }
+
+  const setMiningAnimation = (phase: Phase, timer: number, elapsed: number): void => {
+    const deployment = miningArmDeployment(phase, timer)
+    const cycleLength = 7
+    const cycle = ((elapsed % cycleLength) + cycleLength) % cycleLength / cycleLength
+    const pickup = new THREE.Vector2(2.14, 0.24)
+    const intake = new THREE.Vector2(0, 5.49)
+    const stowed = new THREE.Vector2(0.48, 1.43)
+    const countdown = phase === 'countdown'
+    let taskTarget = pickup.clone()
+    const mining = phase === 'explore' || phase === 'ready'
+    if (mining || countdown) {
+      if (cycle < 0.24) {
+        taskTarget = pickup
+      } else if (cycle < 0.5) {
+        taskTarget = pickup.clone().lerp(intake, THREE.MathUtils.smoothstep(cycle, 0.24, 0.5))
+      } else if (cycle < 0.58) {
+        taskTarget = intake
+      } else if (cycle < 0.86) {
+        taskTarget = intake.clone().lerp(pickup, THREE.MathUtils.smoothstep(cycle, 0.58, 0.86))
+      } else {
+        taskTarget = pickup
+      }
+    }
+    const carrying = mining && cycle >= 0.24 && cycle < 0.5
+    const delivered = mining && cycle >= 0.5
+    if (countdown) {
+      unfoldStartedAt = undefined
+      if (previousPhase !== 'countdown') {
+        countdownStartOpening = cargoOpening
+        stowCarrying = (previousPhase === 'explore' || previousPhase === 'ready') && cycle >= 0.24 && cycle < 0.5
+        stowingPayload = stowCarrying
+        countdownStartTarget.copy(taskTarget)
+        if (stowingPayload) loadedCount = Math.min(cargoRocks.length, loadedCount + 1)
+      }
+    } else if (previousPhase === 'countdown' && phase === 'ready') {
+      unfoldStartedAt = elapsed
+      recoveryStartOpening = cargoOpening
+      unfoldStartScales = armSegments.map((segment) => segment.scale.x)
+      stowingPayload = false
+      stowCarrying = false
+    } else if (phase === 'explore' || phase === 'ready') {
+      stowingPayload = false
+      stowCarrying = false
+    }
+    const unfolding = unfoldStartedAt === undefined ? 1 : THREE.MathUtils.smoothstep(elapsed - unfoldStartedAt, 0, 1.6)
+
+    arm.visible = countdown ? timer < 6.4 : deployment > 0.01 || unfolding < 1
+    cargoOpening = hatchOpening(phase, timer)
+    if (countdown && timer < 0.5) {
+      cargoOpening = THREE.MathUtils.lerp(countdownStartOpening, cargoOpening, THREE.MathUtils.smoothstep(timer, 0, 0.5))
+    } else if (unfoldStartedAt !== undefined) {
+      cargoOpening = THREE.MathUtils.lerp(recoveryStartOpening, cargoOpening, unfolding)
+    }
+    cargoHatch.rotation.x = -cargoOpening * 1.35
+    armBayDoor.rotation.y = armBayOpening(phase, timer) * 1.35
+
+    if (countdown) {
+      if (stowCarrying && timer < 0.9) {
+        const deliveryTarget = countdownStartTarget.clone().lerp(intake, THREE.MathUtils.smoothstep(timer, 0, 0.9))
+        setArmTarget(deliveryTarget.x, deliveryTarget.y)
+      } else {
+        const returnProgress = THREE.MathUtils.smoothstep(timer, stowCarrying ? 0.9 : 0, 2.2)
+        const returnStart = stowCarrying ? intake : countdownStartTarget
+        const foldTarget = returnStart.clone().lerp(stowed, returnProgress)
+        setArmTarget(foldTarget.x, foldTarget.y)
+      }
+      segmentLengths.forEach((_, index) => {
+        const start = 1.8 + (armSegments.length - index - 1) * 1
+        armSegments[index].scale.x = 1 - THREE.MathUtils.smoothstep(timer, start, start + 0.9)
+      })
+    } else {
+      arm.position.copy(armHousingPosition)
+      const target = stowed.clone().lerp(taskTarget, deployment)
+      const recoveryTarget = stowed.clone().lerp(target, unfolding)
+      setArmTarget(recoveryTarget.x, recoveryTarget.y)
+      armSegments.forEach((segment, index) => {
+        segment.scale.x = unfoldStartedAt === undefined ? 1 : THREE.MathUtils.lerp(unfoldStartScales[index], 1, unfolding)
+      })
+    }
+    if (countdown && timer >= 0.9) stowingPayload = false
+    leftJaw.rotation.z = carrying ? 0.08 : cycle < 0.24 ? 0.36 : 0.08
+    rightJaw.rotation.z = carrying ? -0.08 : cycle < 0.24 ? -0.36 : -0.08
+    payload.visible = (carrying || countdown && timer < 1.6 && stowingPayload)
+      && arm.visible && (!countdown || timer < 1.6)
+    sourceRocks.visible = arm.visible && deployment > 0.8 && !payload.visible && unfoldStartedAt === undefined
+    if (mining) {
+      loadedCount = delivered
+        ? Math.min(cargoRocks.length, Math.floor(elapsed / cycleLength) + 1)
+        : Math.min(cargoRocks.length, Math.floor(elapsed / cycleLength))
+    }
+    cargoRocks.forEach((rock, index) => { rock.visible = index < loadedCount })
+    previousPhase = phase
+    if (unfoldStartedAt !== undefined && unfolding >= 1) unfoldStartedAt = undefined
   }
 
   const legs: { pivot: THREE.Group; foot: THREE.Group }[] = []
@@ -191,5 +457,6 @@ export function createRocket(): { object: THREE.Group; flame: THREE.Group; setLe
     }
   }
   setLegDeployment(1)
-  return { object, flame, setLegDeployment }
+  setMiningAnimation('space', 0, 0)
+  return { object, flame, setLegDeployment, setMiningAnimation }
 }

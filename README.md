@@ -16,6 +16,7 @@ Open the address printed by Vite. Audio may require a keyboard press or click fi
 - **Gamepad:** hold any button to count down; releasing it cancels the launch. Use the left stick to fly or drive in the direction shown on screen.
 - **Keyboard:** hold Space to launch and use WASD or the arrow keys to fly and drive. The on-screen launch button can also be held with a pointer.
 - The space view shows the whole solar system as smooth, procedurally textured planets slowly orbit the Sun; sizes, distances and speeds are exaggerated for play. The camera zooms in as the rocket approaches a planet. Fly near a planet to land automatically. Walk over the floating letters to hear them. Once the explorer has moved away from the rocket, walk back to it to launch again.
+- After touchdown, the nose cargo hatch opens and a four-segment robotic arm unfolds from its side bay to load rocks. The hatch stays open until launch preparation, when the arm folds back into its housing.
 - Every planet has a smooth, procedurally colored globe that can be explored all the way around, with a planet-specific sky. The camera stays centered on the explorer and the controls remain screen-relative; letters are scattered across the globe.
 - On a first visit, collect the three letters shown in the fuel tank; revisits require one less-frequently collected letter. Drive back to the rocket when the tank is full. If you return early, move the stick to go back out and collect the missing letters.
 - Collect all the letters on a planet to mark it with a flag in the space view. Fly toward any planet. Refreshing starts a new journey; progress is not saved.
@@ -38,7 +39,7 @@ npx playwright install chromium
 npm run test:browser
 ```
 
-`src/gameplay.ts` contains the phase state machine and screen-relative driving, `src/world.ts` creates the scenes, `src/rocket.ts` builds the textured rocket and its landing gear, `src/mercury.ts` defines Mercury's terrain and spherical coordinates, `src/planet-surface.ts` and `src/planet-sky.ts` define the other surfaces and skies, and `src/planets.ts` defines destinations and music themes. Speech recordings can be generated with `npm run speech -- --help`.
+`src/gameplay.ts` contains the phase state machine and screen-relative driving, `src/world.ts` creates the scenes, `src/rocket.ts` builds the textured rocket, landing gear and mining arm, `src/mercury.ts` defines Mercury's terrain and spherical coordinates, `src/planet-surface.ts` and `src/planet-sky.ts` define the other surfaces and skies, and `src/planets.ts` defines destinations and music themes. Speech recordings can be generated with `npm run speech -- --help`.
 
 For experimenting with the separate bgmtts2 `woman3` voice, create a Python virtual environment and run:
 

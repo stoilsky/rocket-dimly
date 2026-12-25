@@ -4,7 +4,13 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="5548cf9a-c02f-4166-988b-de47f734e1ff" name="Changes" comment="add landing dust simulation that drifts and dissipates after touchdown" />
+    <list default="true" id="5548cf9a-c02f-4166-988b-de47f734e1ff" name="Changes" comment="add animated sun to Mercury's sky and ensure it is excluded from other planetary skies">
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/README.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/rocket.test.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/rocket.test.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/rocket.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/rocket.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/world.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/world.ts" afterDir="false" />
+    </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -32,23 +38,23 @@
 }</component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="2.089799630245514" />
-      <entry key="MS500" value="5.4411048265780355" />
-      <entry key="S2" value="13.064827739871362" />
-      <entry key="S5" value="22.58004893055424" />
-      <entry key="S10" value="34.49105527541824" />
-      <entry key="S30" value="53.55637021119799" />
-      <entry key="S60" value="64.69583486847978" />
-      <entry key="M2" value="88.47556318367776" />
-      <entry key="M5" value="224.8817584765092" />
-      <entry key="M10" value="514.849706812438" />
-      <entry key="M15" value="790.0520953782446" />
-      <entry key="M30" value="1448.0685611997746" />
-      <entry key="H1" value="2215.7621927347172" />
-      <entry key="H2" value="2868.4788288074697" />
-      <entry key="H4" value="3309.0785252541627" />
-      <entry key="D1" value="4384.900227274839" />
-      <entry key="W1" value="6323.8846423966925" />
+      <entry key="MS100" value="2.2524268720608767" />
+      <entry key="MS500" value="5.257831857735891" />
+      <entry key="S2" value="13.721721208830694" />
+      <entry key="S5" value="26.789918812017092" />
+      <entry key="S10" value="42.38655539504021" />
+      <entry key="S30" value="66.08368886970001" />
+      <entry key="S60" value="75.46753184431398" />
+      <entry key="M2" value="80.93231308375752" />
+      <entry key="M5" value="85.35386030369854" />
+      <entry key="M10" value="103.31173968753744" />
+      <entry key="M15" value="134.6812194890385" />
+      <entry key="M30" value="247.01442765548535" />
+      <entry key="H1" value="638.774360293093" />
+      <entry key="H2" value="1591.9154479852514" />
+      <entry key="H4" value="2796.5294141607956" />
+      <entry key="D1" value="5234.31754737193" />
+      <entry key="W1" value="7554.699556032892" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
@@ -59,34 +65,34 @@
       <entry key="S30" value="0.0" />
       <entry key="S60" value="0.0" />
       <entry key="M2" value="0.0" />
-      <entry key="M5" value="1.3737155309689226E-147" />
-      <entry key="M10" value="3.706366861184743E-74" />
-      <entry key="M15" value="1.1116436787960865E-49" />
-      <entry key="M30" value="3.3341320891633985E-25" />
-      <entry key="H1" value="5.774207520692463E-13" />
-      <entry key="H2" value="7.621632173368457E-7" />
-      <entry key="H4" value="9.671578202515967E-4" />
-      <entry key="D1" value="0.9876806664000763" />
-      <entry key="W1" value="3.950101552139055" />
+      <entry key="M5" value="1.9330028354111707E-159" />
+      <entry key="M10" value="4.396592811952319E-80" />
+      <entry key="M15" value="1.2456924445784928E-53" />
+      <entry key="M30" value="3.529436845421103E-27" />
+      <entry key="H1" value="5.940919872793549E-14" />
+      <entry key="H2" value="2.4447172614187726E-7" />
+      <entry key="H4" value="5.477566698338654E-4" />
+      <entry key="D1" value="0.8983900647392218" />
+      <entry key="W1" value="3.8969915059768825" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="2.0631090318572274" />
-      <entry key="MS500" value="5.424237375158292" />
-      <entry key="S2" value="13.054205745964781" />
-      <entry key="S5" value="22.572775888596855" />
-      <entry key="S10" value="34.485483733578874" />
-      <entry key="S30" value="53.553453479348654" />
-      <entry key="S60" value="64.69404256213888" />
-      <entry key="M2" value="88.47431473561143" />
-      <entry key="M5" value="224.8805390740451" />
-      <entry key="M10" value="514.84834092705" />
-      <entry key="M15" value="790.0506902008538" />
-      <entry key="M30" value="1448.0672196688665" />
-      <entry key="H1" value="2215.761112916011" />
-      <entry key="H2" value="2868.4781051689683" />
-      <entry key="H4" value="3309.079065322536" />
-      <entry key="D1" value="4385.887781767142" />
-      <entry key="W1" value="6327.834708420359" />
+      <entry key="MS100" value="2.2130299956042263" />
+      <entry key="MS500" value="5.238596389826648" />
+      <entry key="S2" value="13.709007390834758" />
+      <entry key="S5" value="26.779651446830897" />
+      <entry key="S10" value="42.37832151614583" />
+      <entry key="S30" value="66.07938984803413" />
+      <entry key="S60" value="75.46507642574738" />
+      <entry key="M2" value="80.93099647907994" />
+      <entry key="M5" value="85.35330621190133" />
+      <entry key="M10" value="103.31141677689943" />
+      <entry key="M15" value="134.6809516201668" />
+      <entry key="M30" value="247.01419830277734" />
+      <entry key="H1" value="638.7740664860878" />
+      <entry key="H2" value="1591.9150697367452" />
+      <entry key="H4" value="2796.529620673225" />
+      <entry key="D1" value="5235.215800455119" />
+      <entry key="W1" value="7558.596509139832" />
     </decayedShown>
   </component>
   <component name="ProjectColorInfo">{
@@ -158,7 +164,7 @@
       <workItem from="1797929876895" duration="2695000" />
       <workItem from="1797946420133" duration="5671000" />
       <workItem from="1798041805520" duration="53000" />
-      <workItem from="1798041868606" duration="13064000" />
+      <workItem from="1798041868606" duration="15933000" />
     </task>
     <task id="LOCAL-00001" summary="initialize project structure with essential files and configurations">
       <option name="closed" value="true" />
@@ -296,7 +302,15 @@
       <option name="project" value="LOCAL" />
       <updated>1798190733074</updated>
     </task>
-    <option name="localTasksCounter" value="18" />
+    <task id="LOCAL-00018" summary="add animated sun to Mercury's sky and ensure it is excluded from other planetary skies">
+      <option name="closed" value="true" />
+      <created>1798191164156</created>
+      <option name="number" value="00018" />
+      <option name="presentableId" value="LOCAL-00018" />
+      <option name="project" value="LOCAL" />
+      <updated>1798191164156</updated>
+    </task>
+    <option name="localTasksCounter" value="19" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -320,6 +334,7 @@
     <MESSAGE value="enhance rocket launch mechanics with exhaust effects and initial fuel state" />
     <MESSAGE value="enhance rocket takeoff mechanics with improved exhaust simulation and dynamic rendering" />
     <MESSAGE value="add landing dust simulation that drifts and dissipates after touchdown" />
-    <option name="LAST_COMMIT_MESSAGE" value="add landing dust simulation that drifts and dissipates after touchdown" />
+    <MESSAGE value="add animated sun to Mercury's sky and ensure it is excluded from other planetary skies" />
+    <option name="LAST_COMMIT_MESSAGE" value="add animated sun to Mercury's sky and ensure it is excluded from other planetary skies" />
   </component>
 </project>

@@ -8,7 +8,7 @@ import { COUNTDOWN_DURATION, DEPLOY_DURATION, LANDING_DURATION, TAKEOFF_DURATION
 import { mercuryDirection, mercuryDistance, mercuryOrientation } from './mercury'
 import { letterPosition, surfaceGeometry, surfaceRadius } from './planet-surface'
 import { PlanetSky } from './planet-sky'
-import { COCKPIT_ANGLE, createRocket, legDeployment, NOZZLE_EXIT, ROCKET_HEIGHT } from './rocket'
+import { COCKPIT_ANGLE, createRocket, legDeployment, NOZZLE_EXIT, ROCKET_HEIGHT, SURFACE_ROCKET_HEADING } from './rocket'
 import { spacePlanet, spaceRing } from './space-planets'
 import { createSun, type SunModel } from './sun'
 
@@ -177,6 +177,8 @@ export class World {
   private environment = new THREE.Group()
   private rocketModel = createRocket()
   private rocket = this.rocketModel.object
+  private miningPlanetIndex = -1
+  private miningStartedAt = 0
   private astronauts = new Astronauts()
   private rover = this.astronauts.object
   private flame = this.rocketModel.flame
@@ -484,6 +486,11 @@ export class World {
   pulseGuide(elapsed: number): void { this.guidePulseUntil = elapsed + 1.5 }
 
   update(state: GameState, elapsed: number): number | undefined {
+    if (this.miningPlanetIndex !== state.planet) {
+      this.miningPlanetIndex = state.planet
+      this.miningStartedAt = elapsed + (state.phase === 'landing' ? LANDING_DURATION + DEPLOY_DURATION : 0)
+    }
+    this.rocketModel.setMiningAnimation(state.phase, state.timer, Math.max(0, elapsed - this.miningStartedAt))
     const inSpace = state.phase === 'space'
     if (this.inSpace !== inSpace) {
       this.inSpace = inSpace
@@ -583,7 +590,7 @@ export class World {
       }
     })
     this.rocket.position.set(0, 0, 0)
-    this.rocket.rotation.set(0, 0, 0)
+    this.rocket.rotation.set(0, SURFACE_ROCKET_HEADING, 0, 'ZYX')
     this.rocketModel.setLegDeployment(legDeployment(state.phase, state.timer))
     this.flame.visible = state.phase === 'countdown' || state.phase === 'takeoff' || state.phase === 'landing'
     if (this.flame.visible) {
