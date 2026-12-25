@@ -345,8 +345,17 @@ test('the full orbiting solar system stays in view on wide and narrow screens', 
       game.orbitTime = 160
       world.update(game, 160)
       const end = world.spacePlanets.map((group: { position: { clone: () => { project: (camera: unknown) => { x: number; y: number } } } }) => group.position.clone().project(world.camera))
-      const voxelModels = world.spacePlanets.every((group: { children: { isInstancedMesh?: boolean; geometry?: { type: string } }[] }) =>
-        group.children[0].isInstancedMesh && group.children[0].geometry?.type === 'BoxGeometry')
+      const planetModels = world.spacePlanets.map((group: { children: { geometry?: { type: string }; material?: { flatShading?: boolean; map?: { image: HTMLCanvasElement; colorSpace: string } } }[] }) => {
+        const mesh = group.children[0]
+        const map = mesh.material?.map
+        const pixels = map?.image.getContext('2d')?.getImageData(0, 0, map.image.width, map.image.height).data
+        const colors = new Set<string>()
+        if (pixels) {
+          for (let i = 0; i < pixels.length; i += 64) colors.add(`${pixels[i]},${pixels[i + 1]},${pixels[i + 2]}`)
+        }
+        return { geometry: mesh.geometry?.type, flat: mesh.material?.flatShading, colorSpace: map?.colorSpace, colors: colors.size }
+      })
+      const ringModels = [5, 6].map((index) => world.spacePlanets[index].children[1].geometry.type)
       let outermostX = 0
       let outermostY = 0
       let labelEdgeX = 0
@@ -397,9 +406,16 @@ test('the full orbiting solar system stays in view on wide and narrow screens', 
       const groundZoom = world.camera.zoom
       container.remove()
       world.renderer.dispose()
-      return { start, end, voxelModels, outermostX, outermostY, labelEdgeX, labelEdgeY, closeZoom, farZoom, groundZoom, focusedIndex, labelsOverlap, minVisibleLabels }
+      return { start, end, planetModels, ringModels, outermostX, outermostY, labelEdgeX, labelEdgeY, closeZoom, farZoom, groundZoom, focusedIndex, labelsOverlap, minVisibleLabels }
     })
-    expect(result.voxelModels).toBe(true)
+    expect(result.planetModels).toHaveLength(8)
+    for (const model of result.planetModels) {
+      expect(model.geometry).toBe('SphereGeometry')
+      expect(model.flat).toBe(false)
+      expect(model.colorSpace).toBe('srgb')
+      expect(model.colors).toBeGreaterThan(20)
+    }
+    expect(result.ringModels).toEqual(['RingGeometry', 'RingGeometry'])
     expect(Math.max(result.outermostX, result.outermostY)).toBeGreaterThan(0.86)
     expect(result.labelEdgeX).toBeLessThan(1)
     expect(result.labelEdgeY).toBeLessThan(1)

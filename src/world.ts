@@ -6,6 +6,7 @@ import type { GameState } from './gameplay'
 import { DEPLOY_DURATION, LANDING_DURATION, TAKEOFF_DURATION } from './gameplay'
 import { mercuryDirection, mercuryDistance, mercuryGeometry, mercuryOrientation, mercuryTerrainRadius } from './mercury'
 import { COCKPIT_ANGLE, createRocket, legDeployment, ROCKET_HEIGHT } from './rocket'
+import { spacePlanet, spaceRing } from './space-planets'
 
 interface VoxelModel { palette: Record<string, string>; layers: string[][] }
 interface Letter { character: string; index: number; x: number; z: number; object: THREE.Group; collected: boolean }
@@ -125,56 +126,6 @@ function planetFlag(radius: number): THREE.Sprite {
   return sprite
 }
 
-function voxelPlanet(planet: Planet, radius: number): THREE.InstancedMesh {
-  const steps = 18
-  const size = radius * 2 / steps
-  const blocks: { x: number; y: number; z: number; color: string }[] = []
-  for (let x = 0; x < steps; x++) {
-    for (let y = 0; y < steps; y++) {
-      for (let z = 0; z < steps; z++) {
-        const px = (x + 0.5 - steps / 2) / (steps / 2)
-        const py = (y + 0.5 - steps / 2) / (steps / 2)
-        const pz = (z + 0.5 - steps / 2) / (steps / 2)
-        if (Math.hypot(px, py, pz) > 1) continue
-        const inner = 1 - 2 / steps
-        if (Math.hypot(px, py, pz) < inner) continue
-        let color = planet.color
-        if (planet.id === 'earth') {
-          const land = Math.sin(px * 7 + pz * 3) + Math.cos(pz * 8 - py * 3) + Math.sin(py * 7 + px * 4)
-          if (Math.abs(py) > 0.84) color = '#eaf3e9'
-          else if (land > 0.6) color = planet.accent
-        } else if (planet.id === 'jupiter' || planet.id === 'saturn') {
-          if (Math.floor((py + 1) * 7) % 3 === 0) color = planet.accent
-          else if (Math.floor((py + 1) * 7) % 3 === 1) color = planet.sky
-        } else if (Math.sin(px * 9 + py * 6) * Math.cos(pz * 8 - py * 4) > 0.5) {
-          color = planet.accent
-        }
-        blocks.push({ x: px * radius, y: py * radius, z: pz * radius, color })
-      }
-    }
-  }
-  const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(size, size, size), material('#ffffff'), blocks.length)
-  blocks.forEach((block, index) => {
-    mesh.setMatrixAt(index, new THREE.Matrix4().makeTranslation(block.x, block.y, block.z))
-    mesh.setColorAt(index, new THREE.Color(block.color))
-  })
-  return mesh
-}
-
-function voxelRing(radius: number, color: string): THREE.InstancedMesh {
-  const size = radius / 5
-  const points: THREE.Vector3[] = []
-  for (let x = -10; x <= 10; x++) {
-    for (let z = -10; z <= 10; z++) {
-      const distance = Math.hypot(x, z)
-      if (distance >= 6.5 && distance <= 10) points.push(new THREE.Vector3(x * size, 0, z * size))
-    }
-  }
-  const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(size, size * 0.35, size), material(color), points.length)
-  points.forEach((point, index) => mesh.setMatrixAt(index, new THREE.Matrix4().makeTranslation(point.x, point.y, point.z)))
-  return mesh
-}
-
 export class World {
   readonly scene = new THREE.Scene()
   readonly camera = new THREE.OrthographicCamera(-12, 12, 8, -8, 0.1, 200)
@@ -268,9 +219,9 @@ export class World {
       orbit.rotation.x = Math.PI / 2
       this.spaceScene.add(orbit)
       const group = new THREE.Group()
-      group.add(voxelPlanet(planet, radius))
+      group.add(spacePlanet(planet, radius))
       if (planet.id === 'saturn' || planet.id === 'uranus') {
-        const ring = voxelRing(radius, planet.id === 'saturn' ? '#d9c596' : '#8ac6c5')
+        const ring = spaceRing(radius, planet.id === 'saturn' ? '#d9c596' : '#8ac6c5')
         ring.rotation.z = planet.id === 'uranus' ? 0.9 : 0.25
         group.add(ring)
       }
