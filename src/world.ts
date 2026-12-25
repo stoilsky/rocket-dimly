@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import roverModel from './assets/voxels/rover.json'
+import { Astronauts } from './astronauts'
 import type { Planet } from './planets'
 import { ORBIT_RADII, PLANETS, planetPosition } from './planets'
 import type { GameState } from './gameplay'
@@ -10,7 +10,6 @@ import { PlanetSky } from './planet-sky'
 import { COCKPIT_ANGLE, createRocket, legDeployment, ROCKET_HEIGHT } from './rocket'
 import { spacePlanet, spaceRing } from './space-planets'
 
-interface VoxelModel { palette: Record<string, string>; layers: string[][] }
 interface Letter { character: string; index: number; x: number; z: number; object: THREE.Group; collected: boolean }
 
 const SPACE_SCALE = 50
@@ -18,33 +17,6 @@ const SPACE_PLANET_RADII = [1.7, 2.3, 2.4, 1.9, 4.8, 4.1, 3.1, 3]
 
 function spacePosition(x: number, y: number): THREE.Vector3 {
   return new THREE.Vector3((x + y) * SPACE_SCALE / Math.SQRT2, 0, (y - x) * SPACE_SCALE / Math.SQRT2)
-}
-
-function voxel(model: VoxelModel, size: number): THREE.Group {
-  const group = new THREE.Group()
-  const voxelSize = size / 2
-  const geometry = new THREE.BoxGeometry(voxelSize, voxelSize, voxelSize)
-  const width = model.layers[0][0].length
-  const depth = model.layers[0].length
-  const positions = new Map<string, THREE.Vector3[]>()
-  model.layers.forEach((layer, y) => layer.forEach((row, z) => {
-    Array.from(row).forEach((symbol, x) => {
-      if (symbol === '.') return
-      const color = model.palette[symbol]
-      if (!color) throw new Error(`Unknown voxel color: ${symbol}`)
-      const list = positions.get(color) ?? []
-      list.push(new THREE.Vector3((x + 0.5 - width / 2) * voxelSize, (y + 0.5) * voxelSize, (z + 0.5 - depth / 2) * voxelSize))
-      positions.set(color, list)
-    })
-  }))
-  for (const [color, points] of positions) {
-    const mesh = new THREE.InstancedMesh(geometry, new THREE.MeshStandardMaterial({ color, roughness: 0.85 }), points.length)
-    points.forEach((point, index) => mesh.setMatrixAt(index, new THREE.Matrix4().makeTranslation(point.x, point.y, point.z)))
-    mesh.castShadow = true
-    mesh.receiveShadow = true
-    group.add(mesh)
-  }
-  return group
 }
 
 function material(color: string | number): THREE.MeshStandardMaterial {
@@ -135,7 +107,8 @@ export class World {
   private environment = new THREE.Group()
   private rocketModel = createRocket()
   private rocket = this.rocketModel.object
-  private rover = voxel(roverModel, 0.32)
+  private astronauts = new Astronauts()
+  private rover = this.astronauts.object
   private flame = this.rocketModel.flame
   private exhaust = new THREE.Group()
   private letters: Letter[] = []
@@ -182,7 +155,7 @@ export class World {
     sun.shadow.camera.bottom = -25
     this.scene.add(sun)
     this.rocketGlow.position.set(0, 3, 0)
-    this.scene.add(this.environment, this.rocket, this.rover, this.exhaust, this.guide, ...this.guideTail, this.surprise, this.rocketGlow)
+    this.scene.add(this.environment, this.rocket, this.rover, this.astronauts.dust, this.exhaust, this.guide, ...this.guideTail, this.surprise, this.rocketGlow)
     this.guide.scale.set(1.3, 1.3, 1)
     this.buildSpace()
     for (let i = 0; i < 10; i++) {
@@ -326,6 +299,7 @@ export class World {
   setPlanet(index: number): void {
     if (index === this.planetIndex) return
     this.planetIndex = index
+    this.astronauts.clearDust()
     disposeObject(this.environment)
     this.scene.remove(this.environment)
     this.environment = new THREE.Group()
@@ -561,16 +535,11 @@ export class World {
       if (elapsed < this.hopUntil) this.rocket.position.y = Math.sin((this.hopUntil - elapsed) / 0.6 * Math.PI) * 0.8
       if (elapsed < this.wiggleUntil) this.rocket.rotation.z = Math.sin(elapsed * 18) * 0.12
     }
-    this.rover.visible = state.phase === 'explore' || state.phase === 'deploy'
-    if (state.phase === 'deploy') {
-      const progress = Math.min(1, state.timer / DEPLOY_DURATION)
-      this.rover.position.set(progress * 3, 0, progress * 3)
-      this.rover.rotation.y = Math.PI / 4
-    } else {
-      this.rover.position.set(state.roverX, 0, state.roverZ)
-      this.rover.rotation.y = state.heading
-      if (state.phase === 'explore' && state.fuel.surprise === 2) this.rover.position.y = Math.abs(Math.sin(elapsed * 2)) * 0.5
-    }
+    this.astronauts.update(elapsed, state.phase === 'deploy' ? 3 * Math.SQRT2 / DEPLOY_DURATION : state.speed,
+      state.phase === 'deploy' ? Math.PI / 4 : state.heading, mercuryFrame, PLANETS[state.planet],
+      state.phase === 'explore' || state.phase === 'deploy')
+    this.astronauts.dust.quaternion.copy(inverseFrame)
+    this.astronauts.dust.position.set(0, -terrainRadius, 0)
     const focusY = state.phase === 'takeoff' ? Math.min(8, this.rocket.position.y * 0.3) : 1
     this.camera.position.set(24, focusY + 27, 24)
     this.camera.lookAt(0, focusY, 0)

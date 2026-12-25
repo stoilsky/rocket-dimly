@@ -4,7 +4,9 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="5548cf9a-c02f-4166-988b-de47f734e1ff" name="Changes" comment="refactor planet handling to support dynamic rendering and improve surface interactions">
+    <list default="true" id="5548cf9a-c02f-4166-988b-de47f734e1ff" name="Changes" comment="update guide visibility logic to include returning to rocket condition and adjust target calculation">
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/README.md" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/world.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/world.ts" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/tests/game.e2e.ts" beforeDir="false" afterPath="$PROJECT_DIR$/tests/game.e2e.ts" afterDir="false" />
     </list>
@@ -35,23 +37,23 @@
 }</component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.4558840138380655" />
-      <entry key="MS500" value="4.42088867170941" />
-      <entry key="S2" value="11.631101334524395" />
-      <entry key="S5" value="23.525720694360846" />
-      <entry key="S10" value="37.39677932877391" />
-      <entry key="S30" value="56.89687399117582" />
-      <entry key="S60" value="71.27517992867864" />
-      <entry key="M2" value="95.9762720390975" />
-      <entry key="M5" value="174.4006832042577" />
-      <entry key="M10" value="353.9365369100763" />
-      <entry key="M15" value="532.5903018683582" />
-      <entry key="M30" value="933.921853860547" />
-      <entry key="H1" value="1334.0438461339559" />
-      <entry key="H2" value="1629.5856736202102" />
-      <entry key="H4" value="1813.1206017488107" />
-      <entry key="D1" value="2631.0865592627065" />
-      <entry key="W1" value="4511.372047730626" />
+      <entry key="MS100" value="1.812493710354194" />
+      <entry key="MS500" value="4.930003241701556" />
+      <entry key="S2" value="15.204854922564568" />
+      <entry key="S5" value="24.73902145619685" />
+      <entry key="S10" value="30.362977884863714" />
+      <entry key="S30" value="44.79017915199183" />
+      <entry key="S60" value="77.66868620907135" />
+      <entry key="M2" value="141.809335473288" />
+      <entry key="M5" value="298.62786403714347" />
+      <entry key="M10" value="514.3374169620355" />
+      <entry key="M15" value="710.3134703462503" />
+      <entry key="M30" value="1168.0772623811815" />
+      <entry key="H1" value="1659.1991378987693" />
+      <entry key="H2" value="2042.3231265295842" />
+      <entry key="H4" value="2287.338472639148" />
+      <entry key="D1" value="3164.731360260608" />
+      <entry key="W1" value="5059.033024463417" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
@@ -62,34 +64,34 @@
       <entry key="S30" value="0.0" />
       <entry key="S60" value="0.0" />
       <entry key="M2" value="0.0" />
-      <entry key="M5" value="5.9776859000260635E-145" />
-      <entry key="M10" value="7.731549585966329E-73" />
-      <entry key="M15" value="8.423857863952595E-49" />
-      <entry key="M30" value="9.178157693118146E-25" />
-      <entry key="H1" value="9.580291971274076E-13" />
-      <entry key="H2" value="9.817279688412266E-7" />
-      <entry key="H4" value="0.001097662776945722" />
-      <entry key="D1" value="1.0087382388051107" />
-      <entry key="W1" value="3.9620240578692973" />
+      <entry key="M5" value="9.54932341981879E-146" />
+      <entry key="M10" value="3.090197958030858E-73" />
+      <entry key="M15" value="4.570785778760362E-49" />
+      <entry key="M30" value="6.760758669537107E-25" />
+      <entry key="H1" value="8.222401966688246E-13" />
+      <entry key="H2" value="9.094967334678413E-7" />
+      <entry key="H4" value="0.0010565107657455205" />
+      <entry key="D1" value="1.0023344313986247" />
+      <entry key="W1" value="3.9584210643155284" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="1.4295949269795394" />
-      <entry key="MS500" value="4.4066667177998" />
-      <entry key="S2" value="11.62197089370343" />
-      <entry key="S5" value="23.518387144587578" />
-      <entry key="S10" value="37.39098168340838" />
-      <entry key="S30" value="56.893941406628976" />
-      <entry key="S60" value="71.27333091150315" />
-      <entry key="M2" value="95.97501125358964" />
-      <entry key="M5" value="174.3997349692739" />
-      <entry key="M10" value="353.93550925871375" />
-      <entry key="M15" value="532.5892193362238" />
-      <entry key="M30" value="933.9208299933509" />
-      <entry key="H1" value="1334.0430780997476" />
-      <entry key="H2" value="1629.5851927344277" />
-      <entry key="H4" value="1813.1214268911147" />
-      <entry key="D1" value="2632.095202271882" />
-      <entry key="W1" value="4515.334040916886" />
+      <entry key="MS100" value="1.7736024327625421" />
+      <entry key="MS500" value="4.9072453773832505" />
+      <entry key="S2" value="15.188296285220773" />
+      <entry key="S5" value="24.728401724890965" />
+      <entry key="S10" value="30.356487116136215" />
+      <entry key="S30" value="44.787207620966754" />
+      <entry key="S60" value="77.66636727277265" />
+      <entry key="M2" value="141.80735326575552" />
+      <entry key="M5" value="298.62625146667796" />
+      <entry key="M10" value="514.3360102497119" />
+      <entry key="M15" value="710.3121349074946" />
+      <entry key="M30" value="1168.0760831055602" />
+      <entry key="H1" value="1659.198251373004" />
+      <entry key="H2" value="2042.3225633540064" />
+      <entry key="H4" value="2287.339206972584" />
+      <entry key="D1" value="3165.733589940305" />
+      <entry key="W1" value="5062.9914132338945" />
     </decayedShown>
   </component>
   <component name="ProjectColorInfo">{
@@ -161,7 +163,7 @@
       <workItem from="1797929876895" duration="2695000" />
       <workItem from="1797946420133" duration="5671000" />
       <workItem from="1798041805520" duration="53000" />
-      <workItem from="1798041868606" duration="10419000" />
+      <workItem from="1798041868606" duration="11212000" />
     </task>
     <task id="LOCAL-00001" summary="initialize project structure with essential files and configurations">
       <option name="closed" value="true" />
@@ -251,7 +253,23 @@
       <option name="project" value="LOCAL" />
       <updated>1798187830739</updated>
     </task>
-    <option name="localTasksCounter" value="12" />
+    <task id="LOCAL-00012" summary="add dynamic rendering for space and planetary skies with animated rings and moons">
+      <option name="closed" value="true" />
+      <created>1798188355116</created>
+      <option name="number" value="00012" />
+      <option name="presentableId" value="LOCAL-00012" />
+      <option name="project" value="LOCAL" />
+      <updated>1798188355116</updated>
+    </task>
+    <task id="LOCAL-00013" summary="update guide visibility logic to include returning to rocket condition and adjust target calculation">
+      <option name="closed" value="true" />
+      <created>1798188537197</created>
+      <option name="number" value="00013" />
+      <option name="presentableId" value="LOCAL-00013" />
+      <option name="project" value="LOCAL" />
+      <updated>1798188537197</updated>
+    </task>
+    <option name="localTasksCounter" value="14" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -269,6 +287,8 @@
     <MESSAGE value="add landing gear mechanics and implement cockpit alignment for space rocket" />
     <MESSAGE value="enhance planet rendering with procedural textures and implement ring geometry for space planets" />
     <MESSAGE value="refactor planet handling to support dynamic rendering and improve surface interactions" />
-    <option name="LAST_COMMIT_MESSAGE" value="refactor planet handling to support dynamic rendering and improve surface interactions" />
+    <MESSAGE value="add dynamic rendering for space and planetary skies with animated rings and moons" />
+    <MESSAGE value="update guide visibility logic to include returning to rocket condition and adjust target calculation" />
+    <option name="LAST_COMMIT_MESSAGE" value="update guide visibility logic to include returning to rocket condition and adjust target calculation" />
   </component>
 </project>
