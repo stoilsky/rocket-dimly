@@ -6,7 +6,7 @@ import type { GameState } from './gameplay'
 import { DEPLOY_DURATION, LANDING_DURATION, TAKEOFF_DURATION } from './gameplay'
 import { mercuryDirection, mercuryDistance, mercuryOrientation } from './mercury'
 import { letterPosition, surfaceGeometry, surfaceRadius } from './planet-surface'
-import { planetSky } from './planet-sky'
+import { PlanetSky } from './planet-sky'
 import { COCKPIT_ANGLE, createRocket, legDeployment, ROCKET_HEIGHT } from './rocket'
 import { spacePlanet, spaceRing } from './space-planets'
 
@@ -150,9 +150,12 @@ export class World {
   private guidePulseUntil = 0
   private planetIndex = -1
   private spaceScene = new THREE.Scene()
+  private spaceSky = new PlanetSky()
+  private planetSky?: PlanetSky
   private spaceRocket = new THREE.Group()
   private spaceRocketBody!: THREE.Group
   private spacePlanets: THREE.Group[] = []
+  private spaceRings: THREE.Points[] = []
   private spaceLabels: THREE.Sprite[] = []
   private spaceFlags: THREE.Sprite[] = []
   private spaceSunLabel = planetLabel('Слънце')
@@ -193,19 +196,10 @@ export class World {
   }
 
   private buildSpace(): void {
-    this.spaceScene.background = new THREE.Color('#101a37')
     this.spaceScene.add(new THREE.HemisphereLight(0xfff9e8, 0x65749c, 2.1))
     const light = new THREE.DirectionalLight(0xffe6c6, 2.6)
     light.position.set(12, 24, 10)
     this.spaceScene.add(light)
-
-    const stars: number[] = []
-    for (let i = 0; i < 250; i++) {
-      stars.push(((i * 67.23) % 120) - 60, -12 - (i % 7), ((i * 41.79) % 120) - 60)
-    }
-    const starGeometry = new THREE.BufferGeometry()
-    starGeometry.setAttribute('position', new THREE.Float32BufferAttribute(stars, 3))
-    this.spaceScene.add(new THREE.Points(starGeometry, new THREE.PointsMaterial({ color: '#fff8df', size: 0.2 })))
 
     const sun = new THREE.Mesh(new THREE.SphereGeometry(3.2, 48, 32), new THREE.MeshBasicMaterial({ color: '#f9c96b' }))
     this.spaceScene.add(sun)
@@ -224,8 +218,11 @@ export class World {
       group.add(spacePlanet(planet, radius))
       if (planet.id === 'saturn' || planet.id === 'uranus') {
         const ring = spaceRing(radius, planet.id === 'saturn' ? '#d9c596' : '#8ac6c5')
-        ring.rotation.z = planet.id === 'uranus' ? 0.9 : 0.25
-        group.add(ring)
+        const ringPlane = new THREE.Group()
+        ringPlane.rotation.set(Math.PI / 2, 0, planet.id === 'uranus' ? 0.9 : 0.25)
+        ringPlane.add(ring)
+        this.spaceRings.push(ring)
+        group.add(ringPlane)
       }
       const name = planetLabel(planet.name)
       group.add(name)
@@ -262,6 +259,8 @@ export class World {
     this.camera.bottom = -halfHeight
     this.camera.updateProjectionMatrix()
     this.renderer.setSize(width, height)
+    this.spaceSky.resize(width, height, this.renderer.getPixelRatio())
+    this.planetSky?.resize(width, height, this.renderer.getPixelRatio())
   }
 
   private layoutSpaceLabels(): void {
@@ -333,8 +332,9 @@ export class World {
     this.scene.add(this.environment)
     this.letters = []
     const planet = PLANETS[index]
-    if (this.scene.background instanceof THREE.Texture) this.scene.background.dispose()
-    this.scene.background = planetSky(planet)
+    this.planetSky?.dispose()
+    this.planetSky = new PlanetSky(planet)
+    this.planetSky.resize(window.innerWidth, window.innerHeight, this.renderer.getPixelRatio())
     this.buildTerrain(planet)
   }
 
@@ -450,6 +450,8 @@ export class World {
       this.resize()
     }
     if (this.inSpace) {
+      this.spaceSky.update(elapsed)
+      this.spaceRings.forEach((ring) => { ring.rotation.z = elapsed * 0.025 })
       this.spacePlanets.forEach((group, index) => {
         const position = planetPosition(index, state.orbitTime)
         group.position.copy(spacePosition(position.x, position.y))
@@ -486,6 +488,7 @@ export class World {
       return undefined
     }
     this.setPlanet(state.planet)
+    this.planetSky?.update(elapsed)
     const fuelKey = `${state.planet}:${state.fuel.required.join(',')}:${state.fuel.filled.map(Number).join('')}:${state.fuel.surprise}`
     if (this.fuelKey !== fuelKey) {
       this.fuelKey = fuelKey
@@ -623,5 +626,13 @@ export class World {
     return undefined
   }
 
-  render(): void { this.renderer.render(this.inSpace ? this.spaceScene : this.scene, this.camera) }
+  render(): void {
+    const sky = this.inSpace ? this.spaceSky : this.planetSky
+    this.renderer.autoClear = false
+    this.renderer.clear()
+    if (sky) this.renderer.render(sky.scene, sky.camera)
+    this.renderer.clearDepth()
+    this.renderer.render(this.inSpace ? this.spaceScene : this.scene, this.camera)
+    this.renderer.autoClear = true
+  }
 }

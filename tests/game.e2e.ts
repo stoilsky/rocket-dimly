@@ -4,6 +4,84 @@ declare global {
   interface Window { testControls: { x: number; y: number; held: boolean } }
 }
 
+test('space and planetary skies render and animate behind the scene', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()) })
+  await page.goto('/?p=1')
+  const result = await page.evaluate(async () => {
+    const worldUrl = '/src/world.ts'
+    const gameUrl = '/src/gameplay.ts'
+    const { World } = await import(worldUrl)
+    const { GameState } = await import(gameUrl)
+    const world = new World(document.createElement('div'))
+    const game = new GameState(0)
+    const sample = (elapsed: number) => {
+      world.update(game, elapsed)
+      world.render()
+      const gl = world.renderer.getContext()
+      const pixels = new Uint8Array(gl.drawingBufferWidth * gl.drawingBufferHeight * 4)
+      gl.readPixels(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight, gl.RGBA, gl.UNSIGNED_BYTE, pixels)
+      return pixels
+    }
+    const first = sample(0)
+    const animated = sample(3)
+    let changed = 0
+    for (let i = 0; i < first.length; i += 4) {
+      if (first[i] !== animated[i] || first[i + 1] !== animated[i + 1] || first[i + 2] !== animated[i + 2]) changed++
+    }
+    game.phase = 'space'
+    const space = sample(4)
+    const corner = (pixels: Uint8Array) => Array.from(pixels.slice(0, 4))
+    world.renderer.dispose()
+    return { changed, planetCorner: corner(first), spaceCorner: corner(space) }
+  })
+  expect(result.changed).toBeGreaterThan(100)
+  expect(result.planetCorner[3]).toBe(255)
+  expect(result.spaceCorner[3]).toBe(255)
+  expect(result.planetCorner).not.toEqual(result.spaceCorner)
+  expect(errors).toEqual([])
+})
+
+test('planet and sky rings rotate as particles while textured moons move', async ({ page }) => {
+  await page.goto('/?p=6')
+  const result = await page.evaluate(async () => {
+    const worldUrl = '/src/world.ts'
+    const gameUrl = '/src/gameplay.ts'
+    const { World } = await import(worldUrl)
+    const { GameState } = await import(gameUrl)
+    const world = new World(document.createElement('div'))
+    const game = new GameState(5)
+    world.update(game, 0)
+    const sky = Reflect.get(world, 'planetSky')
+    const moon = sky.scene.getObjectByName('sky-moon')
+    const ring = sky.scene.getObjectByName('ring-particles')
+    const first = moon.position.clone()
+    world.update(game, 10)
+    world.render()
+    const moonDistance = moon.position.distanceTo(first)
+    const skyRotation = ring.rotation.z
+    game.phase = 'space'
+    world.update(game, 10)
+    world.render()
+    const rings = Reflect.get(world, 'spaceRings')
+    const spaceRings = rings.map((item: { isPoints: boolean; rotation: { z: number }; geometry: { getAttribute: (name: string) => { count: number } } }) => ({
+      points: item.isPoints, rotation: item.rotation.z, count: item.geometry.getAttribute('position').count,
+    }))
+    world.renderer.dispose()
+    return { moonDistance, textured: !!moon.material.map, skyRotation, spaceRings }
+  })
+  expect(result.textured).toBe(true)
+  expect(result.moonDistance).toBeGreaterThan(0.001)
+  expect(result.skyRotation).toBeGreaterThan(0)
+  expect(result.spaceRings).toHaveLength(2)
+  for (const ring of result.spaceRings) {
+    expect(ring.points).toBe(true)
+    expect(ring.count).toBeGreaterThan(1000)
+    expect(ring.rotation).toBeGreaterThan(0)
+  }
+})
+
 test('rocket landing gear and flame follow the flight phases', async ({ page }) => {
   await page.goto('/?p=3')
   const result = await page.evaluate(async () => {

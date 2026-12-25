@@ -1,0 +1,53 @@
+import { describe, expect, it } from 'vitest'
+import { Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three'
+import { GameState } from './gameplay'
+import { MERCURY_RADIUS, mercuryDirection, mercuryDistance, mercuryOrientation } from './mercury'
+import { PLANETS } from './planets'
+import { letterPosition, surfaceGeometry, surfaceRadius } from './planet-surface'
+
+describe('planet surfaces', () => {
+  it('places letters far from the landing site and from one another on every globe', () => {
+    PLANETS.forEach((_, planet) => {
+      const positions = [0, 1, 2].map((index) => {
+        const { x, z } = letterPosition(index, 3, planet)
+        return mercuryDirection(x, z)
+      })
+      positions.forEach((position, index) => {
+        expect(mercuryDistance(position, new Vector3(0, 1, 0))).toBeGreaterThan(14)
+        positions.slice(index + 1).forEach((other) => expect(mercuryDistance(position, other)).toBeGreaterThan(15))
+      })
+      const single = letterPosition(0, 1, planet)
+      expect(mercuryDistance(mercuryDirection(single.x, single.z), new Vector3(0, 1, 0))).toBeGreaterThan(20)
+    })
+  })
+
+  it('matches each smooth mesh to its terrain height', () => {
+    PLANETS.forEach((planet) => {
+      const geometry = surfaceGeometry(planet)
+      const material = new MeshBasicMaterial()
+      const mesh = new Mesh(geometry, material)
+      for (let i = 0; i < 20; i++) {
+        const y = 1 - 2 * (i + 0.5) / 20
+        const angle = i * 2.399963229728653
+        const direction = new Vector3(Math.sqrt(1 - y * y) * Math.cos(angle), y, Math.sqrt(1 - y * y) * Math.sin(angle))
+        const hit = new Raycaster(direction.clone().multiplyScalar(30), direction.clone().negate()).intersectObject(mesh)[0]
+        expect(hit).toBeDefined()
+        expect(Math.abs(hit.point.length() - surfaceRadius(planet, direction))).toBeLessThan(0.06)
+      }
+      expect(surfaceRadius(planet, new Vector3(0, 1, 0))).toBe(MERCURY_RADIUS)
+      geometry.dispose()
+      material.dispose()
+    })
+  })
+
+  it('wraps and reboards on every planet', () => {
+    PLANETS.forEach((_, index) => {
+      const game = new GameState(index)
+      game.mercuryFrame.copy(mercuryOrientation(0, 8))
+      game.update({ x: 0, y: 0, held: false }, 0.01)
+      expect(game.leftRocket).toBe(true)
+      game.mercuryFrame.copy(mercuryOrientation(0, Math.PI * 2 * MERCURY_RADIUS + 1))
+      expect(game.update({ x: 0, y: 0, held: false }, 0.01)).toEqual([{ type: 'ready' }])
+    })
+  })
+})

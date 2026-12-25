@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import type { Planet } from './planets'
+import { particleRing } from './particle-ring'
 
 type RGB = [number, number, number]
 
@@ -8,7 +9,7 @@ function rgb(hex: string): RGB {
   return [value >> 16, (value >> 8) & 255, value & 255]
 }
 
-function noise(x: number, y: number, z: number): number {
+export function noise(x: number, y: number, z: number): number {
   const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z)
   const fade = (n: number) => n * n * (3 - 2 * n)
   const fx = fade(x - ix), fy = fade(y - iy), fz = fade(z - iz)
@@ -95,21 +96,6 @@ export function spacePlanet(planet: Planet, radius: number): THREE.Mesh {
   )
 }
 
-export function spaceRing(radius: number, color: string): THREE.Mesh {
-  const geometry = new THREE.RingGeometry(radius * 1.3, radius * 2, 128, 24)
-  const position = geometry.getAttribute('position')
-  const colors: number[] = []
-  const base = new THREE.Color(color)
-  for (let i = 0; i < position.count; i++) {
-    const distance = Math.hypot(position.getX(i), position.getY(i)) / radius
-    const shade = 0.72 + 0.22 * Math.sin(distance * 70) + 0.06 * Math.sin(distance * 143)
-    const tint = base.clone().multiplyScalar(shade)
-    colors.push(tint.r, tint.g, tint.b)
-  }
-  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3))
-  const ring = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({
-    vertexColors: true, side: THREE.DoubleSide, roughness: 1,
-  }))
-  ring.rotation.x = Math.PI / 2
-  return ring
+export function spaceRing(radius: number, color: string): THREE.Points {
+  return particleRing(radius * 1.3, radius * 2, color, 5000)
 }
