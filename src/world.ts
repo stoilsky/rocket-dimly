@@ -577,17 +577,19 @@ export class World {
     const distanceToLetter = (item: Letter): number => mercuryDistance(roverDirection, mercuryDirection(item.x, item.z))
     const nearest = this.letters.filter((item) => !item.collected).sort((a, b) =>
       distanceToLetter(a) - distanceToLetter(b))[0]
-    this.guide.visible = !!nearest && state.phase === 'explore'
+    const returningToRocket = !nearest && state.fuel.full
+    this.guide.visible = (!!nearest || returningToRocket) && state.phase === 'explore'
     this.guideTail.forEach((star) => { star.visible = this.guide.visible })
-    if (nearest) {
+    if (nearest || returningToRocket) {
       const pulse = elapsed < this.guidePulseUntil ? 1 + 0.4 * Math.sin((this.guidePulseUntil - elapsed) / 1.5 * Math.PI) : 1
       this.guide.scale.set(1.3 * pulse, 1.3 * pulse, 1)
       this.guideTail.forEach((star) => {
         star.scale.set(0.7 * pulse, 0.7 * pulse, 1)
       })
-      const target = mercuryDirection(nearest.x, nearest.z)
+      const target = nearest ? mercuryDirection(nearest.x, nearest.z) : new THREE.Vector3(0, 1, 0)
+      const targetDistance = mercuryDistance(roverDirection, target)
       const rotation = new THREE.Quaternion().setFromUnitVectors(roverDirection, target)
-      const maxFraction = Math.min(1, 8 / Math.max(distanceToLetter(nearest), 0.001))
+      const maxFraction = Math.min(1, 8 / Math.max(targetDistance, 0.001))
       const pointAlong = (fraction: number, height: number): THREE.Vector3 => {
         const direction = roverDirection.clone().applyQuaternion(new THREE.Quaternion().slerp(rotation, fraction * maxFraction))
         return mercuryPoint(direction, height)
