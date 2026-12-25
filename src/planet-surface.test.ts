@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three'
+import { Matrix4, Mesh, MeshBasicMaterial, Quaternion, Raycaster, Vector3 } from 'three'
 import { GameState } from './gameplay'
 import { MERCURY_RADIUS, mercuryDirection, mercuryDistance, mercuryOrientation } from './mercury'
 import { PLANETS } from './planets'
-import { letterPosition, surfaceGeometry, surfaceRadius } from './planet-surface'
+import { letterPosition, surfaceGeometry, surfaceRadius, venusRockField } from './planet-surface'
 
 describe('planet surfaces', () => {
   it('places letters far from the landing site and from one another on every globe', () => {
@@ -32,12 +32,45 @@ describe('planet surfaces', () => {
         const direction = new Vector3(Math.sqrt(1 - y * y) * Math.cos(angle), y, Math.sqrt(1 - y * y) * Math.sin(angle))
         const hit = new Raycaster(direction.clone().multiplyScalar(30), direction.clone().negate()).intersectObject(mesh)[0]
         expect(hit).toBeDefined()
-        expect(Math.abs(hit.point.length() - surfaceRadius(planet, direction))).toBeLessThan(0.06)
+        const hitDirection = hit.point.clone().normalize()
+        const tolerance = planet.id === 'venus' ? 0.1 : 0.06
+        expect(Math.abs(hit.point.length() - surfaceRadius(planet, hitDirection)), `${planet.id} sample ${i}`).toBeLessThan(tolerance)
       }
       expect(surfaceRadius(planet, new Vector3(0, 1, 0))).toBe(MERCURY_RADIUS)
       geometry.dispose()
       material.dispose()
     })
+  })
+
+  it('gives Venus fractured volcanic terrain and a deterministic field of rocks', () => {
+    const venus = PLANETS[1]
+    const landing = new Vector3(0, 1, 0)
+    expect(surfaceRadius(venus, landing)).toBe(MERCURY_RADIUS)
+
+    const heights = Array.from({ length: 240 }, (_, index) => {
+      const y = 1 - 2 * (index + 0.5) / 240
+      const angle = index * 2.399963229728653
+      return surfaceRadius(venus, new Vector3(Math.sqrt(1 - y * y) * Math.cos(angle), y, Math.sqrt(1 - y * y) * Math.sin(angle)))
+    })
+    expect(Math.max(...heights) - Math.min(...heights)).toBeGreaterThan(2.5)
+
+    const rocks = venusRockField()
+    expect(rocks.name).toBe('venus-rock-field')
+    expect(rocks.count).toBe(144)
+    expect(rocks.instanceColor).toBeDefined()
+    const matrix = new Matrix4()
+    const position = new Vector3()
+    const rotation = new Quaternion()
+    const scale = new Vector3()
+    for (let index = 0; index < rocks.count; index++) {
+      rocks.getMatrixAt(index, matrix)
+      matrix.decompose(position, rotation, scale)
+      const direction = position.clone().normalize()
+      expect(position.length()).toBeGreaterThan(surfaceRadius(venus, direction))
+      expect(direction.y).toBeLessThanOrEqual(0.985)
+    }
+    rocks.geometry.dispose()
+    if (!Array.isArray(rocks.material)) rocks.material.dispose()
   })
 
   it('wraps and reboards on every planet', () => {

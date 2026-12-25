@@ -15,7 +15,7 @@ export interface Planet {
 
 export const PLANETS: Planet[] = [
   { id: 'mercury', name: 'Меркурий', color: '#b7aaa0', ground: '#aaa09a', sky: '#b9b6b7', accent: '#746c70', mapX: -0.22, mapY: -0.12, notes: [62, 65, 69, 72, 69, 65, 67, 64], tempo: 104 },
-  { id: 'venus', name: 'Венера', color: '#e8b866', ground: '#d8a86f', sky: '#f5cb91', accent: '#a76f55', mapX: -0.36, mapY: 0.18, notes: [65, 69, 72, 76, 74, 72, 69, 67], tempo: 92 },
+  { id: 'venus', name: 'Венера', color: '#d88250', ground: '#c77a50', sky: '#efb885', accent: '#874838', mapX: -0.36, mapY: 0.18, notes: [65, 69, 72, 76, 74, 72, 69, 67], tempo: 92 },
   { id: 'earth', name: 'Земя', color: '#70b5d3', ground: '#80ad7e', sky: '#afdce4', accent: '#4f8066', mapX: 0.28, mapY: 0.16, notes: [60, 64, 67, 72, 71, 67, 64, 67], tempo: 112 },
   { id: 'mars', name: 'Марс', color: '#d87757', ground: '#c86e54', sky: '#efb394', accent: '#97513e', mapX: 0.46, mapY: -0.15, notes: [57, 60, 64, 67, 65, 64, 60, 62], tempo: 100 },
   { id: 'jupiter', name: 'Юпитер', color: '#d7ad87', ground: '#d8ae8a', sky: '#ecd0ac', accent: '#ad745d', mapX: -0.62, mapY: -0.27, notes: [55, 59, 62, 67, 71, 67, 64, 62], tempo: 88 },
