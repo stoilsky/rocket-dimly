@@ -203,6 +203,57 @@ test('rocket landing gear and flame follow the flight phases', async ({ page }) 
   expect(errors).toEqual([])
 })
 
+test('landing dust drifts and dissipates at the landing site after touchdown', async ({ page }) => {
+  await page.goto('/?p=3')
+  const result = await page.evaluate(async () => {
+    const worldUrl = '/src/world.ts'
+    const gameUrl = '/src/gameplay.ts'
+    const mercuryUrl = '/src/mercury.ts'
+    const { World } = await import(worldUrl)
+    const { GameState, LANDING_DURATION } = await import(gameUrl)
+    const { mercuryOrientation } = await import(mercuryUrl)
+    const world = new World(document.createElement('div'))
+    const game = new GameState(2)
+    const exhaust = Reflect.get(world, 'exhaust')
+    const rocket = Reflect.get(world, 'rocket')
+    let elapsed = 0
+    const advance = (phase: import('../src/gameplay').Phase, duration: number, start = 0) => {
+      game.phase = phase
+      const steps = Math.round(duration * 20)
+      for (let i = 0; i < steps; i++) {
+        elapsed += duration / steps
+        game.timer = start + duration * (i + 1) / steps
+        world.update(game, elapsed)
+      }
+    }
+    const visiblePuffs = () => exhaust.children.filter((puff: { visible: boolean }) => puff.visible)
+    advance('landing', LANDING_DURATION - 0.05)
+    const atTouchdown = visiblePuffs().length
+    const puff = visiblePuffs()[0]
+    const initialPosition = puff.position.clone()
+    advance('deploy', 0.5)
+    const duringDeploy = visiblePuffs().length
+    const drift = puff.position.distanceTo(initialPosition)
+    const siteDistance = exhaust.position.distanceTo(rocket.position)
+    game.mercuryFrame.copy(mercuryOrientation(4, 4))
+    advance('explore', 0.5)
+    const duringExplore = visiblePuffs().length
+    const exploreSiteDistance = exhaust.position.distanceTo(rocket.position)
+    advance('explore', 17)
+    return {
+      atTouchdown, duringDeploy, duringExplore, drift, siteDistance, exploreSiteDistance,
+      dissipated: !exhaust.visible && visiblePuffs().length === 0,
+    }
+  })
+  expect(result.atTouchdown).toBeGreaterThan(0)
+  expect(result.duringDeploy).toBe(result.atTouchdown)
+  expect(result.duringExplore).toBe(result.atTouchdown)
+  expect(result.drift).toBeGreaterThan(0)
+  expect(result.siteDistance).toBeLessThan(0.001)
+  expect(result.exploreSiteDistance).toBeLessThan(0.001)
+  expect(result.dissipated).toBe(true)
+})
+
 test('space rocket cockpit faces the camera as the ship turns', async ({ page }) => {
   await page.goto('/')
   const alignments = await page.evaluate(async () => {
