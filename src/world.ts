@@ -177,6 +177,7 @@ export class World {
   private environment = new THREE.Group()
   private rocketModel = createRocket()
   hingePositions: RocketHinges = { arm: undefined, cargo: 0, bay: 0 }
+  rocketDistance = 0
   private rocket = this.rocketModel.object
   private miningPlanetIndex = -1
   private miningStartedAt = 0
@@ -504,6 +505,7 @@ export class World {
       this.resize()
     }
     if (this.inSpace) {
+      this.rocketDistance = 0
       this.exhaust.visible = false
       this.exhaustCloud.clear()
       this.landingDust = false
@@ -559,6 +561,7 @@ export class World {
         : new THREE.Quaternion()
     const inverseFrame = mercuryFrame.clone().invert()
     const roverDirection = new THREE.Vector3(0, 1, 0).applyQuaternion(mercuryFrame)
+    this.rocketDistance = mercuryDistance(roverDirection, new THREE.Vector3(0, 1, 0))
     const terrainRadius = surfaceRadius(PLANETS[state.planet], roverDirection)
     const mercuryPoint = (direction: THREE.Vector3, height: number): THREE.Vector3 =>
       direction.clone().multiplyScalar(surfaceRadius(PLANETS[state.planet], direction) + height).applyQuaternion(inverseFrame).sub(new THREE.Vector3(0, terrainRadius, 0))

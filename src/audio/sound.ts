@@ -33,6 +33,7 @@ export class Sound {
   private themeRequest = 0
   private duck?: GainNode
   private previewIndex = -1
+  private hingeVolume = 1
   private readonly hingeSounds = new HingeSounds((hinge, speed) => this.hinge(hinge, speed))
 
   constructor(planet: Planet) {
@@ -127,7 +128,8 @@ export class Sound {
     }
   }
 
-  updateHinges(hinges: RocketHinges, elapsed: number): void {
+  updateHinges(hinges: RocketHinges, elapsed: number, distance: number): void {
+    this.hingeVolume = Math.max(0, Math.min(1, (15 - distance) / 10))
     this.hingeSounds.update(hinges, elapsed)
   }
 
@@ -139,7 +141,7 @@ export class Sound {
     if (!this.context || !this.master) return
     const now = this.context.currentTime
     let voice = this.hingeMotors.get(hinge)
-    if (speed <= 0 || this.muted) {
+    if (speed <= 0 || this.muted || this.hingeVolume === 0) {
       if (voice) {
         voice.gain.gain.setTargetAtTime(0, now, 0.04)
         voice.motor.stop(now + 0.25)
@@ -191,7 +193,7 @@ export class Sound {
     const frequency = (hinge === 'arm' ? 1 : 0.8) * voice.variation * (135 + 75 * Math.sqrt(Math.min(speed, 4)))
     voice.motor.frequency.setTargetAtTime(frequency, now, 0.08)
     voice.overtone.frequency.setTargetAtTime(frequency * 4.12, now, 0.08)
-    voice.gain.gain.setTargetAtTime(hinge === 'arm' ? 0.065 : 0.055, now, 0.06)
+    voice.gain.gain.setTargetAtTime((hinge === 'arm' ? 0.065 : 0.055) * this.hingeVolume, now, 0.06)
   }
 
   stopVoice(): void {

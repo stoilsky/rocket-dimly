@@ -220,7 +220,7 @@ function frame(now: number): void {
     ? 'deploy' : game.phase
   sound.update(soundPhase, soundPhase === 'deploy' ? deploymentTimer ?? game.timer : game.timer)
   const index = world.update(game, elapsed)
-  if (!document.hidden) sound.updateHinges(world.hingePositions, elapsed)
+  if (!document.hidden) sound.updateHinges(world.hingePositions, elapsed, world.rocketDistance)
   if (index !== undefined) {
     const result = game.fuel.collect(index)
     if (result) {

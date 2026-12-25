@@ -4,18 +4,12 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="5548cf9a-c02f-4166-988b-de47f734e1ff" name="Changes" comment="refactor arm bay and door positioning, update rotation logic for arm bay door">
+    <list default="true" id="5548cf9a-c02f-4166-988b-de47f734e1ff" name="Changes" comment="add astronaut exit mechanics and update deployment sequence for mining arm">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/README.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/audio/landing-sounds.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/audio/landing-sounds.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/audio/hinge-sounds.test.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/audio/hinge-sounds.test.ts" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/audio/sound.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/audio/sound.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/gameplay.test.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/gameplay.test.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/gameplay.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/gameplay.ts" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/main.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/rocket.test.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/rocket.test.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/rocket.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/rocket.ts" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/world.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/world.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/tests/music.e2e.ts" beforeDir="false" afterPath="$PROJECT_DIR$/tests/music.e2e.ts" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -44,23 +38,23 @@
 }</component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.8774466118520277" />
-      <entry key="MS500" value="4.45224392366255" />
-      <entry key="S2" value="13.646477644142013" />
-      <entry key="S5" value="29.724431088617216" />
-      <entry key="S10" value="48.61375566748848" />
-      <entry key="S30" value="79.76754567399428" />
-      <entry key="S60" value="100.25781591050432" />
-      <entry key="M2" value="130.91028506867144" />
-      <entry key="M5" value="227.0690873220577" />
-      <entry key="M10" value="380.75740886686106" />
-      <entry key="M15" value="499.5130583299241" />
-      <entry key="M30" value="739.8394688021642" />
-      <entry key="H1" value="1171.6226052653362" />
-      <entry key="H2" value="2119.196355450068" />
-      <entry key="H4" value="3379.391463931998" />
-      <entry key="D1" value="6008.136208808474" />
-      <entry key="W1" value="8394.835793348315" />
+      <entry key="MS100" value="1.7798499399240528" />
+      <entry key="MS500" value="6.59444275807414" />
+      <entry key="S2" value="19.561229728963617" />
+      <entry key="S5" value="35.083246544990345" />
+      <entry key="S10" value="47.105567071001055" />
+      <entry key="S30" value="59.70543787042703" />
+      <entry key="S60" value="64.82762022171326" />
+      <entry key="M2" value="71.16432118997045" />
+      <entry key="M5" value="85.39505972774538" />
+      <entry key="M10" value="136.11679843773547" />
+      <entry key="M15" value="217.2524773719927" />
+      <entry key="M30" value="490.4767297317447" />
+      <entry key="H1" value="991.6273651442874" />
+      <entry key="H2" value="1972.9172295917617" />
+      <entry key="H4" value="3336.4492628502117" />
+      <entry key="D1" value="6289.976904350986" />
+      <entry key="W1" value="8790.486149685396" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
@@ -71,34 +65,34 @@
       <entry key="S30" value="0.0" />
       <entry key="S60" value="0.0" />
       <entry key="M2" value="0.0" />
-      <entry key="M5" value="2.708567310349546E-161" />
-      <entry key="M10" value="5.204389791656091E-81" />
-      <entry key="M15" value="3.0031697276699416E-54" />
-      <entry key="M30" value="1.7329655875629417E-27" />
-      <entry key="H1" value="4.162899791278172E-14" />
-      <entry key="H2" value="2.0464435522704348E-7" />
-      <entry key="H4" value="5.011563527910777E-4" />
-      <entry key="D1" value="0.8851751257448502" />
-      <entry key="W1" value="3.8887503919624677" />
+      <entry key="M5" value="3.557673777737395E-164" />
+      <entry key="M10" value="1.886179678009814E-82" />
+      <entry key="M15" value="3.2889356342824804E-55" />
+      <entry key="M30" value="5.734924266536212E-28" />
+      <entry key="H1" value="2.3947756351670643E-14" />
+      <entry key="H2" value="1.552151850289477E-7" />
+      <entry key="H4" value="4.364559903015194E-4" />
+      <entry key="D1" value="0.8650151976808421" />
+      <entry key="W1" value="3.8759727577334684" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="1.8584590405159351" />
-      <entry key="MS500" value="4.441315892147628" />
-      <entry key="S2" value="13.637391502227784" />
-      <entry key="S5" value="29.716105321605927" />
-      <entry key="S10" value="48.606718933040035" />
-      <entry key="S30" value="79.76357947359695" />
-      <entry key="S60" value="100.25530219425197" />
-      <entry key="M2" value="130.90863848950488" />
-      <entry key="M5" value="227.06792689953318" />
-      <entry key="M10" value="380.7564044153026" />
-      <entry key="M15" value="499.5121668953721" />
-      <entry key="M30" value="739.8388012762703" />
-      <entry key="H1" value="1171.6220725056007" />
-      <entry key="H2" value="2119.1958606910985" />
-      <entry key="H4" value="3379.3915598000463" />
-      <entry key="D1" value="6009.021232867157" />
-      <entry key="W1" value="8398.724503107522" />
+      <entry key="MS100" value="1.7483017285660973" />
+      <entry key="MS500" value="6.571324555556845" />
+      <entry key="S2" value="19.54347825168878" />
+      <entry key="S5" value="35.07026074825011" />
+      <entry key="S10" value="47.09673708767089" />
+      <entry key="S30" value="59.701667709747035" />
+      <entry key="S60" value="64.82557446811033" />
+      <entry key="M2" value="71.1632093196836" />
+      <entry key="M5" value="85.39453765792004" />
+      <entry key="M10" value="136.1163975796136" />
+      <entry key="M15" value="217.2520616963195" />
+      <entry key="M30" value="490.47627270397084" />
+      <entry key="H1" value="991.6269074059068" />
+      <entry key="H2" value="1972.9167676905483" />
+      <entry key="H4" value="3336.4492998374353" />
+      <entry key="D1" value="6290.841763688236" />
+      <entry key="W1" value="8794.362080755185" />
     </decayedShown>
   </component>
   <component name="ProjectColorInfo">{
@@ -176,7 +170,7 @@
       <workItem from="1797929876895" duration="2695000" />
       <workItem from="1797946420133" duration="5671000" />
       <workItem from="1798041805520" duration="53000" />
-      <workItem from="1798041868606" duration="17760000" />
+      <workItem from="1798041868606" duration="21167000" />
     </task>
     <task id="LOCAL-00001" summary="initialize project structure with essential files and configurations">
       <option name="closed" value="true" />
@@ -338,7 +332,15 @@
       <option name="project" value="LOCAL" />
       <updated>1798202827102</updated>
     </task>
-    <option name="localTasksCounter" value="21" />
+    <task id="LOCAL-00021" summary="add astronaut exit mechanics and update deployment sequence for mining arm">
+      <option name="closed" value="true" />
+      <created>1798204602627</created>
+      <option name="number" value="00021" />
+      <option name="presentableId" value="LOCAL-00021" />
+      <option name="project" value="LOCAL" />
+      <updated>1798204602627</updated>
+    </task>
+    <option name="localTasksCounter" value="22" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -365,6 +367,7 @@
     <MESSAGE value="add animated sun to Mercury's sky and ensure it is excluded from other planetary skies" />
     <MESSAGE value="add mining arm deployment mechanics and update rocket model to include cargo hatch functionality" />
     <MESSAGE value="refactor arm bay and door positioning, update rotation logic for arm bay door" />
-    <option name="LAST_COMMIT_MESSAGE" value="refactor arm bay and door positioning, update rotation logic for arm bay door" />
+    <MESSAGE value="add astronaut exit mechanics and update deployment sequence for mining arm" />
+    <option name="LAST_COMMIT_MESSAGE" value="add astronaut exit mechanics and update deployment sequence for mining arm" />
   </component>
 </project>
