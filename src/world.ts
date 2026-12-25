@@ -5,6 +5,7 @@ import type { Planet } from './planets'
 import { ORBIT_RADII, PLANETS, planetPosition } from './planets'
 import type { GameState } from './gameplay'
 import { DEPLOY_DURATION, LANDING_DURATION, TAKEOFF_DURATION } from './gameplay'
+import { mercuryDirection, mercuryDistance, mercuryGeometry, mercuryOrientation, mercuryTerrainRadius } from './mercury'
 
 interface VoxelModel { palette: Record<string, string>; layers: string[][] }
 interface Letter { character: string; index: number; x: number; z: number; object: THREE.Group; collected: boolean }
@@ -385,10 +386,16 @@ export class World {
   }
 
   private buildTerrain(planet: Planet): void {
-    const ground = new THREE.Mesh(new THREE.CylinderGeometry(23, 24, 1.5, 96, 2), material(planet.ground))
-    ground.position.y = -0.8
-    ground.receiveShadow = true
-    this.environment.add(ground)
+    if (planet.id === 'mercury') {
+      const surface = new THREE.Mesh(mercuryGeometry(), new THREE.MeshStandardMaterial({ color: planet.ground, roughness: 0.85 }))
+      surface.receiveShadow = true
+      this.environment.add(surface)
+    } else {
+      const ground = new THREE.Mesh(new THREE.CylinderGeometry(23, 24, 1.5, 96, 2), material(planet.ground))
+      ground.position.y = -0.8
+      ground.receiveShadow = true
+      this.environment.add(ground)
+    }
     const base = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 2.7, 0.15, 48), material('#d9d3bb'))
     base.position.y = 0.03
     base.receiveShadow = true
@@ -435,6 +442,16 @@ export class World {
       ring.position.y = -5
       this.environment.add(ring)
     }
+    if (planet.id === 'mercury') {
+      for (const object of this.environment.children.slice(1)) this.placeOnMercury(object)
+    }
+  }
+
+  private placeOnMercury(object: THREE.Object3D): void {
+    const direction = mercuryDirection(object.position.x, object.position.z)
+    const elevation = object.position.y
+    object.position.copy(direction).multiplyScalar(mercuryTerrainRadius(direction) + elevation)
+    object.quaternion.premultiply(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction))
   }
 
   private buildFuel(state: GameState): void {
@@ -460,6 +477,7 @@ export class World {
       group.position.set(x, 0, z)
       const collected = state.fuel.filled[i]
       group.visible = !collected
+      if (state.planet === 0) this.placeOnMercury(group)
       this.environment.add(group)
       this.letters.push({ character, index: i, x, z, object: group, collected })
     })
@@ -566,11 +584,43 @@ export class World {
       this.fuelKey = fuelKey
       this.buildFuel(state)
     }
+    const onMercury = state.planet === 0
+    const mercuryFrame = onMercury && state.phase === 'explore'
+      ? state.mercuryFrame
+      : onMercury && state.phase === 'deploy'
+        ? mercuryOrientation(3 * Math.min(1, state.timer / DEPLOY_DURATION), 3 * Math.min(1, state.timer / DEPLOY_DURATION))
+        : new THREE.Quaternion()
+    const inverseFrame = mercuryFrame.clone().invert()
+    const roverDirection = new THREE.Vector3(0, 1, 0).applyQuaternion(mercuryFrame)
+    const surfaceRadius = onMercury ? mercuryTerrainRadius(roverDirection) : 0
+    const mercuryPoint = (direction: THREE.Vector3, height: number): THREE.Vector3 =>
+      direction.clone().multiplyScalar(mercuryTerrainRadius(direction) + height).applyQuaternion(inverseFrame).sub(new THREE.Vector3(0, surfaceRadius, 0))
+    const transformMercuryObject = (object: THREE.Object3D): void => {
+      const direction = mercuryDirection(object.position.x, object.position.z)
+      object.position.copy(mercuryPoint(direction, object.position.y))
+      object.quaternion.premultiply(inverseFrame.clone().multiply(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction)))
+    }
+    if (onMercury) {
+      this.environment.quaternion.copy(inverseFrame)
+      this.environment.position.set(0, -surfaceRadius, 0)
+      if (state.fuel.surprise === 3 && this.surprise.children[0]) {
+        this.surprise.quaternion.identity()
+        this.surprise.position.set(0, 0, 0)
+      } else {
+        this.surprise.quaternion.copy(inverseFrame)
+        this.surprise.position.copy(mercuryPoint(new THREE.Vector3(0, 1, 0), 0))
+      }
+    } else {
+      this.surprise.position.set(0, 0, 0)
+      this.surprise.quaternion.identity()
+    }
     this.rocketGlow.intensity = state.fuel.full && (state.phase === 'ready' || state.phase === 'explore') ? 4 + Math.sin(elapsed * 1.5) : 0
     this.surprise.visible = state.phase === 'explore' || state.phase === 'ready'
     if (state.fuel.surprise === 3 && this.surprise.children[0]) {
-      this.surprise.children[0].position.x += (state.roverX - 2 - this.surprise.children[0].position.x) * 0.02
-      this.surprise.children[0].position.z += (state.roverZ + 2 - this.surprise.children[0].position.z) * 0.02
+      const targetX = onMercury ? -2 : state.roverX - 2
+      const targetZ = onMercury ? 2 : state.roverZ + 2
+      this.surprise.children[0].position.x += (targetX - this.surprise.children[0].position.x) * 0.02
+      this.surprise.children[0].position.z += (targetZ - this.surprise.children[0].position.z) * 0.02
     }
     this.surprise.children.forEach((item, index) => {
       item.position.y = state.fuel.surprise === 0 || state.fuel.surprise === 3 ? 0 : 2 + Math.sin(elapsed * 2 + index) * 0.25 + (state.fuel.surprise === 1 ? index * 0.4 : 0)
@@ -585,10 +635,12 @@ export class World {
     this.rocket.rotation.set(0, 0, 0)
     this.flame.visible = state.phase === 'countdown' || state.phase === 'takeoff' || state.phase === 'landing'
     this.exhaust.visible = state.phase === 'countdown' || (state.phase === 'takeoff' && state.timer < 2) || (state.phase === 'landing' && state.timer > 2)
+    this.exhaust.position.set(0, 0, 0)
+    this.exhaust.rotation.set(0, 0, 0)
     if (this.exhaust.visible) {
       const amount = state.phase === 'countdown' ? 0.4 + (9 - state.count) * 0.08 : 1
       this.exhaust.scale.setScalar(amount * (0.95 + Math.sin(elapsed * 8) * 0.05))
-      this.exhaust.rotation.y = elapsed * 0.25
+      this.exhaust.rotation.set(0, elapsed * 0.25, 0)
     }
     if (this.flame.visible) {
       const intensity = state.phase === 'countdown' ? 0.35 + (9 - state.count) * 0.065 : 1
@@ -614,13 +666,16 @@ export class World {
       this.rover.rotation.y = state.heading
       if (state.phase === 'explore' && state.fuel.surprise === 2) this.rover.position.y = Math.abs(Math.sin(elapsed * 2)) * 0.5
     }
-    const focusX = state.phase === 'explore' ? state.roverX : 0
-    const focusZ = state.phase === 'explore' ? state.roverZ : 0
+    const focusX = !onMercury && state.phase === 'explore' ? state.roverX : 0
+    const focusZ = !onMercury && state.phase === 'explore' ? state.roverZ : 0
     const focusY = state.phase === 'takeoff' ? Math.min(8, this.rocket.position.y * 0.3) : 1
     this.camera.position.set(focusX + 24, focusY + 27, focusZ + 24)
     this.camera.lookAt(focusX, focusY, focusZ)
+    const distanceToLetter = (item: Letter): number => onMercury
+      ? mercuryDistance(roverDirection, mercuryDirection(item.x, item.z))
+      : Math.hypot(state.roverX - item.x, state.roverZ - item.z)
     const nearest = this.letters.filter((item) => !item.collected).sort((a, b) =>
-      Math.hypot(state.roverX - a.x, state.roverZ - a.z) - Math.hypot(state.roverX - b.x, state.roverZ - b.z))[0]
+      distanceToLetter(a) - distanceToLetter(b))[0]
     this.guide.visible = !!nearest && state.phase === 'explore'
     this.guideTail.forEach((star) => { star.visible = this.guide.visible })
     if (nearest) {
@@ -632,19 +687,41 @@ export class World {
         star.position.set(THREE.MathUtils.lerp(state.roverX, nearest.x, fraction), 2.3 + Math.sin(elapsed * 2 + index) * 0.15, THREE.MathUtils.lerp(state.roverZ, nearest.z, fraction))
         star.scale.set(0.7 * pulse, 0.7 * pulse, 1)
       })
+      if (onMercury) {
+        const target = mercuryDirection(nearest.x, nearest.z)
+        const rotation = new THREE.Quaternion().setFromUnitVectors(roverDirection, target)
+        const pointAlong = (fraction: number, height: number): THREE.Vector3 => {
+          const direction = roverDirection.clone().applyQuaternion(new THREE.Quaternion().slerp(rotation, fraction))
+          return mercuryPoint(direction, height)
+        }
+        this.guide.position.copy(pointAlong(0.5, 2.5 + Math.sin(elapsed * 2) * 0.2))
+        this.guideTail.forEach((star, index) => star.position.copy(pointAlong(index === 0 ? 0.3 : 0.7, 2.3 + Math.sin(elapsed * 2 + index) * 0.15)))
+      }
+    }
+    if (onMercury) {
+      transformMercuryObject(this.rocket)
+      if (this.exhaust.visible) transformMercuryObject(this.exhaust)
+      this.rocketGlow.position.copy(mercuryPoint(new THREE.Vector3(0, 1, 0), 3))
+      this.rover.position.set(0, state.phase === 'explore' && state.fuel.surprise === 2 ? Math.abs(Math.sin(elapsed * 2)) * 0.5 : 0, 0)
+    } else {
+      this.rocketGlow.position.set(0, 3, 0)
     }
     for (const effect of this.effects) {
       effect.object.visible = state.phase === 'ready' || state.phase === 'explore'
       const progress = Math.min(1, (elapsed - effect.time) / 0.8)
       effect.object.position.copy(effect.start).lerp(new THREE.Vector3(3.3, 2, 0), progress)
       effect.object.position.y += Math.sin(progress * Math.PI) * 3
+      if (onMercury) {
+        const direction = mercuryDirection(effect.object.position.x, effect.object.position.z)
+        effect.object.position.copy(mercuryPoint(direction, effect.object.position.y))
+      }
       effect.object.scale.setScalar(2.4 * (1 - progress * 0.7 + 0.35 * Math.sin(Math.min(1, progress * 4) * Math.PI)))
       if (progress === 1) { this.scene.remove(effect.object); effect.object.material.map?.dispose(); effect.object.material.dispose() }
     }
     this.effects = this.effects.filter((effect) => elapsed - effect.time < 0.8)
     for (const item of this.letters) {
       item.object.children[1].position.y = 2.1 + Math.sin(elapsed * 2 + item.x) * 0.16
-      if (state.phase === 'explore' && !item.collected && Math.hypot(state.roverX - item.x, state.roverZ - item.z) < 1.8) {
+      if (state.phase === 'explore' && !item.collected && distanceToLetter(item) < 1.8) {
         item.collected = true
         item.object.visible = false
         const flying = label(item.character)

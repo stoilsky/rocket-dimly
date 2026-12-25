@@ -4,6 +4,52 @@ declare global {
   interface Window { testControls: { x: number; y: number; held: boolean } }
 }
 
+test('Mercury rolls around the centered rover and its fuel remains collectible', async ({ page }) => {
+  await page.goto('/')
+  const result = await page.evaluate(async () => {
+    const worldUrl = '/src/world.ts'
+    const gameUrl = '/src/gameplay.ts'
+    const mercuryUrl = '/src/mercury.ts'
+    const { World } = await import(worldUrl)
+    const { GameState } = await import(gameUrl)
+    const { mercuryOrientation } = await import(mercuryUrl)
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const world = new World(container)
+    const game = new GameState()
+    game.planet = 0
+    game.fuel.arrive(0)
+    game.phase = 'explore'
+    game.mercuryFrame.copy(mercuryOrientation(3, 3))
+    world.update(game, 0)
+    const environment = Reflect.get(world, 'environment')
+    const rover = Reflect.get(world, 'rover')
+    const firstRotation = environment.quaternion.clone()
+    const roverStart = rover.position.clone()
+    for (let i = 0; i < 60; i++) game.update({ x: 1, y: 0, held: false }, 1 / 60)
+    world.update(game, 1)
+    const rolled = firstRotation.angleTo(environment.quaternion)
+    const roverMovement = rover.position.distanceTo(roverStart)
+    const surface = environment.children[0]
+    const smoothSurface = surface.isMesh && !surface.isInstancedMesh && !surface.material.flatShading
+    world.render()
+    game.mercuryFrame.copy(mercuryOrientation(6.5, 0))
+    const collected = world.update(game, 2)
+    game.planet = 3
+    game.fuel.arrive(3)
+    world.update(game, 3)
+    const flatSurface = Reflect.get(world, 'environment').children[0].geometry.type
+    container.remove()
+    world.renderer.dispose()
+    return { rolled, roverMovement, smoothSurface, collected, flatSurface }
+  })
+  expect(result.smoothSurface).toBe(true)
+  expect(result.rolled).toBeGreaterThan(0.1)
+  expect(result.roverMovement).toBeLessThan(0.001)
+  expect(result.collected).toBe(0)
+  expect(result.flatSurface).toBe('CylinderGeometry')
+})
+
 test('a fresh centered space session ignores old saves and resets progress on reload', async ({ page }) => {
   await page.addInitScript(() => {
     if (!localStorage.getItem('rocket-dimly-space-v1')) {

@@ -1,6 +1,8 @@
 import type { Input } from './input'
 import { PLANETS, planetPosition } from './planets'
 import { Fuel } from './fuel'
+import { Quaternion, Vector3 } from 'three'
+import { MERCURY_RADIUS, mercuryDistance, mercuryOrientation } from './mercury'
 
 export type Phase = 'ready' | 'countdown' | 'takeoff' | 'space' | 'landing' | 'deploy' | 'explore'
 export type GameEvent = { type: 'number'; value: number } | { type: 'launch' | 'abort' | 'space' | 'land' | 'explore' | 'ready' | 'fuel-needed' }
@@ -35,6 +37,7 @@ export class GameState {
   shipSpeed = 0
   roverX = 0
   roverZ = 0
+  mercuryFrame = new Quaternion()
   heading = 0
   speed = 0
   leftRocket = false
@@ -63,6 +66,7 @@ export class GameState {
         this.phase = 'explore'
         this.roverX = 3
         this.roverZ = 3
+        if (this.planet === 0) this.mercuryFrame.copy(mercuryOrientation(3, 3))
         this.speed = 0
         this.leftRocket = false
       } else if (input.held && this.readyArmed && !this.fuel.canLaunch(this.planet)) {
@@ -157,6 +161,7 @@ export class GameState {
         this.timer = 0
         this.roverX = 3
         this.roverZ = 3
+        if (this.planet === 0) this.mercuryFrame.copy(mercuryOrientation(3, 3))
         this.heading = 0
         this.speed = 0
         this.leftRocket = false
@@ -166,9 +171,20 @@ export class GameState {
       const steering = steer(this.heading, this.speed, input, dt, 5.2)
       this.heading = steering.heading
       this.speed = steering.speed
-      this.roverX = Math.max(-18, Math.min(18, this.roverX + Math.sin(this.heading) * this.speed * dt))
-      this.roverZ = Math.max(-18, Math.min(18, this.roverZ + Math.cos(this.heading) * this.speed * dt))
-      const distance = Math.hypot(this.roverX, this.roverZ)
+      const dx = Math.sin(this.heading) * this.speed * dt
+      const dz = Math.cos(this.heading) * this.speed * dt
+      let distance: number
+      if (this.planet === 0) {
+        const travel = Math.hypot(dx, dz)
+        if (travel > 0) {
+          this.mercuryFrame.multiply(new Quaternion().setFromAxisAngle(new Vector3(dz / travel, 0, -dx / travel), travel / MERCURY_RADIUS)).normalize()
+        }
+        distance = mercuryDistance(new Vector3(0, 1, 0).applyQuaternion(this.mercuryFrame), new Vector3(0, 1, 0))
+      } else {
+        this.roverX = Math.max(-18, Math.min(18, this.roverX + dx))
+        this.roverZ = Math.max(-18, Math.min(18, this.roverZ + dz))
+        distance = Math.hypot(this.roverX, this.roverZ)
+      }
       if (distance > 6) this.leftRocket = true
       if (this.leftRocket && distance < 3.2) {
         this.phase = 'ready'
