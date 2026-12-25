@@ -59,7 +59,7 @@ export class GameState {
     this.timer = 0
     this.roverX = 3
     this.roverZ = 3
-    if (this.planet === 0) this.mercuryFrame.copy(mercuryOrientation(3, 3))
+    this.mercuryFrame.copy(mercuryOrientation(3, 3))
     this.heading = 0
     this.speed = 0
     this.leftRocket = false
@@ -82,7 +82,7 @@ export class GameState {
         this.phase = 'explore'
         this.roverX = 3
         this.roverZ = 3
-        if (this.planet === 0) this.mercuryFrame.copy(mercuryOrientation(3, 3))
+        this.mercuryFrame.copy(mercuryOrientation(3, 3))
         this.speed = 0
         this.leftRocket = false
       } else if (input.held && this.readyArmed && !this.fuel.canLaunch(this.planet)) {
@@ -182,18 +182,13 @@ export class GameState {
       this.speed = steering.speed
       const dx = Math.sin(this.heading) * this.speed * dt
       const dz = Math.cos(this.heading) * this.speed * dt
-      let distance: number
-      if (this.planet === 0) {
-        const travel = Math.hypot(dx, dz)
-        if (travel > 0) {
-          this.mercuryFrame.multiply(new Quaternion().setFromAxisAngle(new Vector3(dz / travel, 0, -dx / travel), travel / MERCURY_RADIUS)).normalize()
-        }
-        distance = mercuryDistance(new Vector3(0, 1, 0).applyQuaternion(this.mercuryFrame), new Vector3(0, 1, 0))
-      } else {
-        this.roverX = Math.max(-18, Math.min(18, this.roverX + dx))
-        this.roverZ = Math.max(-18, Math.min(18, this.roverZ + dz))
-        distance = Math.hypot(this.roverX, this.roverZ)
+      this.roverX += dx
+      this.roverZ += dz
+      const travel = Math.hypot(dx, dz)
+      if (travel > 0) {
+        this.mercuryFrame.multiply(new Quaternion().setFromAxisAngle(new Vector3(dz / travel, 0, -dx / travel), travel / MERCURY_RADIUS)).normalize()
       }
+      const distance = mercuryDistance(new Vector3(0, 1, 0).applyQuaternion(this.mercuryFrame), new Vector3(0, 1, 0))
       if (distance > 6) this.leftRocket = true
       if (this.leftRocket && distance < 3.2) {
         this.phase = 'ready'

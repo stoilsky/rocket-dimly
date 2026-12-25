@@ -104,15 +104,17 @@ test('planet links start directly on each planet and invalid links start in spac
   }
 })
 
-test('Mercury rolls around the centered rover and its fuel remains collectible', async ({ page }) => {
+test('every planet rolls around the centered rover and its fuel remains collectible', async ({ page }) => {
   await page.goto('/')
   const result = await page.evaluate(async () => {
     const worldUrl = '/src/world.ts'
     const gameUrl = '/src/gameplay.ts'
     const mercuryUrl = '/src/mercury.ts'
+    const surfaceUrl = '/src/planet-surface.ts'
     const { World } = await import(worldUrl)
     const { GameState } = await import(gameUrl)
     const { mercuryOrientation } = await import(mercuryUrl)
+    const { letterPosition } = await import(surfaceUrl)
     const container = document.createElement('div')
     document.body.appendChild(container)
     const world = new World(container)
@@ -134,21 +136,23 @@ test('Mercury rolls around the centered rover and its fuel remains collectible',
     const smoothSurface = surface.isMesh && !surface.isInstancedMesh && !surface.material.flatShading &&
       surface.material.vertexColors && !!surface.geometry.getAttribute('color')
     world.render()
-    game.mercuryFrame.copy(mercuryOrientation(6.5, 0))
+    const first = letterPosition(0, game.fuel.required.length, 0)
+    game.mercuryFrame.copy(mercuryOrientation(first.x, first.z))
     const collected = world.update(game, 2)
     game.planet = 3
     game.fuel.arrive(3)
     world.update(game, 3)
-    const flatSurface = Reflect.get(world, 'environment').children[0].geometry.type
+    const mars = Reflect.get(world, 'environment').children[0]
+    const marsSurface = mars.isMesh && mars.material.vertexColors && !!mars.geometry.getAttribute('color')
     container.remove()
     world.renderer.dispose()
-    return { rolled, roverMovement, smoothSurface, collected, flatSurface }
+    return { rolled, roverMovement, smoothSurface, collected, marsSurface }
   })
   expect(result.smoothSurface).toBe(true)
   expect(result.rolled).toBeGreaterThan(0.1)
   expect(result.roverMovement).toBeLessThan(0.001)
   expect(result.collected).toBe(0)
-  expect(result.flatSurface).toBe('CylinderGeometry')
+  expect(result.marsSurface).toBe(true)
 })
 
 test('a fresh centered space session ignores old saves and resets progress on reload', async ({ page }) => {

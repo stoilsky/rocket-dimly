@@ -24,7 +24,7 @@ describe('new game', () => {
       expect(game.fuel.launched).toBe(true)
       expect(game.fuel.visited[index]).toBe(true)
       expect(game.fuel.required).toHaveLength(index === 2 ? 1 : PLANET_FUEL_LETTERS[index].length)
-      if (index === 0) expect(game.mercuryFrame.angleTo(mercuryOrientation(3, 3))).toBeCloseTo(0)
+      expect(game.mercuryFrame.angleTo(mercuryOrientation(3, 3))).toBeCloseTo(0)
     })
   })
 
@@ -203,10 +203,9 @@ describe('space and exploration', () => {
     game.update(idle, 3.2)
     game.update(idle, 2.5)
     expect(game.phase).toBe('explore')
-    game.roverX = 7
-    game.roverZ = 0
+    game.mercuryFrame.copy(mercuryOrientation(7, 0))
     game.update(idle, 0.01)
-    game.roverX = 1
+    game.mercuryFrame.copy(mercuryOrientation(1, 0))
     expect(game.update(held, 0.01)).toEqual([{ type: 'ready' }])
     game.update(held, 0.1)
     expect(game.phase).toBe('ready')

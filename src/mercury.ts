@@ -22,7 +22,7 @@ const CRATERS = [
   [0.52, -0.82, -0.24, 0.1, 1],
 ].map(([x, y, z, width, depth]) => ({ direction: new Vector3(x, y, z).normalize(), width, depth }))
 
-function terrainNoise(direction: Vector3, scale: number): number {
+export function terrainNoise(direction: Vector3, scale: number): number {
   const x = direction.x * scale
   const y = direction.y * scale
   const z = direction.z * scale

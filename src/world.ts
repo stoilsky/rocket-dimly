@@ -4,7 +4,9 @@ import type { Planet } from './planets'
 import { ORBIT_RADII, PLANETS, planetPosition } from './planets'
 import type { GameState } from './gameplay'
 import { DEPLOY_DURATION, LANDING_DURATION, TAKEOFF_DURATION } from './gameplay'
-import { mercuryDirection, mercuryDistance, mercuryGeometry, mercuryOrientation, mercuryTerrainRadius } from './mercury'
+import { mercuryDirection, mercuryDistance, mercuryOrientation } from './mercury'
+import { letterPosition, surfaceGeometry, surfaceRadius } from './planet-surface'
+import { planetSky } from './planet-sky'
 import { COCKPIT_ANGLE, createRocket, legDeployment, ROCKET_HEIGHT } from './rocket'
 import { spacePlanet, spaceRing } from './space-planets'
 
@@ -331,21 +333,17 @@ export class World {
     this.scene.add(this.environment)
     this.letters = []
     const planet = PLANETS[index]
-    this.scene.background = new THREE.Color(planet.sky)
+    if (this.scene.background instanceof THREE.Texture) this.scene.background.dispose()
+    this.scene.background = planetSky(planet)
     this.buildTerrain(planet)
   }
 
   private buildTerrain(planet: Planet): void {
-    if (planet.id === 'mercury') {
-      const surface = new THREE.Mesh(mercuryGeometry(), new THREE.MeshStandardMaterial({ color: planet.ground, roughness: 0.95, vertexColors: true }))
-      surface.receiveShadow = true
-      this.environment.add(surface)
-    } else {
-      const ground = new THREE.Mesh(new THREE.CylinderGeometry(23, 24, 1.5, 96, 2), material(planet.ground))
-      ground.position.y = -0.8
-      ground.receiveShadow = true
-      this.environment.add(ground)
-    }
+    const surface = new THREE.Mesh(surfaceGeometry(planet), new THREE.MeshStandardMaterial({
+      color: planet.id === 'mercury' ? planet.ground : '#ffffff', roughness: 0.95, vertexColors: true,
+    }))
+    surface.receiveShadow = true
+    this.environment.add(surface)
     const base = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 2.7, 0.15, 48), material('#d9d3bb'))
     base.position.y = 0.03
     base.receiveShadow = true
@@ -354,53 +352,13 @@ export class World {
     mark.rotation.x = Math.PI / 2
     mark.position.y = 0.12
     this.environment.add(mark)
-    const rockMaterial = material(planet.accent)
-    const lightRock = material(planet.color)
-    const letterPositions = [0, 1, 2].map((i) => {
-      const angle = i * Math.PI * 2 / 3 + this.planetIndex * 0.7
-      const distance = 6.5
-      return { x: Math.cos(angle) * distance, z: Math.sin(angle) * distance }
-    })
-    let seed = 41 + this.planetIndex * 317
-    const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296 }
-    for (let i = 0; i < 80; i++) {
-      const angle = random() * Math.PI * 2
-      const distance = 6 + random() * 16
-      const x = Math.cos(angle) * distance
-      const z = Math.sin(angle) * distance
-      if (letterPositions.some((position) => Math.hypot(position.x - x, position.z - z) < 2.7)) continue
-      const size = 0.25 + random() * 0.85
-      const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(size, 2), i % 3 ? rockMaterial : lightRock)
-      rock.position.set(x, size * 0.38, z)
-      rock.scale.set(1, 0.65 + random() * 0.7, 0.8)
-      rock.rotation.set(random(), random() * Math.PI, random())
-      rock.castShadow = true
-      rock.receiveShadow = true
-      this.environment.add(rock)
-      if (planet.id === 'earth' && i % 5 === 0) {
-        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 1.4, 16), material('#795437'))
-        trunk.position.set(x, 0.7, z)
-        const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(0.95, 2), material('#55866a'))
-        crown.position.set(x, 1.9, z)
-        crown.castShadow = true
-        this.environment.add(trunk, crown)
-      }
-    }
-    if (planet.id === 'saturn' || planet.id === 'uranus') {
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(30, 0.25, 16, 160), material(planet.color))
-      ring.rotation.x = Math.PI / 2.7
-      ring.position.y = -5
-      this.environment.add(ring)
-    }
-    if (planet.id === 'mercury') {
-      for (const object of this.environment.children.slice(1)) this.placeOnMercury(object)
-    }
+    for (const object of this.environment.children.slice(1)) this.placeOnSurface(object)
   }
 
-  private placeOnMercury(object: THREE.Object3D): void {
+  private placeOnSurface(object: THREE.Object3D): void {
     const direction = mercuryDirection(object.position.x, object.position.z)
     const elevation = object.position.y
-    object.position.copy(direction).multiplyScalar(mercuryTerrainRadius(direction) + elevation)
+    object.position.copy(direction).multiplyScalar(surfaceRadius(PLANETS[this.planetIndex], direction) + elevation)
     object.quaternion.premultiply(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction))
   }
 
@@ -410,10 +368,7 @@ export class World {
     disposeObject(this.surprise)
     this.surprise.clear()
     state.fuel.required.forEach((character, i) => {
-      const angle = i * Math.PI * 2 / 3 + state.planet * 0.7
-      const distance = 6.5
-      const x = Math.cos(angle) * distance
-      const z = Math.sin(angle) * distance
+      const { x, z } = letterPosition(i, state.fuel.required.length, state.planet)
       const group = new THREE.Group()
       const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.1, 0.45, 24), material('#f4d28a'))
       pedestal.position.y = 0.25
@@ -427,7 +382,7 @@ export class World {
       group.position.set(x, 0, z)
       const collected = state.fuel.filled[i]
       group.visible = !collected
-      if (state.planet === 0) this.placeOnMercury(group)
+      this.placeOnSurface(group)
       this.environment.add(group)
       this.letters.push({ character, index: i, x, z, object: group, collected })
     })
@@ -536,41 +491,35 @@ export class World {
       this.fuelKey = fuelKey
       this.buildFuel(state)
     }
-    const onMercury = state.planet === 0
-    const mercuryFrame = onMercury && state.phase === 'explore'
+    const mercuryFrame = state.phase === 'explore'
       ? state.mercuryFrame
-      : onMercury && state.phase === 'deploy'
+      : state.phase === 'deploy'
         ? mercuryOrientation(3 * Math.min(1, state.timer / DEPLOY_DURATION), 3 * Math.min(1, state.timer / DEPLOY_DURATION))
         : new THREE.Quaternion()
     const inverseFrame = mercuryFrame.clone().invert()
     const roverDirection = new THREE.Vector3(0, 1, 0).applyQuaternion(mercuryFrame)
-    const surfaceRadius = onMercury ? mercuryTerrainRadius(roverDirection) : 0
+    const terrainRadius = surfaceRadius(PLANETS[state.planet], roverDirection)
     const mercuryPoint = (direction: THREE.Vector3, height: number): THREE.Vector3 =>
-      direction.clone().multiplyScalar(mercuryTerrainRadius(direction) + height).applyQuaternion(inverseFrame).sub(new THREE.Vector3(0, surfaceRadius, 0))
+      direction.clone().multiplyScalar(surfaceRadius(PLANETS[state.planet], direction) + height).applyQuaternion(inverseFrame).sub(new THREE.Vector3(0, terrainRadius, 0))
     const transformMercuryObject = (object: THREE.Object3D): void => {
       const direction = mercuryDirection(object.position.x, object.position.z)
       object.position.copy(mercuryPoint(direction, object.position.y))
       object.quaternion.premultiply(inverseFrame.clone().multiply(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction)))
     }
-    if (onMercury) {
-      this.environment.quaternion.copy(inverseFrame)
-      this.environment.position.set(0, -surfaceRadius, 0)
-      if (state.fuel.surprise === 3 && this.surprise.children[0]) {
-        this.surprise.quaternion.identity()
-        this.surprise.position.set(0, 0, 0)
-      } else {
-        this.surprise.quaternion.copy(inverseFrame)
-        this.surprise.position.copy(mercuryPoint(new THREE.Vector3(0, 1, 0), 0))
-      }
-    } else {
-      this.surprise.position.set(0, 0, 0)
+    this.environment.quaternion.copy(inverseFrame)
+    this.environment.position.set(0, -terrainRadius, 0)
+    if (state.fuel.surprise === 3 && this.surprise.children[0]) {
       this.surprise.quaternion.identity()
+      this.surprise.position.set(0, 0, 0)
+    } else {
+      this.surprise.quaternion.copy(inverseFrame)
+      this.surprise.position.copy(mercuryPoint(new THREE.Vector3(0, 1, 0), 0))
     }
     this.rocketGlow.intensity = state.fuel.full && (state.phase === 'ready' || state.phase === 'explore') ? 4 + Math.sin(elapsed * 1.5) : 0
     this.surprise.visible = state.phase === 'explore' || state.phase === 'ready'
     if (state.fuel.surprise === 3 && this.surprise.children[0]) {
-      const targetX = onMercury ? -2 : state.roverX - 2
-      const targetZ = onMercury ? 2 : state.roverZ + 2
+      const targetX = -2
+      const targetZ = 2
       this.surprise.children[0].position.x += (targetX - this.surprise.children[0].position.x) * 0.02
       this.surprise.children[0].position.z += (targetZ - this.surprise.children[0].position.z) * 0.02
     }
@@ -619,55 +568,41 @@ export class World {
       this.rover.rotation.y = state.heading
       if (state.phase === 'explore' && state.fuel.surprise === 2) this.rover.position.y = Math.abs(Math.sin(elapsed * 2)) * 0.5
     }
-    const focusX = !onMercury && state.phase === 'explore' ? state.roverX : 0
-    const focusZ = !onMercury && state.phase === 'explore' ? state.roverZ : 0
     const focusY = state.phase === 'takeoff' ? Math.min(8, this.rocket.position.y * 0.3) : 1
-    this.camera.position.set(focusX + 24, focusY + 27, focusZ + 24)
-    this.camera.lookAt(focusX, focusY, focusZ)
-    const distanceToLetter = (item: Letter): number => onMercury
-      ? mercuryDistance(roverDirection, mercuryDirection(item.x, item.z))
-      : Math.hypot(state.roverX - item.x, state.roverZ - item.z)
+    this.camera.position.set(24, focusY + 27, 24)
+    this.camera.lookAt(0, focusY, 0)
+    const distanceToLetter = (item: Letter): number => mercuryDistance(roverDirection, mercuryDirection(item.x, item.z))
     const nearest = this.letters.filter((item) => !item.collected).sort((a, b) =>
       distanceToLetter(a) - distanceToLetter(b))[0]
     this.guide.visible = !!nearest && state.phase === 'explore'
     this.guideTail.forEach((star) => { star.visible = this.guide.visible })
     if (nearest) {
-      this.guide.position.set((state.roverX + nearest.x) / 2, 2.5 + Math.sin(elapsed * 2) * 0.2, (state.roverZ + nearest.z) / 2)
       const pulse = elapsed < this.guidePulseUntil ? 1 + 0.4 * Math.sin((this.guidePulseUntil - elapsed) / 1.5 * Math.PI) : 1
       this.guide.scale.set(1.3 * pulse, 1.3 * pulse, 1)
-      this.guideTail.forEach((star, index) => {
-        const fraction = index === 0 ? 0.3 : 0.7
-        star.position.set(THREE.MathUtils.lerp(state.roverX, nearest.x, fraction), 2.3 + Math.sin(elapsed * 2 + index) * 0.15, THREE.MathUtils.lerp(state.roverZ, nearest.z, fraction))
+      this.guideTail.forEach((star) => {
         star.scale.set(0.7 * pulse, 0.7 * pulse, 1)
       })
-      if (onMercury) {
-        const target = mercuryDirection(nearest.x, nearest.z)
-        const rotation = new THREE.Quaternion().setFromUnitVectors(roverDirection, target)
-        const pointAlong = (fraction: number, height: number): THREE.Vector3 => {
-          const direction = roverDirection.clone().applyQuaternion(new THREE.Quaternion().slerp(rotation, fraction))
-          return mercuryPoint(direction, height)
-        }
-        this.guide.position.copy(pointAlong(0.5, 2.5 + Math.sin(elapsed * 2) * 0.2))
-        this.guideTail.forEach((star, index) => star.position.copy(pointAlong(index === 0 ? 0.3 : 0.7, 2.3 + Math.sin(elapsed * 2 + index) * 0.15)))
+      const target = mercuryDirection(nearest.x, nearest.z)
+      const rotation = new THREE.Quaternion().setFromUnitVectors(roverDirection, target)
+      const maxFraction = Math.min(1, 8 / Math.max(distanceToLetter(nearest), 0.001))
+      const pointAlong = (fraction: number, height: number): THREE.Vector3 => {
+        const direction = roverDirection.clone().applyQuaternion(new THREE.Quaternion().slerp(rotation, fraction * maxFraction))
+        return mercuryPoint(direction, height)
       }
+      this.guide.position.copy(pointAlong(0.5, 2.5 + Math.sin(elapsed * 2) * 0.2))
+      this.guideTail.forEach((star, index) => star.position.copy(pointAlong(index === 0 ? 0.3 : 0.7, 2.3 + Math.sin(elapsed * 2 + index) * 0.15)))
     }
-    if (onMercury) {
-      transformMercuryObject(this.rocket)
-      if (this.exhaust.visible) transformMercuryObject(this.exhaust)
-      this.rocketGlow.position.copy(mercuryPoint(new THREE.Vector3(0, 1, 0), 3))
-      this.rover.position.set(0, state.phase === 'explore' && state.fuel.surprise === 2 ? Math.abs(Math.sin(elapsed * 2)) * 0.5 : 0, 0)
-    } else {
-      this.rocketGlow.position.set(0, 3, 0)
-    }
+    transformMercuryObject(this.rocket)
+    if (this.exhaust.visible) transformMercuryObject(this.exhaust)
+    this.rocketGlow.position.copy(mercuryPoint(new THREE.Vector3(0, 1, 0), 3))
+    this.rover.position.set(0, state.phase === 'explore' && state.fuel.surprise === 2 ? Math.abs(Math.sin(elapsed * 2)) * 0.5 : 0, 0)
     for (const effect of this.effects) {
       effect.object.visible = state.phase === 'ready' || state.phase === 'explore'
       const progress = Math.min(1, (elapsed - effect.time) / 0.8)
       effect.object.position.copy(effect.start).lerp(new THREE.Vector3(3.3, 2, 0), progress)
       effect.object.position.y += Math.sin(progress * Math.PI) * 3
-      if (onMercury) {
-        const direction = mercuryDirection(effect.object.position.x, effect.object.position.z)
-        effect.object.position.copy(mercuryPoint(direction, effect.object.position.y))
-      }
+      const direction = mercuryDirection(effect.object.position.x, effect.object.position.z)
+      effect.object.position.copy(mercuryPoint(direction, effect.object.position.y))
       effect.object.scale.setScalar(2.4 * (1 - progress * 0.7 + 0.35 * Math.sin(Math.min(1, progress * 4) * Math.PI)))
       if (progress === 1) { this.scene.remove(effect.object); effect.object.material.map?.dispose(); effect.object.material.dispose() }
     }

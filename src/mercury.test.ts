@@ -66,7 +66,7 @@ describe('Mercury', () => {
     expect(game.mercuryFrame.length()).toBeCloseTo(1)
   })
 
-  it('uses the same screen-relative steering on Mercury as on flat planets', () => {
+  it('uses the same screen-relative steering on every planet', () => {
     const mercury = new GameState()
     mercury.planet = 0
     mercury.phase = 'explore'
@@ -79,7 +79,6 @@ describe('Mercury', () => {
     expect(mercury.heading).toBeCloseTo(earth.heading)
     expect(mercury.speed).toBeCloseTo(earth.speed)
     const direction = new Vector3(0, 1, 0).applyQuaternion(mercury.mercuryFrame)
-    expect(direction.x * MERCURY_RADIUS).toBeCloseTo(earth.roverX, 1)
-    expect(direction.z * MERCURY_RADIUS).toBeCloseTo(earth.roverZ, 1)
+    expect(direction.distanceTo(new Vector3(0, 1, 0).applyQuaternion(earth.mercuryFrame))).toBeLessThan(0.00001)
   })
 })
