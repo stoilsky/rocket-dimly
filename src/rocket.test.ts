@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as THREE from 'three'
+import { OBB } from 'three/examples/jsm/math/OBB.js'
 import { COUNTDOWN_DURATION, DEPLOY_DURATION, LANDING_DURATION } from './gameplay'
 import { armBayOpening, createRocket, hatchOpening, legDeployment, miningArmDeployment, SURFACE_ROCKET_HEADING } from './rocket'
 
@@ -81,6 +82,8 @@ describe('rocket cargo hatch model', () => {
     const interior = rocket.object.getObjectByName('cargo-interior')!
     const cockpit = rocket.object.getObjectByName('cockpit-windows')!
     const claw = rocket.object.getObjectByName('mining-claw')!
+    const bayDoor = rocket.object.getObjectByName('arm-bay-door')!
+    const arm = rocket.object.getObjectByName('mining-arm')!
     const positions = door.geometry.getAttribute('position')
     for (let i = 0; i < positions.count; i++) {
       const y = positions.getY(i) + hatch.position.y
@@ -98,6 +101,8 @@ describe('rocket cargo hatch model', () => {
     expect(ray.intersectObject(shell)).toHaveLength(0)
     rocket.setMiningAnimation('ready', 0, 0)
     expect(hatch.rotation.x).toBeCloseTo(-1.35)
+    expect(bayDoor.position.x).toBeLessThan(0)
+    expect(bayDoor.rotation.y).toBeLessThan(0)
     rocket.object.updateMatrixWorld(true)
     expect(ray.intersectObject(door)).toHaveLength(0)
     expect(ray.intersectObject(interior).length).toBeGreaterThan(0)
@@ -105,6 +110,21 @@ describe('rocket cargo hatch model', () => {
       rocket.setMiningAnimation('explore', 0, elapsed)
       expect(hatch.rotation.x).toBeCloseTo(-1.35)
     }
+    const doorMesh = bayDoor.children[0] as THREE.Mesh
+    const boxFor = (mesh: THREE.Mesh): OBB => {
+      mesh.geometry.computeBoundingBox()
+      return new OBB().fromBox3(mesh.geometry.boundingBox!).applyMatrix4(mesh.matrixWorld)
+    }
+    const collisions: number[] = []
+    for (let elapsed = 0; elapsed < 7; elapsed += 0.1) {
+      rocket.setMiningAnimation('explore', 0, elapsed)
+      rocket.object.updateMatrixWorld(true)
+      const doorBox = boxFor(doorMesh)
+      arm.traverse((part) => {
+        if (part instanceof THREE.Mesh && part.visible && doorBox.intersectsOBB(boxFor(part))) collisions.push(elapsed)
+      })
+    }
+    expect(collisions).toEqual([])
     for (let elapsed = 0; elapsed <= 3.5; elapsed += 0.05) rocket.setMiningAnimation('explore', 0, elapsed)
     rocket.setMiningAnimation('explore', 0, 3.5)
     rocket.object.updateMatrixWorld(true)

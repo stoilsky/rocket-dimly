@@ -202,16 +202,18 @@ export function createRocket(): {
   miningHardware.rotation.y = Math.PI
   object.add(miningHardware)
   const armBay = new THREE.Group()
+  armBay.name = 'arm-bay'
   armBay.position.set(0.34, 1.42, 0.78)
   miningHardware.add(armBay)
   mesh(new THREE.BoxGeometry(0.72, 0.58, 0.1), seam, 0, 0, -0.055, armBay)
   mesh(new THREE.BoxGeometry(0.56, 0.42, 0.04), dark, 0, 0, 0.015, armBay)
   const armBayDoor = new THREE.Group()
-  armBayDoor.position.set(0.28, 0, 0.09)
+  armBayDoor.name = 'arm-bay-door'
+  armBayDoor.position.set(-0.28, 0, 0.09)
   armBay.add(armBayDoor)
-  mesh(new THREE.BoxGeometry(0.56, 0.5, 0.075), white, -0.28, 0, 0, armBayDoor)
-  mesh(new THREE.BoxGeometry(0.42, 0.035, 0.018), navy, -0.28, -0.17, 0.05, armBayDoor)
-  mesh(new THREE.BoxGeometry(0.045, 0.045, 0.02), new THREE.MeshStandardMaterial({ color: '#e99024', metalness: 0.3 }), -0.06, 0.18, 0.05, armBayDoor)
+  mesh(new THREE.BoxGeometry(0.56, 0.5, 0.075), white, 0.28, 0, 0, armBayDoor)
+  mesh(new THREE.BoxGeometry(0.42, 0.035, 0.018), navy, 0.28, -0.17, 0.05, armBayDoor)
+  mesh(new THREE.BoxGeometry(0.045, 0.045, 0.02), new THREE.MeshStandardMaterial({ color: '#e99024', metalness: 0.3 }), 0.06, 0.18, 0.05, armBayDoor)
 
   const cargoBay = new THREE.Group()
   cargoBay.position.set(0, 4.64, -0.45)
@@ -377,7 +379,7 @@ export function createRocket(): {
       cargoOpening = THREE.MathUtils.lerp(recoveryStartOpening, cargoOpening, unfolding)
     }
     cargoHatch.rotation.x = -cargoOpening * 1.35
-    armBayDoor.rotation.y = armBayOpening(phase, timer) * 1.35
+    armBayDoor.rotation.y = -armBayOpening(phase, timer) * 1.35
 
     if (countdown) {
       if (stowCarrying && timer < 0.9) {
