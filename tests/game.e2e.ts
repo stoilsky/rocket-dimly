@@ -83,6 +83,9 @@ test('planet and sky rings rotate as particles while textured moons move', async
 })
 
 test('rocket landing gear and flame follow the flight phases', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()) })
   await page.goto('/?p=3')
   const result = await page.evaluate(async () => {
     const worldUrl = '/src/world.ts'
@@ -95,12 +98,14 @@ test('rocket landing gear and flame follow the flight phases', async ({ page }) 
     const game = new GameState(2)
     const rocket = Reflect.get(world, 'rocket')
     const flame = Reflect.get(world, 'flame')
+    const exhaust = Reflect.get(world, 'exhaust')
+    const smokePuffs = exhaust.children.filter((child: { isSprite?: boolean }) => child.isSprite)
     const leg = rocket.getObjectByName('landing-leg')
     const sample = (phase: import('../src/gameplay').Phase, timer: number) => {
       game.phase = phase
       game.timer = timer
       world.update(game, 1)
-      return { angle: leg.rotation.z, flame: flame.visible, exit: flame.position.y }
+      return { angle: leg.rotation.z, flame: flame.visible, exhaust: exhaust.visible, exit: flame.position.y }
     }
     const samples = {
       ready: sample('ready', 0),
@@ -109,15 +114,50 @@ test('rocket landing gear and flame follow the flight phases', async ({ page }) 
       landing: sample('landing', LANDING_DURATION),
       abort: sample('ready', 0),
       spaceLeg: Reflect.get(world, 'spaceRocket').getObjectByName('landing-leg').rotation.z,
+      smokePuffCount: smokePuffs.length,
     }
+    const firstPuffPosition = smokePuffs[0]?.position.clone()
+    game.phase = 'takeoff'
+    game.timer = 0.5
+    world.update(game, 2)
+    const smokeMovement = firstPuffPosition ? smokePuffs[0].position.distanceTo(firstPuffPosition) : 0
+    world.render()
     const lander = rocket.getObjectByName('landing-module')
     const bounds = new Box3().setFromObject(lander)
+    const legHeight = leg.getWorldPosition(bounds.min.clone()).y
+    const smokeSample = (phase: import('../src/gameplay').Phase, timer: number) => {
+      game.phase = phase
+      game.timer = timer
+      world.update(game, 2)
+      return {
+        visible: exhaust.visible,
+        scale: exhaust.scale.x,
+        rocketY: rocket.position.y,
+        puffDistance: Math.hypot(smokePuffs[0].position.x, smokePuffs[0].position.z),
+        opacity: smokePuffs.reduce((total: number, puff: { material: { opacity: number } }) => total + puff.material.opacity, 0) / smokePuffs.length,
+      }
+    }
+    const smoke = {
+      start: smokeSample('countdown', 0),
+      middle: smokeSample('countdown', COUNTDOWN_DURATION / 2),
+      end: smokeSample('countdown', COUNTDOWN_DURATION),
+      ignition: smokeSample('takeoff', 0),
+      moving: smokeSample('takeoff', 0.2),
+      surge: smokeSample('takeoff', 0.35),
+      burst: smokeSample('takeoff', 0.48),
+      fading: smokeSample('takeoff', 1.9),
+      finished: smokeSample('takeoff', 2),
+      abort: smokeSample('ready', 0),
+      restart: smokeSample('countdown', 0),
+    }
     return {
       ...samples,
       landerBottom: bounds.min.y,
       landerTop: bounds.max.y,
-      legHeight: leg.getWorldPosition(bounds.min.clone()).y,
+      legHeight,
       spaceLander: !!Reflect.get(world, 'spaceRocket').getObjectByName('landing-module'),
+      smokeMovement,
+      smoke,
     }
   })
   expect(result.ready.angle).toBeCloseTo(result.landing.angle)
@@ -127,11 +167,35 @@ test('rocket landing gear and flame follow the flight phases', async ({ page }) 
   expect(result.spaceLeg).toBeCloseTo(result.takeoff.angle)
   expect(result.ready.flame).toBe(false)
   expect(result.takeoff.flame).toBe(true)
+  expect(result.ready.exhaust).toBe(false)
+  expect(result.countdown.exhaust).toBe(true)
+  expect(result.takeoff.exhaust).toBe(true)
+  expect(result.landing.exhaust).toBe(true)
+  expect(result.abort.exhaust).toBe(false)
   expect(result.takeoff.exit).toBeCloseTo(0.48)
+  expect(result.smokePuffCount).toBeGreaterThan(0)
+  expect(result.smokeMovement).toBeGreaterThan(0)
+  expect(result.smoke.start.scale).toBeLessThan(result.smoke.middle.scale)
+  expect(result.smoke.middle.scale).toBeLessThan(result.smoke.end.scale)
+  expect(result.smoke.start.opacity).toBeLessThan(result.smoke.middle.opacity)
+  expect(result.smoke.middle.opacity).toBeLessThan(result.smoke.end.opacity)
+  expect(result.smoke.ignition.scale).toBeCloseTo(result.smoke.end.scale)
+  expect(result.smoke.ignition.opacity).toBeCloseTo(result.smoke.end.opacity)
+  expect(result.smoke.moving.rocketY).toBeGreaterThan(result.smoke.ignition.rocketY)
+  expect(result.smoke.moving.scale).toBeCloseTo(result.smoke.ignition.scale)
+  expect(result.smoke.surge.scale).toBeGreaterThan(result.smoke.moving.scale * 1.4)
+  expect(result.smoke.burst.scale).toBeGreaterThan(result.smoke.moving.scale * 2)
+  expect(result.smoke.burst.puffDistance).toBeGreaterThan(result.smoke.moving.puffDistance)
+  expect(result.smoke.fading.opacity).toBeLessThan(result.smoke.burst.opacity * 0.1)
+  expect(result.smoke.finished.visible).toBe(false)
+  expect(result.smoke.abort.visible).toBe(false)
+  expect(result.smoke.restart.scale).toBeCloseTo(result.smoke.start.scale)
+  expect(result.smoke.restart.opacity).toBeCloseTo(result.smoke.start.opacity)
   expect(result.landerBottom).toBeGreaterThan(result.takeoff.exit)
   expect(result.legHeight).toBeGreaterThan(result.landerBottom)
   expect(result.landerTop - result.landerBottom).toBeGreaterThan(0.8)
   expect(result.spaceLander).toBe(true)
+  expect(errors).toEqual([])
 })
 
 test('space rocket cockpit faces the camera as the ship turns', async ({ page }) => {
@@ -180,6 +244,26 @@ test('planet links start directly on each planet and invalid links start in spac
     await expect(page.locator('#flight-hint')).toBeVisible()
     await expect(page.locator('.location')).toBeHidden()
   }
+})
+
+test('ready links start at the rocket with enough fuel to begin the countdown', async ({ page }) => {
+  await page.goto('/?p=1&ready=true')
+  await expect(page.locator('#planet-name')).toHaveText('Меркурий')
+  await expect(page.locator('#explore-hint')).toBeHidden()
+  await expect(page.locator('#fuel-tube')).toHaveAttribute('aria-valuenow', '100')
+  await expect(page.locator('#launch-button')).toBeVisible()
+  await page.keyboard.down('Space')
+  await expect(page.locator('#status-eyebrow')).toHaveText('ПРОДЪЛЖАВАЙ ДА ДЪРЖИШ!')
+  await page.keyboard.up('Space')
+  await expect(page.locator('#status-title')).toHaveText('Започни изтрелване')
+
+  await page.goto('/?p=1&ready=false')
+  await expect(page.locator('#explore-hint')).toBeVisible()
+  await expect(page.locator('#fuel-tube')).toHaveAttribute('aria-valuenow', '0')
+  await page.goto('/?ready=true')
+  await expect(page.locator('#flight-hint')).toBeVisible()
+  await page.goto('/?p=9&ready=true')
+  await expect(page.locator('#flight-hint')).toBeVisible()
 })
 
 test('every planet rolls around the centered rover and its fuel remains collectible', async ({ page }) => {

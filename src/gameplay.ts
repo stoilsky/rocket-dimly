@@ -45,12 +45,16 @@ export class GameState {
   private spaceArmed = false
   private readyArmed = true
 
-  constructor(startPlanet?: number) {
+  constructor(startPlanet?: number, ready = false) {
     this.fuel.depart()
     if (startPlanet !== undefined) {
       this.planet = startPlanet
       this.fuel.arrive(startPlanet)
       this.beginExploration()
+      if (ready) {
+        this.fuel.required.forEach((_, index) => this.fuel.collect(index))
+        this.phase = 'ready'
+      }
     }
   }
 

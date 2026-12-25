@@ -28,6 +28,18 @@ describe('new game', () => {
     })
   })
 
+  it('starts ready to launch with full fuel on a selected planet', () => {
+    PLANETS.forEach((_, index) => {
+      const game = new GameState(index, true)
+      expect(game.planet).toBe(index)
+      expect(game.phase).toBe('ready')
+      expect(game.fuel.full).toBe(true)
+      expect(game.fuel.completed[index]).toBe(true)
+      expect(game.update(held, 0.1)).toEqual([{ type: 'number', value: 9 }])
+    })
+    expect(new GameState(undefined, true).phase).toBe('space')
+  })
+
   it('starts in space at the center with fresh progress and can land on Earth', () => {
     const game = new GameState()
     expect(game.phase).toBe('space')
