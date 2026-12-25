@@ -45,8 +45,24 @@ export class GameState {
   private spaceArmed = false
   private readyArmed = true
 
-  constructor() {
+  constructor(startPlanet?: number) {
     this.fuel.depart()
+    if (startPlanet !== undefined) {
+      this.planet = startPlanet
+      this.fuel.arrive(startPlanet)
+      this.beginExploration()
+    }
+  }
+
+  private beginExploration(): void {
+    this.phase = 'explore'
+    this.timer = 0
+    this.roverX = 3
+    this.roverZ = 3
+    if (this.planet === 0) this.mercuryFrame.copy(mercuryOrientation(3, 3))
+    this.heading = 0
+    this.speed = 0
+    this.leftRocket = false
   }
 
   cancelCountdown(): boolean {
@@ -157,14 +173,7 @@ export class GameState {
     } else if (this.phase === 'deploy') {
       this.timer += dt
       if (this.timer >= DEPLOY_DURATION) {
-        this.phase = 'explore'
-        this.timer = 0
-        this.roverX = 3
-        this.roverZ = 3
-        if (this.planet === 0) this.mercuryFrame.copy(mercuryOrientation(3, 3))
-        this.heading = 0
-        this.speed = 0
-        this.leftRocket = false
+        this.beginExploration()
         events.push({ type: 'explore' })
       }
     } else {

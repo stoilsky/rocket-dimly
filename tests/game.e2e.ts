@@ -4,6 +4,22 @@ declare global {
   interface Window { testControls: { x: number; y: number; held: boolean } }
 }
 
+test('planet links start directly on each planet and invalid links start in space', async ({ page }) => {
+  const names = ['Меркурий', 'Венера', 'Земя', 'Марс', 'Юпитер', 'Сатурн', 'Уран', 'Нептун']
+  for (const [index, name] of names.entries()) {
+    await page.goto(`/?p=${index + 1}`)
+    await expect(page.locator('.location')).toBeVisible()
+    await expect(page.locator('#planet-name')).toHaveText(name)
+    await expect(page.locator('#explore-hint')).toBeVisible()
+    await expect(page.locator('#fuel-hud')).toBeVisible()
+  }
+  for (const value of ['0', '9', '1.5', '1abc', '']) {
+    await page.goto(`/?p=${value}`)
+    await expect(page.locator('#flight-hint')).toBeVisible()
+    await expect(page.locator('.location')).toBeHidden()
+  }
+})
+
 test('Mercury rolls around the centered rover and its fuel remains collectible', async ({ page }) => {
   await page.goto('/')
   const result = await page.evaluate(async () => {

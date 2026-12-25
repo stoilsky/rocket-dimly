@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { GameState } from './gameplay'
 import { Fuel } from './fuel'
-import { ALPHABET, ORBIT_RADII, PLANETS, planetPosition } from './planets'
+import { ALPHABET, ORBIT_RADII, PLANETS, PLANET_FUEL_LETTERS, planetPosition } from './planets'
+import { mercuryOrientation } from './mercury'
 
 const idle = { x: 0, y: 0, held: false }
 const held = { ...idle, held: true }
@@ -14,6 +15,19 @@ function readyGame(): GameState {
 }
 
 describe('new game', () => {
+  it('starts on a selected planet with the rover and arrival fuel ready', () => {
+    PLANETS.forEach((_, index) => {
+      const game = new GameState(index)
+      expect(game.phase).toBe('explore')
+      expect(game.planet).toBe(index)
+      expect([game.roverX, game.roverZ]).toEqual([3, 3])
+      expect(game.fuel.launched).toBe(true)
+      expect(game.fuel.visited[index]).toBe(true)
+      expect(game.fuel.required).toHaveLength(index === 2 ? 1 : PLANET_FUEL_LETTERS[index].length)
+      if (index === 0) expect(game.mercuryFrame.angleTo(mercuryOrientation(3, 3))).toBeCloseTo(0)
+    })
+  })
+
   it('starts in space at the center with fresh progress and can land on Earth', () => {
     const game = new GameState()
     expect(game.phase).toBe('space')

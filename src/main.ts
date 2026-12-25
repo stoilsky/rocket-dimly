@@ -45,7 +45,11 @@ function element<T extends HTMLElement>(selector: string): T {
 }
 
 const input = new InputManager()
-const game = new GameState()
+const planetParameter = new URLSearchParams(window.location.search).get('p')
+const planetNumber = planetParameter !== null && /^[1-9]\d*$/.test(planetParameter) ? Number(planetParameter) : NaN
+const startPlanet = planetNumber <= PLANETS.length ? planetNumber - 1 : undefined
+if (planetParameter !== null && startPlanet === undefined) console.warn(`Invalid planet parameter: ${planetParameter}`)
+const game = new GameState(startPlanet)
 const sound = new Sound(PLANETS[game.planet])
 const world = new World(element('#view'))
 const status = element('#status')
