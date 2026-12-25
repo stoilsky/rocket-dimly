@@ -48,6 +48,22 @@ describe('3D skies', () => {
     expect(disposed).toHaveBeenCalledTimes(3)
   })
 
+  it("shows the animated sun in Mercury's sky and keeps it out of other planetary skies", () => {
+    const mercurySky = new PlanetSky(PLANETS[0])
+    const venusSky = new PlanetSky(PLANETS[1])
+    const surface = mercurySky.scene.getObjectByName('sun-surface') as Mesh
+
+    expect(surface).toBeInstanceOf(Mesh)
+    expect(surface.material).toBeInstanceOf(ShaderMaterial)
+    expect(mercurySky.scene.getObjectByName('animated-sun')).toBeDefined()
+    expect(venusSky.scene.getObjectByName('animated-sun')).toBeUndefined()
+    mercurySky.update(4)
+    expect((surface.material as ShaderMaterial).uniforms.time.value).toBe(4)
+
+    mercurySky.dispose()
+    venusSky.dispose()
+  })
+
   it('builds rotating particle rings only on ringed skies', () => {
     for (const [index, ringed] of [[0, false], [5, true], [6, true], [7, true]] as const) {
       const sky = new PlanetSky(PLANETS[index])

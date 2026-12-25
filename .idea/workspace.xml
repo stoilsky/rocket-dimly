@@ -4,7 +4,7 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="5548cf9a-c02f-4166-988b-de47f734e1ff" name="Changes" comment="enhance rocket takeoff mechanics with improved exhaust simulation and dynamic rendering" />
+    <list default="true" id="5548cf9a-c02f-4166-988b-de47f734e1ff" name="Changes" comment="add landing dust simulation that drifts and dissipates after touchdown" />
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -32,23 +32,23 @@
 }</component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="2.122689677225224" />
-      <entry key="MS500" value="5.3364890182839755" />
-      <entry key="S2" value="13.83799796595303" />
-      <entry key="S5" value="29.267149699539335" />
-      <entry key="S10" value="50.29200795655441" />
-      <entry key="S30" value="90.20371029854869" />
-      <entry key="S60" value="127.92101235049526" />
-      <entry key="M2" value="206.68059668571837" />
-      <entry key="M5" value="428.64043162811544" />
-      <entry key="M10" value="747.3921878603603" />
-      <entry key="M15" value="1017.1838355988701" />
-      <entry key="M30" value="1631.4642121057875" />
-      <entry key="H1" value="2321.7201779473803" />
-      <entry key="H2" value="2892.8582148090272" />
-      <entry key="H4" value="3272.1087681788963" />
-      <entry key="D1" value="4283.957810985392" />
-      <entry key="W1" value="6208.6238236868085" />
+      <entry key="MS100" value="2.089799630245514" />
+      <entry key="MS500" value="5.4411048265780355" />
+      <entry key="S2" value="13.064827739871362" />
+      <entry key="S5" value="22.58004893055424" />
+      <entry key="S10" value="34.49105527541824" />
+      <entry key="S30" value="53.55637021119799" />
+      <entry key="S60" value="64.69583486847978" />
+      <entry key="M2" value="88.47556318367776" />
+      <entry key="M5" value="224.8817584765092" />
+      <entry key="M10" value="514.849706812438" />
+      <entry key="M15" value="790.0520953782446" />
+      <entry key="M30" value="1448.0685611997746" />
+      <entry key="H1" value="2215.7621927347172" />
+      <entry key="H2" value="2868.4788288074697" />
+      <entry key="H4" value="3309.0785252541627" />
+      <entry key="D1" value="4384.900227274839" />
+      <entry key="W1" value="6323.8846423966925" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
@@ -59,34 +59,34 @@
       <entry key="S30" value="0.0" />
       <entry key="S60" value="0.0" />
       <entry key="M2" value="0.0" />
-      <entry key="M5" value="4.60701815038675E-147" />
-      <entry key="M10" value="6.787501860321282E-74" />
-      <entry key="M15" value="1.6639488596816741E-49" />
-      <entry key="M30" value="4.0791529263879076E-25" />
-      <entry key="H1" value="6.386839182239001E-13" />
-      <entry key="H2" value="8.015761411335421E-7" />
-      <entry key="H4" value="9.918494252876698E-4" />
-      <entry key="D1" value="0.9918392387592904" />
-      <entry key="W1" value="3.952473229398983" />
+      <entry key="M5" value="1.3737155309689226E-147" />
+      <entry key="M10" value="3.706366861184743E-74" />
+      <entry key="M15" value="1.1116436787960865E-49" />
+      <entry key="M30" value="3.3341320891633985E-25" />
+      <entry key="H1" value="5.774207520692463E-13" />
+      <entry key="H2" value="7.621632173368457E-7" />
+      <entry key="H4" value="9.671578202515967E-4" />
+      <entry key="D1" value="0.9876806664000763" />
+      <entry key="W1" value="3.950101552139055" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="2.0934659897677643" />
-      <entry key="MS500" value="5.3217643266520005" />
-      <entry key="S2" value="13.82843701182783" />
-      <entry key="S5" value="29.25894625997101" />
-      <entry key="S10" value="50.284846804784564" />
-      <entry key="S30" value="90.19933944566489" />
-      <entry key="S60" value="127.9178649190717" />
-      <entry key="M2" value="206.6780223654356" />
-      <entry key="M5" value="428.63827488236814" />
-      <entry key="M10" value="747.3902751498892" />
-      <entry key="M15" value="1017.1820660227227" />
-      <entry key="M30" value="1631.4627129600374" />
-      <entry key="H1" value="2321.719049205264" />
-      <entry key="H2" value="2892.8574852968263" />
-      <entry key="H4" value="3272.109337500089" />
-      <entry key="D1" value="4284.949526054227" />
-      <entry key="W1" value="6212.5762617275905" />
+      <entry key="MS100" value="2.0631090318572274" />
+      <entry key="MS500" value="5.424237375158292" />
+      <entry key="S2" value="13.054205745964781" />
+      <entry key="S5" value="22.572775888596855" />
+      <entry key="S10" value="34.485483733578874" />
+      <entry key="S30" value="53.553453479348654" />
+      <entry key="S60" value="64.69404256213888" />
+      <entry key="M2" value="88.47431473561143" />
+      <entry key="M5" value="224.8805390740451" />
+      <entry key="M10" value="514.84834092705" />
+      <entry key="M15" value="790.0506902008538" />
+      <entry key="M30" value="1448.0672196688665" />
+      <entry key="H1" value="2215.761112916011" />
+      <entry key="H2" value="2868.4781051689683" />
+      <entry key="H4" value="3309.079065322536" />
+      <entry key="D1" value="4385.887781767142" />
+      <entry key="W1" value="6327.834708420359" />
     </decayedShown>
   </component>
   <component name="ProjectColorInfo">{
@@ -158,7 +158,7 @@
       <workItem from="1797929876895" duration="2695000" />
       <workItem from="1797946420133" duration="5671000" />
       <workItem from="1798041805520" duration="53000" />
-      <workItem from="1798041868606" duration="12764000" />
+      <workItem from="1798041868606" duration="13064000" />
     </task>
     <task id="LOCAL-00001" summary="initialize project structure with essential files and configurations">
       <option name="closed" value="true" />
@@ -288,7 +288,15 @@
       <option name="project" value="LOCAL" />
       <updated>1798190481745</updated>
     </task>
-    <option name="localTasksCounter" value="17" />
+    <task id="LOCAL-00017" summary="add landing dust simulation that drifts and dissipates after touchdown">
+      <option name="closed" value="true" />
+      <created>1798190733074</created>
+      <option name="number" value="00017" />
+      <option name="presentableId" value="LOCAL-00017" />
+      <option name="project" value="LOCAL" />
+      <updated>1798190733074</updated>
+    </task>
+    <option name="localTasksCounter" value="18" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -311,6 +319,7 @@
     <MESSAGE value="update README to reflect astronaut character and enhance exploration descriptions" />
     <MESSAGE value="enhance rocket launch mechanics with exhaust effects and initial fuel state" />
     <MESSAGE value="enhance rocket takeoff mechanics with improved exhaust simulation and dynamic rendering" />
-    <option name="LAST_COMMIT_MESSAGE" value="enhance rocket takeoff mechanics with improved exhaust simulation and dynamic rendering" />
+    <MESSAGE value="add landing dust simulation that drifts and dissipates after touchdown" />
+    <option name="LAST_COMMIT_MESSAGE" value="add landing dust simulation that drifts and dissipates after touchdown" />
   </component>
 </project>

@@ -10,6 +10,7 @@ import { letterPosition, surfaceGeometry, surfaceRadius } from './planet-surface
 import { PlanetSky } from './planet-sky'
 import { COCKPIT_ANGLE, createRocket, legDeployment, NOZZLE_EXIT, ROCKET_HEIGHT } from './rocket'
 import { spacePlanet, spaceRing } from './space-planets'
+import { createSun, type SunModel } from './sun'
 
 interface Letter { character: string; index: number; x: number; z: number; object: THREE.Group; collected: boolean }
 
@@ -198,6 +199,7 @@ export class World {
   private planetSky?: PlanetSky
   private spaceRocket = new THREE.Group()
   private spaceRocketBody!: THREE.Group
+  private spaceSun?: SunModel
   private spacePlanets: THREE.Group[] = []
   private spaceRings: THREE.Points[] = []
   private spaceLabels: THREE.Sprite[] = []
@@ -239,8 +241,8 @@ export class World {
     light.position.set(12, 24, 10)
     this.spaceScene.add(light)
 
-    const sun = new THREE.Mesh(new THREE.SphereGeometry(3.2, 48, 32), new THREE.MeshBasicMaterial({ color: '#f9c96b' }))
-    this.spaceScene.add(sun)
+    this.spaceSun = createSun(3.2)
+    this.spaceScene.add(this.spaceSun.object)
     this.spaceSunLabel.position.y = -6
     this.spaceScene.add(this.spaceSunLabel)
 
@@ -495,6 +497,7 @@ export class World {
       this.exhaustCloud.clear()
       this.landingDust = false
       this.spaceSky.update(elapsed)
+      this.spaceSun?.update(elapsed)
       this.spaceRings.forEach((ring) => { ring.rotation.z = elapsed * 0.025 })
       this.spacePlanets.forEach((group, index) => {
         const position = planetPosition(index, state.orbitTime)

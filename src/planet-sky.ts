@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import type { Planet } from './planets'
 import { particleRing } from './particle-ring'
 import { noise } from './space-planets'
+import { createSun, type SunModel } from './sun'
 
 interface SkyStyle { top: string; horizon: string; nebula: string; moons: number; rings?: string; stars: number }
 
@@ -53,6 +54,7 @@ export class PlanetSky {
   private readonly stretched = new THREE.Group()
   private readonly moons: THREE.Mesh<THREE.SphereGeometry, THREE.MeshStandardMaterial>[] = []
   private readonly animated: THREE.ShaderMaterial[] = []
+  private sun?: SunModel
   private ring?: THREE.Points
   private elapsed = 0
 
@@ -118,6 +120,12 @@ export class PlanetSky {
     }
     this.stretched.add(particles(80, true), particles(sky.stars, false))
 
+    if (planet?.id === 'mercury') {
+      this.sun = createSun(0.22)
+      this.sun.object.position.set(-this.camera.right * 0.62, 0.32, -7.5)
+      this.scene.add(this.sun.object)
+    }
+
     if (sky.rings) {
       const ringPlane = new THREE.Group()
       ringPlane.position.set(0, 0.05, -18)
@@ -148,6 +156,7 @@ export class PlanetSky {
     this.camera.left = -aspect
     this.camera.right = aspect
     this.camera.updateProjectionMatrix()
+    if (this.sun) this.sun.object.position.x = -aspect * 0.62
     this.stretched.scale.x = aspect
     this.animated.forEach((material) => { material.uniforms.pixelRatio.value = pixelRatio })
     this.update(this.elapsed)
@@ -156,6 +165,7 @@ export class PlanetSky {
   update(elapsed: number): void {
     this.elapsed = elapsed
     this.animated.forEach((material) => { material.uniforms.time.value = elapsed })
+    this.sun?.update(elapsed)
     this.moons.forEach((moon, index) => {
       const angle = elapsed * 0.025 / (index + 1) + index * 2
       moon.position.set(
@@ -169,15 +179,23 @@ export class PlanetSky {
   }
 
   dispose(): void {
+    const geometries = new Set<THREE.BufferGeometry>()
+    const materials = new Set<THREE.Material>()
+    const textures = new Set<THREE.Texture>()
     this.scene.traverse((object) => {
-      if (object instanceof THREE.Mesh || object instanceof THREE.Points) {
-        object.geometry.dispose()
-        const materials = Array.isArray(object.material) ? object.material : [object.material]
-        materials.forEach((material) => {
-          if (material instanceof THREE.MeshStandardMaterial) material.map?.dispose()
-          material.dispose()
+      if (object instanceof THREE.Mesh || object instanceof THREE.Points) geometries.add(object.geometry)
+      if (object instanceof THREE.Mesh || object instanceof THREE.Points || object instanceof THREE.Sprite) {
+        const objectMaterials = Array.isArray(object.material) ? object.material : [object.material]
+        objectMaterials.forEach((material) => {
+          materials.add(material)
+          if (material instanceof THREE.MeshStandardMaterial || material instanceof THREE.SpriteMaterial) {
+            if (material.map) textures.add(material.map)
+          }
         })
       }
     })
+    geometries.forEach((geometry) => geometry.dispose())
+    materials.forEach((material) => material.dispose())
+    textures.forEach((texture) => texture.dispose())
   }
 }
