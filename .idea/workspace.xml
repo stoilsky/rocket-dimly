@@ -4,22 +4,7 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="5548cf9a-c02f-4166-988b-de47f734e1ff" name="Changes" comment="add fuel HUD functionality with collection mechanics and visual updates">
-      <change afterPath="$PROJECT_DIR$/rocketReference/1.png" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/rocketReference/img.png" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/rocketReference/img_1.png" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/rocketReference/img_2.png" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/rocketReference/img_3.png" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/rocketReference/img_4.png" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/rocketReference/img_5.png" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/rocketReference/img_6.png" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/rocketReference/img_7.png" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/README.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/gameplay.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/gameplay.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/world.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/world.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/tests/game.e2e.ts" beforeDir="false" afterPath="$PROJECT_DIR$/tests/game.e2e.ts" afterDir="false" />
-    </list>
+    <list default="true" id="5548cf9a-c02f-4166-988b-de47f734e1ff" name="Changes" comment="add planet selection feature to start exploration on a chosen planet" />
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -47,23 +32,23 @@
 }</component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.7761447921607112" />
-      <entry key="MS500" value="5.056224159978515" />
-      <entry key="S2" value="11.0915477104907" />
-      <entry key="S5" value="16.60086151301853" />
-      <entry key="S10" value="21.411790423945195" />
-      <entry key="S30" value="30.35905394089302" />
-      <entry key="S60" value="43.37002746923955" />
-      <entry key="M2" value="68.0215153622381" />
-      <entry key="M5" value="129.59580574746724" />
-      <entry key="M10" value="185.3549192331478" />
-      <entry key="M15" value="213.0384896621741" />
-      <entry key="M30" value="247.33250174115645" />
-      <entry key="H1" value="267.4917417559107" />
-      <entry key="H2" value="278.4903631691254" />
-      <entry key="H4" value="286.3627631047217" />
-      <entry key="D1" value="956.4120184809053" />
-      <entry key="W1" value="2796.5752354431543" />
+      <entry key="MS100" value="1.5641192970474094" />
+      <entry key="MS500" value="4.943476837198988" />
+      <entry key="S2" value="14.002821891252001" />
+      <entry key="S5" value="27.27359858921913" />
+      <entry key="S10" value="43.3579640479079" />
+      <entry key="S30" value="76.2252327228731" />
+      <entry key="S60" value="98.54570883013014" />
+      <entry key="M2" value="129.57388556246548" />
+      <entry key="M5" value="200.09573750672007" />
+      <entry key="M10" value="267.84913623763873" />
+      <entry key="M15" value="303.35706150882635" />
+      <entry key="M30" value="348.9580422780458" />
+      <entry key="H1" value="376.54803620405545" />
+      <entry key="H2" value="391.8106015109409" />
+      <entry key="H4" value="401.9514935476537" />
+      <entry key="D1" value="1073.120029531594" />
+      <entry key="W1" value="2914.041649296648" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
@@ -74,34 +59,34 @@
       <entry key="S30" value="0.0" />
       <entry key="S60" value="0.0" />
       <entry key="M2" value="0.0" />
-      <entry key="M5" value="4.1999186358118013E-141" />
-      <entry key="M10" value="6.480677924269647E-71" />
-      <entry key="M15" value="1.6134182272817513E-47" />
-      <entry key="M30" value="4.0167377650103214E-24" />
-      <entry key="H1" value="2.004184629420126E-12" />
-      <entry key="H2" value="1.419942162841322E-6" />
-      <entry key="H4" value="0.0013201056278917844" />
-      <entry key="D1" value="1.040243733949903" />
-      <entry key="W1" value="3.9794696558221436" />
+      <entry key="M5" value="2.8655949747391793E-141" />
+      <entry key="M10" value="5.353125231805286E-71" />
+      <entry key="M15" value="1.4203812661895357E-47" />
+      <entry key="M30" value="3.76879459004239E-24" />
+      <entry key="H1" value="1.9413427637740006E-12" />
+      <entry key="H2" value="1.397503493185527E-6" />
+      <entry key="H4" value="0.0013096335917717017" />
+      <entry key="D1" value="1.0388638378422683" />
+      <entry key="W1" value="3.9787151102585323" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="1.740058331059929" />
-      <entry key="MS500" value="5.035074829016213" />
-      <entry key="S2" value="11.078811544608572" />
-      <entry key="S5" value="16.592170228063857" />
-      <entry key="S10" value="21.405550026614435" />
-      <entry key="S30" value="30.354978944094963" />
-      <entry key="S60" value="43.366747812042064" />
-      <entry key="M2" value="68.01905677035546" />
-      <entry key="M5" value="129.59417341384298" />
-      <entry key="M10" value="185.35381365832671" />
-      <entry key="M15" value="213.0376551738672" />
-      <entry key="M30" value="247.33202333887382" />
-      <entry key="H1" value="267.49148437882127" />
-      <entry key="H2" value="278.49023085354753" />
-      <entry key="H4" value="286.3640138487315" />
-      <entry key="D1" value="957.4522041802454" />
-      <entry key="W1" value="2800.5546797629527" />
+      <entry key="MS100" value="1.5354976407700451" />
+      <entry key="MS500" value="4.926619279869185" />
+      <entry key="S2" value="13.990250192818285" />
+      <entry key="S5" value="27.26349633483714" />
+      <entry key="S10" value="43.349816478164165" />
+      <entry key="S30" value="76.22000513892344" />
+      <entry key="S60" value="98.5416173120277" />
+      <entry key="M2" value="129.5706280160761" />
+      <entry key="M5" value="200.0935127863535" />
+      <entry key="M10" value="267.84762880263116" />
+      <entry key="M15" value="303.35592142948246" />
+      <entry key="M30" value="348.95738586139186" />
+      <entry key="H1" value="376.5476818818377" />
+      <entry key="H2" value="391.81041846337155" />
+      <entry key="H4" value="401.9527078789998" />
+      <entry key="D1" value="1074.158830985591" />
+      <entry key="W1" value="2918.0203384430993" />
     </decayedShown>
   </component>
   <component name="ProjectColorInfo">{
@@ -173,7 +158,7 @@
       <workItem from="1797929876895" duration="2695000" />
       <workItem from="1797946420133" duration="5671000" />
       <workItem from="1798041805520" duration="53000" />
-      <workItem from="1798041868606" duration="6775000" />
+      <workItem from="1798041868606" duration="7132000" />
     </task>
     <task id="LOCAL-00001" summary="initialize project structure with essential files and configurations">
       <option name="closed" value="true" />
@@ -207,7 +192,23 @@
       <option name="project" value="LOCAL" />
       <updated>1798045378607</updated>
     </task>
-    <option name="localTasksCounter" value="5" />
+    <task id="LOCAL-00005" summary="add Mercury terrain generation and rover mechanics with corresponding tests">
+      <option name="closed" value="true" />
+      <created>1798184411414</created>
+      <option name="number" value="00005" />
+      <option name="presentableId" value="LOCAL-00005" />
+      <option name="project" value="LOCAL" />
+      <updated>1798184411414</updated>
+    </task>
+    <task id="LOCAL-00006" summary="add planet selection feature to start exploration on a chosen planet">
+      <option name="closed" value="true" />
+      <created>1798184577280</created>
+      <option name="number" value="00006" />
+      <option name="presentableId" value="LOCAL-00006" />
+      <option name="project" value="LOCAL" />
+      <updated>1798184577280</updated>
+    </task>
+    <option name="localTasksCounter" value="7" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -218,6 +219,8 @@
     <MESSAGE value="refactor fuel management and game state initialization; remove save functionality" />
     <MESSAGE value="refactor audio theme rendering and improve music preview functionality" />
     <MESSAGE value="add fuel HUD functionality with collection mechanics and visual updates" />
-    <option name="LAST_COMMIT_MESSAGE" value="add fuel HUD functionality with collection mechanics and visual updates" />
+    <MESSAGE value="add Mercury terrain generation and rover mechanics with corresponding tests" />
+    <MESSAGE value="add planet selection feature to start exploration on a chosen planet" />
+    <option name="LAST_COMMIT_MESSAGE" value="add planet selection feature to start exploration on a chosen planet" />
   </component>
 </project>

@@ -8,12 +8,20 @@ describe('Mercury', () => {
     const landing = mercuryDirection(0, 0)
     const crater = new Vector3(0.7, 0.55, 0.45).normalize()
     expect(mercuryTerrainRadius(landing)).toBe(MERCURY_RADIUS)
-    expect(mercuryTerrainRadius(crater)).toBeLessThan(MERCURY_RADIUS - 1)
+    expect(mercuryTerrainRadius(crater)).toBeLessThan(MERCURY_RADIUS - 2)
     expect(mercuryTerrainRadius(crater.clone())).toBe(mercuryTerrainRadius(crater))
   })
 
   it('keeps the smooth mesh close to the terrain used for placement', () => {
     const geometry = mercuryGeometry()
+    const colors = geometry.getAttribute('color')
+    let darkest = Infinity
+    let lightest = -Infinity
+    for (let i = 0; i < colors.count; i++) {
+      darkest = Math.min(darkest, colors.getX(i))
+      lightest = Math.max(lightest, colors.getX(i))
+    }
+    expect(lightest - darkest).toBeGreaterThan(0.3)
     const material = new MeshBasicMaterial()
     const mesh = new Mesh(geometry, material)
     const directions = [new Vector3(0, 1, 0), new Vector3(0.7, 0.55, 0.45).normalize()]

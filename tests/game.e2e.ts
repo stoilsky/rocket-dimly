@@ -47,7 +47,8 @@ test('Mercury rolls around the centered rover and its fuel remains collectible',
     const rolled = firstRotation.angleTo(environment.quaternion)
     const roverMovement = rover.position.distanceTo(roverStart)
     const surface = environment.children[0]
-    const smoothSurface = surface.isMesh && !surface.isInstancedMesh && !surface.material.flatShading
+    const smoothSurface = surface.isMesh && !surface.isInstancedMesh && !surface.material.flatShading &&
+      surface.material.vertexColors && !!surface.geometry.getAttribute('color')
     world.render()
     game.mercuryFrame.copy(mercuryOrientation(6.5, 0))
     const collected = world.update(game, 2)

@@ -387,7 +387,7 @@ export class World {
 
   private buildTerrain(planet: Planet): void {
     if (planet.id === 'mercury') {
-      const surface = new THREE.Mesh(mercuryGeometry(), new THREE.MeshStandardMaterial({ color: planet.ground, roughness: 0.85 }))
+      const surface = new THREE.Mesh(mercuryGeometry(), new THREE.MeshStandardMaterial({ color: planet.ground, roughness: 0.95, vertexColors: true }))
       surface.receiveShadow = true
       this.environment.add(surface)
     } else {
