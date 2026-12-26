@@ -4,12 +4,10 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="5548cf9a-c02f-4166-988b-de47f734e1ff" name="Changes" comment="update hinge sound logic to incorporate distance-based volume adjustments">
+    <list default="true" id="5548cf9a-c02f-4166-988b-de47f734e1ff" name="Changes" comment="add Venus terrain generation and rock field functionality">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/mercury.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/mercury.ts" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/planet-surface.test.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/planet-surface.test.ts" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/planet-surface.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/planet-surface.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/planets.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/planets.ts" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/world.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/world.ts" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
@@ -39,23 +37,23 @@
 }</component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.8715842985178428" />
-      <entry key="MS500" value="3.9957504615806507" />
-      <entry key="S2" value="7.371420551623288" />
-      <entry key="S5" value="22.676934967876466" />
-      <entry key="S10" value="46.002149236867815" />
-      <entry key="S30" value="82.0030622611942" />
-      <entry key="S60" value="96.01233641006935" />
-      <entry key="M2" value="104.09325197755057" />
-      <entry key="M5" value="109.33245123981615" />
-      <entry key="M10" value="111.14824649059587" />
-      <entry key="M15" value="111.7615270549823" />
-      <entry key="M30" value="112.6429564138516" />
-      <entry key="H1" value="135.70578200806915" />
-      <entry key="H2" value="413.4231216484359" />
-      <entry key="H4" value="1415.2168503588377" />
-      <entry key="D1" value="5490.149715353383" />
-      <entry key="W1" value="8708.770632273681" />
+      <entry key="MS100" value="1.428081686850927" />
+      <entry key="MS500" value="4.153781255827756" />
+      <entry key="S2" value="9.1316762823931" />
+      <entry key="S5" value="20.808978538679092" />
+      <entry key="S10" value="36.39848033736417" />
+      <entry key="S30" value="62.716445344263846" />
+      <entry key="S60" value="81.34831276121604" />
+      <entry key="M2" value="102.14397320700145" />
+      <entry key="M5" value="123.84702109865827" />
+      <entry key="M10" value="133.59115058702216" />
+      <entry key="M15" value="137.19454729051188" />
+      <entry key="M30" value="140.99357580480773" />
+      <entry key="H1" value="142.9743098737659" />
+      <entry key="H2" value="146.28078718567346" />
+      <entry key="H4" value="250.10254365366347" />
+      <entry key="D1" value="3707.248837773913" />
+      <entry key="W1" value="8331.920279614338" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
@@ -66,34 +64,34 @@
       <entry key="S30" value="0.0" />
       <entry key="S60" value="0.0" />
       <entry key="M2" value="0.0" />
-      <entry key="M5" value="8.70070794509681E-184" />
-      <entry key="M10" value="2.9496962462423698E-92" />
-      <entry key="M15" value="9.546661642144996E-62" />
-      <entry key="M30" value="3.0897672472483267E-31" />
-      <entry key="H1" value="5.558580121019349E-16" />
-      <entry key="H2" value="2.3647417906214246E-8" />
-      <entry key="H4" value="1.7035905340342212E-4" />
-      <entry key="D1" value="0.7394824380258344" />
-      <entry key="W1" value="3.7901180236834513" />
+      <entry key="M5" value="6.900830112380522E-238" />
+      <entry key="M10" value="2.6269431117517766E-119" />
+      <entry key="M15" value="8.836910272178202E-80" />
+      <entry key="M30" value="2.972694110096081E-40" />
+      <entry key="H1" value="1.7241541771849998E-20" />
+      <entry key="H2" value="1.317012329808364E-10" />
+      <entry key="H4" value="1.2713592156563731E-5" />
+      <entry key="D1" value="0.47982003040728227" />
+      <entry key="W1" value="3.5630104208305085" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="1.838847363682167" />
-      <entry key="MS500" value="3.98035951534307" />
-      <entry key="S2" value="7.3644577200833705" />
-      <entry key="S5" value="22.66847565028247" />
-      <entry key="S10" value="45.99333315324736" />
-      <entry key="S30" value="81.99766177220333" />
-      <entry key="S60" value="96.00914663446278" />
-      <entry key="M2" value="104.0915148829047" />
-      <entry key="M5" value="109.33171937897464" />
-      <entry key="M10" value="111.14787413201115" />
-      <entry key="M15" value="111.7612773676143" />
-      <entry key="M30" value="112.64283059491352" />
-      <entry key="H1" value="135.70570841381019" />
-      <entry key="H2" value="413.42301974593767" />
-      <entry key="H4" value="1415.216849018974" />
-      <entry key="D1" value="5490.889061918693" />
-      <entry key="W1" value="8712.56070915691" />
+      <entry key="MS100" value="1.405429256048822" />
+      <entry key="MS500" value="4.137802300796615" />
+      <entry key="S2" value="9.122506473056555" />
+      <entry key="S5" value="20.800617731287023" />
+      <entry key="S10" value="36.39109034089679" />
+      <entry key="S30" value="62.71208149668644" />
+      <entry key="S60" value="81.34540547732949" />
+      <entry key="M2" value="102.14209965660567" />
+      <entry key="M5" value="123.84609372112331" />
+      <entry key="M10" value="133.59064671256112" />
+      <entry key="M15" value="137.1942014492621" />
+      <entry key="M30" value="140.99339764775218" />
+      <entry key="H1" value="142.97421942991267" />
+      <entry key="H2" value="146.28074104961888" />
+      <entry key="H4" value="250.1025206815894" />
+      <entry key="D1" value="3707.7285658177598" />
+      <entry key="W1" value="8335.483250813268" />
     </decayedShown>
   </component>
   <component name="ProjectColorInfo">{
@@ -171,7 +169,7 @@
       <workItem from="1797929876895" duration="2695000" />
       <workItem from="1797946420133" duration="5671000" />
       <workItem from="1798041805520" duration="53000" />
-      <workItem from="1798041868606" duration="21821000" />
+      <workItem from="1798041868606" duration="22796000" />
     </task>
     <task id="LOCAL-00001" summary="initialize project structure with essential files and configurations">
       <option name="closed" value="true" />
@@ -349,7 +347,15 @@
       <option name="project" value="LOCAL" />
       <updated>1798226699606</updated>
     </task>
-    <option name="localTasksCounter" value="23" />
+    <task id="LOCAL-00023" summary="add Venus terrain generation and rock field functionality">
+      <option name="closed" value="true" />
+      <created>1798227222455</created>
+      <option name="number" value="00023" />
+      <option name="presentableId" value="LOCAL-00023" />
+      <option name="project" value="LOCAL" />
+      <updated>1798227222455</updated>
+    </task>
+    <option name="localTasksCounter" value="24" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -378,6 +384,7 @@
     <MESSAGE value="refactor arm bay and door positioning, update rotation logic for arm bay door" />
     <MESSAGE value="add astronaut exit mechanics and update deployment sequence for mining arm" />
     <MESSAGE value="update hinge sound logic to incorporate distance-based volume adjustments" />
-    <option name="LAST_COMMIT_MESSAGE" value="update hinge sound logic to incorporate distance-based volume adjustments" />
+    <MESSAGE value="add Venus terrain generation and rock field functionality" />
+    <option name="LAST_COMMIT_MESSAGE" value="add Venus terrain generation and rock field functionality" />
   </component>
 </project>

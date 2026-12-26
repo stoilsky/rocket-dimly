@@ -6,7 +6,7 @@ import { ORBIT_RADII, PLANETS, planetPosition } from './planets'
 import type { GameState } from './gameplay'
 import { ASTRONAUT_EXIT_DURATION, ASTRONAUT_EXIT_HEADING, COUNTDOWN_DURATION, DEPLOY_SEQUENCE_DURATION, LANDING_DURATION, TAKEOFF_DURATION } from './gameplay'
 import { mercuryDirection, mercuryDistance, mercuryOrientation } from './mercury'
-import { letterPosition, surfaceGeometry, surfaceRadius, venusRockField } from './planet-surface'
+import { earthLakeSurface, earthTreeField, letterPosition, surfaceGeometry, surfaceRadius, venusRockField } from './planet-surface'
 import { PlanetSky } from './planet-sky'
 import { COCKPIT_ANGLE, createRocket, legDeployment, NOZZLE_EXIT, ROCKET_HEIGHT, SURFACE_ROCKET_HEADING, type RocketHinges } from './rocket'
 import { spacePlanet, spaceRing } from './space-planets'
@@ -401,6 +401,7 @@ export class World {
     this.environment.add(mark)
     for (const object of this.environment.children.slice(1)) this.placeOnSurface(object)
     if (planet.id === 'venus') this.environment.add(venusRockField())
+    if (planet.id === 'earth') this.environment.add(earthLakeSurface(), ...earthTreeField(planet))
   }
 
   private placeOnSurface(object: THREE.Object3D): void {

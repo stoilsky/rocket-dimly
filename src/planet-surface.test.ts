@@ -3,7 +3,7 @@ import { Matrix4, Mesh, MeshBasicMaterial, Quaternion, Raycaster, Vector3 } from
 import { GameState } from './gameplay'
 import { MERCURY_RADIUS, mercuryDirection, mercuryDistance, mercuryOrientation } from './mercury'
 import { PLANETS } from './planets'
-import { letterPosition, surfaceGeometry, surfaceRadius, venusRockField } from './planet-surface'
+import { earthLakeSurface, earthTreeField, letterPosition, surfaceGeometry, surfaceRadius, venusRockField } from './planet-surface'
 
 describe('planet surfaces', () => {
   it('places letters far from the landing site and from one another on every globe', () => {
@@ -33,7 +33,7 @@ describe('planet surfaces', () => {
         const hit = new Raycaster(direction.clone().multiplyScalar(30), direction.clone().negate()).intersectObject(mesh)[0]
         expect(hit).toBeDefined()
         const hitDirection = hit.point.clone().normalize()
-        const tolerance = planet.id === 'venus' ? 0.1 : 0.06
+        const tolerance = planet.id === 'venus' ? 0.1 : planet.id === 'earth' ? 0.12 : 0.06
         expect(Math.abs(hit.point.length() - surfaceRadius(planet, hitDirection)), `${planet.id} sample ${i}`).toBeLessThan(tolerance)
       }
       expect(surfaceRadius(planet, new Vector3(0, 1, 0))).toBe(MERCURY_RADIUS)
@@ -71,6 +71,37 @@ describe('planet surfaces', () => {
     }
     rocks.geometry.dispose()
     if (!Array.isArray(rocks.material)) rocks.material.dispose()
+  })
+
+  it('gives Earth hilly terrain, lake water surfaces, and a deterministic tree field', () => {
+    const earth = PLANETS[2]
+    const heights = Array.from({ length: 240 }, (_, index) => {
+      const y = 1 - 2 * (index + 0.5) / 240
+      const angle = index * 2.399963229728653
+      return surfaceRadius(earth, new Vector3(Math.sqrt(1 - y * y) * Math.cos(angle), y, Math.sqrt(1 - y * y) * Math.sin(angle)))
+    })
+    expect(Math.max(...heights) - Math.min(...heights)).toBeGreaterThan(2.5)
+
+    const lakes = earthLakeSurface()
+    const waterPositions = lakes.geometry.getAttribute('position')
+    expect(lakes.name).toBe('earth-lake-water')
+    expect(waterPositions.count).toBeGreaterThan(0)
+    const point = new Vector3()
+    for (let index = 0; index < waterPositions.count; index++) {
+      expect(point.fromBufferAttribute(waterPositions, index).length()).toBeCloseTo(MERCURY_RADIUS - 0.55, 4)
+    }
+    lakes.geometry.dispose()
+    if (!Array.isArray(lakes.material)) lakes.material.dispose()
+
+    const trees = earthTreeField(earth)
+    expect(trees.map((tree) => [tree.name, tree.count])).toEqual([
+      ['earth-tree-trunks', 72],
+      ['earth-tree-crowns', 72],
+    ])
+    trees.forEach((tree) => {
+      tree.geometry.dispose()
+      if (!Array.isArray(tree.material)) tree.material.dispose()
+    })
   })
 
   it('wraps and reboards on every planet', () => {

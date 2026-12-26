@@ -1,4 +1,4 @@
-import { Color, DodecahedronGeometry, Float32BufferAttribute, InstancedMesh, Matrix4, MeshStandardMaterial, Quaternion, Vector3 } from 'three'
+import { BufferGeometry, Color, CylinderGeometry, DodecahedronGeometry, Float32BufferAttribute, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Quaternion, Vector3 } from 'three'
 import { basePlanetGeometry, MERCURY_RADIUS, mercuryGeometry, mercuryTerrainRadius, terrainNoise } from './mercury'
 import type { Planet } from './planets'
 
@@ -6,10 +6,118 @@ export function surfaceRadius(planet: Planet, direction: Vector3): number {
   if (planet.id === 'mercury') return mercuryTerrainRadius(direction)
   if (planet.id === 'venus') return venusTerrainRadius(direction)
   const blend = Math.min(1, Math.max(0, (1 - direction.y - 0.04) / 0.08))
+  if (planet.id === 'earth') {
+    const hills = terrainNoise(direction, 4)
+    const detail = terrainNoise(direction, 15)
+    const lake = earthLakeMask(direction)
+    const terrain = (hills - 0.5) * 3.8 + (detail - 0.5) * 0.8
+    return MERCURY_RADIUS + (terrain * (1 - lake) - lake) * blend
+  }
   const broad = terrainNoise(direction, 4)
   const detail = terrainNoise(direction, 15)
   const amplitude = planet.id === 'mars' ? 1.5 : 0.65
   return MERCURY_RADIUS + ((broad - 0.5) * amplitude + (detail - 0.5) * 0.3) * blend
+}
+
+function earthLakeMask(direction: Vector3): number {
+  const value = terrainNoise(direction, 3)
+  const amount = Math.min(1, Math.max(0, (value - 0.59) / 0.09))
+  return amount * amount * (3 - 2 * amount)
+}
+
+export function earthLakeSurface(): Mesh {
+  const source = basePlanetGeometry()
+  const positions = source.getAttribute('position')
+  const indices = source.getIndex()
+  if (!indices) throw new Error('Earth terrain geometry is missing triangle indices')
+
+  const lakePositions: number[] = []
+  const direction = new Vector3()
+  const waterRadius = MERCURY_RADIUS - 0.55
+  for (let triangle = 0; triangle < indices.count; triangle += 3) {
+    const vertices = [indices.getX(triangle), indices.getX(triangle + 1), indices.getX(triangle + 2)]
+    const directions = vertices.map((vertex) => direction.fromBufferAttribute(positions, vertex).normalize().clone())
+    if (directions.some((vertexDirection) => earthLakeMask(vertexDirection) < 0.92)) continue
+    directions.forEach((vertexDirection) => {
+      vertexDirection.multiplyScalar(waterRadius)
+      lakePositions.push(vertexDirection.x, vertexDirection.y, vertexDirection.z)
+    })
+  }
+
+  const geometry = new BufferGeometry()
+  geometry.setAttribute('position', new Float32BufferAttribute(lakePositions, 3))
+  geometry.computeVertexNormals()
+  geometry.computeBoundingSphere()
+  const water = new Mesh(geometry, new MeshStandardMaterial({
+    color: '#3b9fc1', roughness: 0.32, metalness: 0.04, flatShading: true,
+  }))
+  water.name = 'earth-lake-water'
+  water.receiveShadow = true
+  source.dispose()
+  return water
+}
+
+export function earthTreeField(planet: Planet): InstancedMesh[] {
+  const count = 72
+  const up = new Vector3(0, 1, 0)
+  const direction = new Vector3()
+  const position = new Vector3()
+  const scale = new Vector3()
+  const rotation = new Quaternion()
+  const matrix = new Matrix4()
+  const trunks = new InstancedMesh(
+    new CylinderGeometry(0.12, 0.18, 1, 6),
+    new MeshStandardMaterial({ color: '#795238', roughness: 1, flatShading: true }),
+    count,
+  )
+  const crowns = new InstancedMesh(
+    new DodecahedronGeometry(1, 0),
+    new MeshStandardMaterial({ color: '#ffffff', roughness: 1, flatShading: true }),
+    count,
+  )
+  trunks.name = 'earth-tree-trunks'
+  crowns.name = 'earth-tree-crowns'
+  trunks.castShadow = crowns.castShadow = true
+  trunks.receiveShadow = crowns.receiveShadow = true
+
+  let seed = 9271
+  const random = (): number => {
+    seed = (seed * 1664525 + 1013904223) >>> 0
+    return seed / 4294967296
+  }
+  const green = new Color('#32834d')
+  const lightGreen = new Color('#70aa55')
+  let placed = 0
+  while (placed < count) {
+    const y = random() * 1.8 - 0.9
+    const angle = random() * Math.PI * 2
+    const horizontal = Math.sqrt(1 - y * y)
+    direction.set(horizontal * Math.cos(angle), y, horizontal * Math.sin(angle))
+    if (earthLakeMask(direction) > 0.25) continue
+
+    const size = 0.75 + random() * 0.65
+    const trunkHeight = 1.4 * size
+    const crownSize = 0.8 * size
+    const radius = surfaceRadius(planet, direction)
+    rotation.setFromUnitVectors(up, direction)
+    position.copy(direction).multiplyScalar(radius + trunkHeight / 2)
+    scale.set(size, trunkHeight, size)
+    matrix.compose(position, rotation, scale)
+    trunks.setMatrixAt(placed, matrix)
+
+    position.copy(direction).multiplyScalar(radius + trunkHeight + crownSize * 0.35)
+    scale.set(crownSize, crownSize * 1.25, crownSize)
+    matrix.compose(position, rotation, scale)
+    crowns.setMatrixAt(placed, matrix)
+    crowns.setColorAt(placed, green.clone().lerp(lightGreen, random() * 0.7))
+    placed++
+  }
+  trunks.instanceMatrix.needsUpdate = true
+  crowns.instanceMatrix.needsUpdate = true
+  if (crowns.instanceColor) crowns.instanceColor.needsUpdate = true
+  trunks.computeBoundingSphere()
+  crowns.computeBoundingSphere()
+  return [trunks, crowns]
 }
 
 export function venusTerrainRadius(direction: Vector3): number {
@@ -97,9 +205,11 @@ export function surfaceGeometry(planet: Planet) {
         .lerp(new Color('#874638'), broad * 0.42 + plates * 0.28)
         .lerp(new Color('#edb474'), ridges * 0.24 + detail * 0.12)
         .lerp(new Color('#593932'), fractures * 0.58)
+    } else if (planet.id === 'earth') {
+      color.lerp(accent, broad * 0.36 + detail * 0.2)
+        .lerp(new Color('#b6a879'), Math.max(0, broad - 0.5) * 0.45)
     } else {
       color.lerp(accent, broad * 0.4 + detail * 0.2).lerp(light, Math.max(0, detail - 0.45) * 0.3)
-      if (planet.id === 'earth') color.lerp(new Color('#b6a879'), Math.max(0, broad - 0.5) * 0.8)
       if (planet.id === 'mars' && Math.abs(direction.y) > 0.94) color.lerp(new Color('#e7d8cb'), 0.6)
     }
     colors[i * 3] = color.r
