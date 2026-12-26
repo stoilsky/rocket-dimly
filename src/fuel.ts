@@ -2,7 +2,7 @@ import { ALPHABET, PLANET_FUEL_LETTERS, PLANETS } from './planets'
 
 export class Fuel {
   launched = false
-  visited = PLANETS.map((_, index) => index === 2)
+  visited = PLANETS.map(() => false)
   completed = PLANETS.map(() => false)
   counts: Record<string, number> = {}
   required: string[] = []

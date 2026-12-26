@@ -23,7 +23,7 @@ describe('new game', () => {
       expect([game.roverX, game.roverZ]).toEqual([3, 3])
       expect(game.fuel.launched).toBe(true)
       expect(game.fuel.visited[index]).toBe(true)
-      expect(game.fuel.required).toHaveLength(index === 2 ? 1 : PLANET_FUEL_LETTERS[index].length)
+      expect(game.fuel.required).toHaveLength(PLANET_FUEL_LETTERS[index].length)
       expect(game.mercuryFrame.angleTo(mercuryOrientation(3, 3))).toBeCloseTo(0)
     })
   })
@@ -53,7 +53,7 @@ describe('new game', () => {
     game.update({ x: 1, y: 0, held: false }, 0.01)
     expect(game.phase).toBe('landing')
     expect(game.planet).toBe(2)
-    expect(game.fuel.required).toHaveLength(1)
+    expect(game.fuel.required).toEqual(PLANET_FUEL_LETTERS[2])
   })
 })
 
@@ -111,8 +111,12 @@ describe('launch', () => {
       expect(fuel.completed[3]).toBe(true)
       fuel.depart()
       fuel.arrive(2, () => 0)
+      expect(fuel.required).toEqual(PLANET_FUEL_LETTERS[2])
       expect(fuel.completed[2]).toBe(false)
       fuel.collect(0)
+      expect(fuel.completed[2]).toBe(false)
+      fuel.collect(1)
+      fuel.collect(2)
       expect(fuel.completed[2]).toBe(true)
       fuel.depart()
       fuel.arrive(3, () => 0)
@@ -140,6 +144,11 @@ describe('launch', () => {
 
     it('uses one least-collected letter on every revisit, including Earth', () => {
       const fuel = new Fuel()
+      fuel.depart()
+      fuel.arrive(2)
+      fuel.collect(0)
+      fuel.collect(1)
+      fuel.collect(2)
       fuel.depart()
       for (const letter of ALPHABET) fuel.counts[letter] = 2
       fuel.counts['Я'] = 0

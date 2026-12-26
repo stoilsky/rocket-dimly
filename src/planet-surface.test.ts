@@ -3,7 +3,7 @@ import { Matrix4, Mesh, MeshBasicMaterial, Quaternion, Raycaster, Vector3 } from
 import { GameState } from './gameplay'
 import { MERCURY_RADIUS, mercuryDirection, mercuryDistance, mercuryOrientation } from './mercury'
 import { PLANETS } from './planets'
-import { earthLakeSurface, earthTreeField, letterPosition, surfaceGeometry, surfaceRadius, venusRockField } from './planet-surface'
+import { earthLakeSurface, earthTreeField, letterPosition, marsRockField, surfaceGeometry, surfaceRadius, venusRockField } from './planet-surface'
 
 describe('planet surfaces', () => {
   it('places letters far from the landing site and from one another on every globe', () => {
@@ -73,6 +73,34 @@ describe('planet surfaces', () => {
     if (!Array.isArray(rocks.material)) rocks.material.dispose()
   })
 
+  it('gives Mars rolling rocky terrain and a deterministic field of rocks', () => {
+    const mars = PLANETS[3]
+    const heights = Array.from({ length: 240 }, (_, index) => {
+      const y = 1 - 2 * (index + 0.5) / 240
+      const angle = index * 2.399963229728653
+      return surfaceRadius(mars, new Vector3(Math.sqrt(1 - y * y) * Math.cos(angle), y, Math.sqrt(1 - y * y) * Math.sin(angle)))
+    })
+    expect(Math.max(...heights) - Math.min(...heights)).toBeGreaterThan(4)
+
+    const rocks = marsRockField(mars)
+    expect(rocks.name).toBe('mars-rock-field')
+    expect(rocks.count).toBe(180)
+    expect(rocks.instanceColor).toBeDefined()
+    const matrix = new Matrix4()
+    const position = new Vector3()
+    const rotation = new Quaternion()
+    const scale = new Vector3()
+    for (let index = 0; index < rocks.count; index++) {
+      rocks.getMatrixAt(index, matrix)
+      matrix.decompose(position, rotation, scale)
+      const direction = position.clone().normalize()
+      expect(position.length()).toBeGreaterThan(surfaceRadius(mars, direction))
+      expect(direction.y).toBeLessThanOrEqual(0.94)
+    }
+    rocks.geometry.dispose()
+    if (!Array.isArray(rocks.material)) rocks.material.dispose()
+  })
+
   it('gives Earth hilly terrain, lake water surfaces, and a deterministic tree field', () => {
     const earth = PLANETS[2]
     const heights = Array.from({ length: 240 }, (_, index) => {
@@ -98,6 +126,22 @@ describe('planet surfaces', () => {
       ['earth-tree-trunks', 72],
       ['earth-tree-crowns', 72],
     ])
+    const collectableDirections = [1, 3].flatMap((count) =>
+      Array.from({ length: count }, (_, index) => {
+        const { x, z } = letterPosition(index, count, 2)
+        return mercuryDirection(x, z)
+      }),
+    )
+    const matrix = new Matrix4()
+    const position = new Vector3()
+    for (let index = 0; index < trees[0].count; index++) {
+      trees[0].getMatrixAt(index, matrix)
+      matrix.decompose(position, new Quaternion(), new Vector3())
+      const direction = position.clone().normalize()
+      collectableDirections.forEach((collectable) => {
+        expect(mercuryDistance(direction, collectable)).toBeGreaterThanOrEqual(8)
+      })
+    }
     trees.forEach((tree) => {
       tree.geometry.dispose()
       if (!Array.isArray(tree.material)) tree.material.dispose()

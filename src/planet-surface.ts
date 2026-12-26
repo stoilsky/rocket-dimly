@@ -1,5 +1,5 @@
 import { BufferGeometry, Color, CylinderGeometry, DodecahedronGeometry, Float32BufferAttribute, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Quaternion, Vector3 } from 'three'
-import { basePlanetGeometry, MERCURY_RADIUS, mercuryGeometry, mercuryTerrainRadius, terrainNoise } from './mercury'
+import { basePlanetGeometry, MERCURY_RADIUS, mercuryDirection, mercuryGeometry, mercuryTerrainRadius, terrainNoise } from './mercury'
 import type { Planet } from './planets'
 
 export function surfaceRadius(planet: Planet, direction: Vector3): number {
@@ -13,10 +13,18 @@ export function surfaceRadius(planet: Planet, direction: Vector3): number {
     const terrain = (hills - 0.5) * 3.8 + (detail - 0.5) * 0.8
     return MERCURY_RADIUS + (terrain * (1 - lake) - lake) * blend
   }
+  if (planet.id === 'mars') {
+    const hills = terrainNoise(direction, 3)
+    const ridges = 1 - Math.abs(2 * terrainNoise(direction, 5) - 1)
+    const roughness = terrainNoise(direction, 13)
+    const detail = terrainNoise(direction, 34)
+    const terrain = (hills - 0.5) * 5 + (ridges - 0.5) * 1.8 +
+      (roughness - 0.5) * 1.4 + (detail - 0.5) * 0.45
+    return MERCURY_RADIUS + terrain * blend
+  }
   const broad = terrainNoise(direction, 4)
   const detail = terrainNoise(direction, 15)
-  const amplitude = planet.id === 'mars' ? 1.5 : 0.65
-  return MERCURY_RADIUS + ((broad - 0.5) * amplitude + (detail - 0.5) * 0.3) * blend
+  return MERCURY_RADIUS + ((broad - 0.5) * 0.65 + (detail - 0.5) * 0.3) * blend
 }
 
 function earthLakeMask(direction: Vector3): number {
@@ -59,6 +67,12 @@ export function earthLakeSurface(): Mesh {
 
 export function earthTreeField(planet: Planet): InstancedMesh[] {
   const count = 72
+  const collectableDirections = [1, 3].flatMap((collectableCount) =>
+    Array.from({ length: collectableCount }, (_, index) => {
+      const { x, z } = letterPosition(index, collectableCount, 2)
+      return mercuryDirection(x, z)
+    }),
+  )
   const up = new Vector3(0, 1, 0)
   const direction = new Vector3()
   const position = new Vector3()
@@ -94,6 +108,7 @@ export function earthTreeField(planet: Planet): InstancedMesh[] {
     const horizontal = Math.sqrt(1 - y * y)
     direction.set(horizontal * Math.cos(angle), y, horizontal * Math.sin(angle))
     if (earthLakeMask(direction) > 0.25) continue
+    if (collectableDirections.some((collectable) => direction.angleTo(collectable) * MERCURY_RADIUS < 8)) continue
 
     const size = 0.75 + random() * 0.65
     const trunkHeight = 1.4 * size
@@ -180,6 +195,54 @@ export function venusRockField(): InstancedMesh {
   return rocks
 }
 
+export function marsRockField(planet: Planet): InstancedMesh {
+  const count = 180
+  const rocks = new InstancedMesh(
+    new DodecahedronGeometry(1, 0),
+    new MeshStandardMaterial({ color: '#ffffff', roughness: 1, flatShading: true }),
+    count,
+  )
+  rocks.name = 'mars-rock-field'
+  rocks.castShadow = true
+  rocks.receiveShadow = true
+  let seed = 4817
+  const random = (): number => {
+    seed = (seed * 1664525 + 1013904223) >>> 0
+    return seed / 4294967296
+  }
+  const up = new Vector3(0, 1, 0)
+  const direction = new Vector3()
+  const position = new Vector3()
+  const scale = new Vector3()
+  const rotation = new Quaternion()
+  const matrix = new Matrix4()
+  const dark = new Color('#57372f')
+  const rust = new Color('#a95d43')
+  const highlight = new Color('#d29468')
+  let placed = 0
+
+  while (placed < count) {
+    const y = random() * 2 - 1
+    if (y > 0.94) continue
+    const angle = random() * Math.PI * 2
+    const horizontal = Math.sqrt(1 - y * y)
+    direction.set(horizontal * Math.cos(angle), y, horizontal * Math.sin(angle))
+    const size = 0.2 + random() ** 2 * 0.95
+    scale.set(size * (0.65 + random() * 0.65), size * (0.45 + random() * 0.5), size * (0.65 + random() * 0.65))
+    rotation.setFromUnitVectors(up, direction)
+    rotation.multiply(new Quaternion().setFromAxisAngle(up, random() * Math.PI * 2))
+    position.copy(direction).multiplyScalar(surfaceRadius(planet, direction) + scale.y * 0.72)
+    matrix.compose(position, rotation, scale)
+    rocks.setMatrixAt(placed, matrix)
+    rocks.setColorAt(placed, dark.clone().lerp(rust, random()).lerp(highlight, random() * 0.28))
+    placed++
+  }
+  rocks.instanceMatrix.needsUpdate = true
+  if (rocks.instanceColor) rocks.instanceColor.needsUpdate = true
+  rocks.computeBoundingSphere()
+  return rocks
+}
+
 export function surfaceGeometry(planet: Planet) {
   if (planet.id === 'mercury') return mercuryGeometry()
   const geometry = basePlanetGeometry()
@@ -208,9 +271,16 @@ export function surfaceGeometry(planet: Planet) {
     } else if (planet.id === 'earth') {
       color.lerp(accent, broad * 0.36 + detail * 0.2)
         .lerp(new Color('#b6a879'), Math.max(0, broad - 0.5) * 0.45)
+    } else if (planet.id === 'mars') {
+      const ridges = 1 - Math.abs(2 * terrainNoise(direction, 5) - 1)
+      const plates = terrainNoise(direction, 13)
+      const fractures = 1 - Math.min(1, Math.abs(terrainNoise(direction, 37) - 0.5) * 18)
+      color.set('#bd7657')
+        .lerp(new Color('#874b3d'), broad * 0.38 + plates * 0.26)
+        .lerp(new Color('#e0a579'), ridges * 0.2 + detail * 0.18)
+        .lerp(new Color('#513a34'), fractures * 0.48)
     } else {
       color.lerp(accent, broad * 0.4 + detail * 0.2).lerp(light, Math.max(0, detail - 0.45) * 0.3)
-      if (planet.id === 'mars' && Math.abs(direction.y) > 0.94) color.lerp(new Color('#e7d8cb'), 0.6)
     }
     colors[i * 3] = color.r
     colors[i * 3 + 1] = color.g
