@@ -88,6 +88,45 @@ describe('rocket mining arm', () => {
 })
 
 describe('rocket cargo hatch model', () => {
+  it('has a solid hatch and an enclosed cargo bay when open', () => {
+    const context = new Proxy({ createLinearGradient: () => ({ addColorStop: () => {} }) }, {
+      get: (target, key) => key in target ? Reflect.get(target, key) : () => {},
+      set: () => true,
+    })
+    vi.stubGlobal('document', { createElement: () => ({ getContext: () => context }) })
+    const rocket = createRocket()
+    const hatch = rocket.object.getObjectByName('cargo-hatch')!
+    const inner = rocket.object.getObjectByName('cargo-hatch-inner') as THREE.Mesh
+    const edges = rocket.object.getObjectByName('cargo-hatch-edges') as THREE.Mesh
+    const interior = rocket.object.getObjectByName('cargo-interior') as THREE.Mesh
+    const door = rocket.object.getObjectByName('cargo-hatch-door') as THREE.Mesh
+    rocket.setMiningAnimation('ready', 0, 0)
+    rocket.object.updateMatrixWorld(true)
+
+    const surface = hatch.localToWorld(new THREE.Vector3(0, 4.64 - hatch.position.y, -0.663 - hatch.position.z))
+    const outward = new THREE.Vector3(0, 0, -1).transformDirection(hatch.matrixWorld)
+    const fromOutside = new THREE.Raycaster(surface.clone().addScaledVector(outward, 0.1), outward.clone().negate())
+    const fromInside = new THREE.Raycaster(surface.clone().addScaledVector(outward, -0.1), outward)
+    expect(fromOutside.intersectObject(door).length).toBeGreaterThan(0)
+    expect(fromInside.intersectObject(inner).length).toBeGreaterThan(0)
+
+    const angle = Math.PI - Math.PI / 6
+    const edgePoint = hatch.localToWorld(new THREE.Vector3(
+      0.64 * Math.sin(angle), 4.64 - hatch.position.y, 0.64 * Math.cos(angle) - hatch.position.z,
+    ))
+    const edgeNormal = new THREE.Vector3(Math.cos(angle), 0, -Math.sin(angle)).transformDirection(hatch.matrixWorld)
+    const edgeRay = new THREE.Raycaster(edgePoint.clone().addScaledVector(edgeNormal, 0.1), edgeNormal.clone().negate())
+    expect(edgeRay.intersectObject(edges).length).toBeGreaterThan(0)
+
+    for (const direction of [0, Math.PI / 2, Math.PI, 3 * Math.PI / 2]) {
+      const radial = new THREE.Vector3(Math.sin(direction), 0, Math.cos(direction))
+      const ray = new THREE.Raycaster(new THREE.Vector3(0, 5.49, 0).addScaledVector(radial, 2), radial.clone().negate())
+      expect(ray.intersectObject(interior).length).toBeGreaterThan(0)
+    }
+    expect((inner.material as THREE.MeshStandardMaterial).color.equals((door.material as THREE.MeshStandardMaterial).color)).toBe(true)
+    expect((interior.material as THREE.MeshStandardMaterial).color.equals((door.material as THREE.MeshStandardMaterial).color)).toBe(true)
+  })
+
   it('reports hinge motion for deployment, mining, countdown and recovery', () => {
     const context = new Proxy({ createLinearGradient: () => ({ addColorStop: () => {} }) }, {
       get: (target, key) => key in target ? Reflect.get(target, key) : () => {},

@@ -6,9 +6,6 @@
   <component name="ChangeListManager">
     <list default="true" id="5548cf9a-c02f-4166-988b-de47f734e1ff" name="Changes" comment="refactor fuel surprise logic and remove related visual effects">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/planet-surface.test.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/planet-surface.test.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/planet-surface.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/planet-surface.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/world.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/world.ts" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -37,23 +34,23 @@
 }</component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.8305789605186318" />
-      <entry key="MS500" value="5.8017442601430025" />
-      <entry key="S2" value="11.984243121613744" />
-      <entry key="S5" value="14.667846972176823" />
-      <entry key="S10" value="15.770140543792293" />
-      <entry key="S30" value="16.580829893830597" />
-      <entry key="S60" value="17.417761743057138" />
-      <entry key="M2" value="23.39917031159235" />
-      <entry key="M5" value="43.31799475829566" />
-      <entry key="M10" value="59.004163477392424" />
-      <entry key="M15" value="66.09320984490626" />
-      <entry key="M30" value="76.75136242026177" />
-      <entry key="H1" value="113.6334379694144" />
-      <entry key="H2" value="215.59128350210594" />
-      <entry key="H4" value="396.73388065163306" />
-      <entry key="D1" value="3699.264908034948" />
-      <entry key="W1" value="8641.074392087334" />
+      <entry key="MS100" value="2.101429469224491" />
+      <entry key="MS500" value="4.283392836373686" />
+      <entry key="S2" value="13.221560447907018" />
+      <entry key="S5" value="28.7255579876994" />
+      <entry key="S10" value="42.64393051800076" />
+      <entry key="S30" value="59.77755013464871" />
+      <entry key="S60" value="66.3681191018517" />
+      <entry key="M2" value="75.09988002792075" />
+      <entry key="M5" value="96.6758070315078" />
+      <entry key="M10" value="113.32053919686226" />
+      <entry key="M15" value="120.86124238281948" />
+      <entry key="M30" value="132.05343408370672" />
+      <entry key="H1" value="169.1453555878966" />
+      <entry key="H2" value="271.1553667870141" />
+      <entry key="H4" value="452.34548497070136" />
+      <entry key="D1" value="3754.6823528144128" />
+      <entry key="W1" value="8696.880468702868" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
@@ -64,34 +61,34 @@
       <entry key="S30" value="0.0" />
       <entry key="S60" value="0.0" />
       <entry key="M2" value="0.0" />
-      <entry key="M5" value="2.976942466609547E-253" />
-      <entry key="M10" value="5.456136422973081E-127" />
-      <entry key="M15" value="6.677134848374035E-85" />
-      <entry key="M30" value="8.171373720734105E-43" />
-      <entry key="H1" value="9.039585651639921E-22" />
-      <entry key="H2" value="3.015616101838965E-11" />
-      <entry key="H4" value="6.083610234086753E-6" />
-      <entry key="D1" value="0.42435294936453644" />
-      <entry key="W1" value="3.5010273206258686" />
+      <entry key="M5" value="2.845498343947476E-253" />
+      <entry key="M10" value="5.334321272615001E-127" />
+      <entry key="M15" value="6.577377662404909E-85" />
+      <entry key="M30" value="8.110103367048418E-43" />
+      <entry key="H1" value="9.005631706358091E-22" />
+      <entry key="H2" value="3.0099472360975425E-11" />
+      <entry key="H4" value="6.077889447473303E-6" />
+      <entry key="D1" value="0.42428641583392324" />
+      <entry key="W1" value="3.500948898251159" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="1.7960487485226904" />
-      <entry key="MS500" value="5.781893907822715" />
-      <entry key="S2" value="11.97409073360393" />
-      <entry key="S5" value="14.662850787779321" />
-      <entry key="S10" value="15.767447911566277" />
-      <entry key="S30" value="16.579884343457802" />
-      <entry key="S60" value="17.417262284650565" />
-      <entry key="M2" value="23.398823226994732" />
-      <entry key="M5" value="43.317726123187825" />
-      <entry key="M10" value="59.00397805147524" />
-      <entry key="M15" value="66.0930708319885" />
-      <entry key="M30" value="76.75128146151265" />
-      <entry key="H1" value="113.63337793197499" />
-      <entry key="H2" value="215.59122618534508" />
-      <entry key="H4" value="396.7338343198844" />
-      <entry key="D1" value="3699.6891707223704" />
-      <entry key="W1" value="8644.5753794948" />
+      <entry key="MS100" value="2.073534198507693" />
+      <entry key="MS500" value="4.27029243917695" />
+      <entry key="S2" value="13.211126890218786" />
+      <entry key="S5" value="28.716271806331147" />
+      <entry key="S10" value="42.636951001466926" />
+      <entry key="S30" value="59.774256558946945" />
+      <entry key="S60" value="66.36628345275373" />
+      <entry key="M2" value="75.09882711680659" />
+      <entry key="M5" value="96.67524707128952" />
+      <entry key="M10" value="113.32020529473706" />
+      <entry key="M15" value="120.86100347413382" />
+      <entry key="M30" value="132.05330263106526" />
+      <entry key="H1" value="169.14527019678417" />
+      <entry key="H2" value="271.15529678122186" />
+      <entry key="H4" value="452.34543228233514" />
+      <entry key="D1" value="3755.106547915508" />
+      <entry key="W1" value="8700.381377536416" />
     </decayedShown>
   </component>
   <component name="ProjectColorInfo">{
@@ -125,27 +122,27 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent"><![CDATA[{
-  "keyToString": {
-    "JavaScript Debug.Unnamed.executor": "Debug",
-    "ModuleVcsDetector.initialDetectionPerformed": "true",
-    "RunOnceActivity.ShowReadmeOnStart": "true",
-    "RunOnceActivity.git.unshallow": "true",
-    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
-    "copilot.chat.legacySessionMetadata.migrated": "true",
-    "javascript.preferred.runtime.type.id": "node",
-    "last_opened_file_path": "/Users/stoilstoychev/WebstormProjects/rocket-dimly",
-    "node.js.detected.package.eslint": "true",
-    "node.js.detected.package.jshint": "true",
-    "node.js.detected.package.tslint": "true",
-    "node.js.selected.package.eslint": "(autodetect)",
-    "node.js.selected.package.jshint": "",
-    "node.js.selected.package.tslint": "(autodetect)",
-    "nodejs_package_manager_path": "npm",
-    "settings.editor.selected.configurable": "preferences.pluginManager",
-    "ts.external.directory.path": "/Users/stoilstoychev/WebstormProjects/rocket-dimly/node_modules/@typescript/typescript-darwin-arm64/lib"
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;JavaScript Debug.Unnamed.executor&quot;: &quot;Debug&quot;,
+    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
+    &quot;copilot.chat.legacySessionMetadata.migrated&quot;: &quot;true&quot;,
+    &quot;javascript.preferred.runtime.type.id&quot;: &quot;node&quot;,
+    &quot;last_opened_file_path&quot;: &quot;/Users/stoilstoychev/WebstormProjects/rocket-dimly&quot;,
+    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
+    &quot;node.js.detected.package.jshint&quot;: &quot;true&quot;,
+    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
+    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
+    &quot;node.js.selected.package.jshint&quot;: &quot;&quot;,
+    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
+    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
+    &quot;settings.editor.selected.configurable&quot;: &quot;preferences.pluginManager&quot;,
+    &quot;ts.external.directory.path&quot;: &quot;/Users/stoilstoychev/WebstormProjects/rocket-dimly/node_modules/@typescript/typescript-darwin-arm64/lib&quot;
   }
-}]]></component>
+}</component>
   <component name="RunManager">
     <configuration name="Unnamed" type="JavascriptDebugType" nameIsGenerated="true" engineId="98ca6316-2f89-46d9-a9e5-fa9e2b0625b3" uri="http://localhost:5173/?p=3">
       <method v="2" />

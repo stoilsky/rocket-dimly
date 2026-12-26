@@ -177,9 +177,14 @@ export function createRocket(): {
   const hatchHalfAngle = Math.PI / 6
   const hatchProfile = profile.slice(0, 4)
   const hatchAngle = Math.PI
-  mesh(new THREE.LatheGeometry(profile.slice(3), 48), white, 0, 0, 0, upper)
+  const inside = white.clone()
+  inside.side = THREE.BackSide
+  const noseTipGeometry = new THREE.LatheGeometry(profile.slice(3), 48)
+  mesh(noseTipGeometry, white, 0, 0, 0, upper)
+  mesh(noseTipGeometry, inside, 0, 0, 0, upper).castShadow = false
   const noseShell = mesh(new THREE.LatheGeometry(hatchProfile, 40, hatchAngle + hatchHalfAngle, Math.PI * 2 - 2 * hatchHalfAngle), white, 0, 0, 0, upper)
   noseShell.name = 'cargo-nose-shell'
+  mesh(noseShell.geometry, inside, 0, 0, 0, upper).castShadow = false
   const cargoHatch = new THREE.Group()
   cargoHatch.name = 'cargo-hatch'
   const hingeY = hatchProfile[0].y
@@ -190,9 +195,50 @@ export function createRocket(): {
   hatchGeometry.translate(0, -hingeY, -hingeZ)
   const hatchDoor = mesh(hatchGeometry, white, 0, 0, 0, cargoHatch)
   hatchDoor.name = 'cargo-hatch-door'
-  const cargoInterior = mesh(new THREE.LatheGeometry(hatchProfile, 8, hatchAngle - hatchHalfAngle, 2 * hatchHalfAngle), dark, 0, 0, 0, upper)
+  const innerProfile = hatchProfile.map(({ x, y }) => new THREE.Vector2(x - 0.045, y))
+  const hatchInnerGeometry = new THREE.LatheGeometry(innerProfile, 8, hatchAngle - hatchHalfAngle, 2 * hatchHalfAngle)
+  hatchInnerGeometry.translate(0, -hingeY, -hingeZ)
+  const hatchInner = mesh(hatchInnerGeometry, inside, 0, 0, 0, cargoHatch)
+  hatchInner.name = 'cargo-hatch-inner'
+  hatchInner.castShadow = false
+
+  const edgeVertices: number[] = []
+  const point = (radius: number, y: number, angle: number): number[] =>
+    [radius * Math.sin(angle), y - hingeY, radius * Math.cos(angle) - hingeZ]
+  const quad = (a: number[], b: number[], c: number[], d: number[]): void => {
+    edgeVertices.push(...a, ...b, ...c, ...a, ...c, ...d)
+  }
+  for (const angle of [hatchAngle - hatchHalfAngle, hatchAngle + hatchHalfAngle]) {
+    for (let i = 0; i < hatchProfile.length - 1; i++) {
+      quad(point(hatchProfile[i].x, hatchProfile[i].y, angle), point(hatchProfile[i + 1].x, hatchProfile[i + 1].y, angle),
+        point(innerProfile[i + 1].x, innerProfile[i + 1].y, angle), point(innerProfile[i].x, innerProfile[i].y, angle))
+    }
+  }
+  for (const i of [0, hatchProfile.length - 1]) {
+    for (let segment = 0; segment < 8; segment++) {
+      const start = hatchAngle - hatchHalfAngle + 2 * hatchHalfAngle * segment / 8
+      const end = hatchAngle - hatchHalfAngle + 2 * hatchHalfAngle * (segment + 1) / 8
+      quad(point(hatchProfile[i].x, hatchProfile[i].y, start), point(hatchProfile[i].x, hatchProfile[i].y, end),
+        point(innerProfile[i].x, innerProfile[i].y, end), point(innerProfile[i].x, innerProfile[i].y, start))
+    }
+  }
+  const hatchEdges = new THREE.BufferGeometry()
+  hatchEdges.setAttribute('position', new THREE.Float32BufferAttribute(edgeVertices, 3))
+  hatchEdges.computeVertexNormals()
+  const edgeMaterial = white.clone()
+  edgeMaterial.side = THREE.DoubleSide
+  const hatchRim = mesh(hatchEdges, edgeMaterial, 0, 0, 0, cargoHatch)
+  hatchRim.name = 'cargo-hatch-edges'
+  hatchRim.castShadow = false
+
+  const cargoProfile = [
+    new THREE.Vector2(0, hatchProfile[0].y),
+    ...hatchProfile.map(({ x, y }) => new THREE.Vector2(x * 0.7, y)),
+    new THREE.Vector2(0, hatchProfile[hatchProfile.length - 1].y),
+  ]
+  const cargoInterior = mesh(new THREE.LatheGeometry(cargoProfile, 48), white, 0, 0, 0, upper)
   cargoInterior.name = 'cargo-interior'
-  cargoInterior.scale.set(0.7, 1, 0.7)
+  cargoInterior.castShadow = false
   const beacon = mesh(new THREE.SphereGeometry(0.15, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#e8a82c', emissive: '#6e3900', metalness: 0.35, roughness: 0.2 }), 0, HEIGHT - LANDER_HEIGHT, 0, upper)
   beacon.scale.y = 0.65
   {
