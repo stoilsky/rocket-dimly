@@ -380,7 +380,7 @@ test('a fresh centered space session ignores old saves and resets progress on re
         planet: 3, phase: 'ready', shipX: 0, shipY: 0, orbitTime: 0,
         roverX: 3, roverZ: 3, heading: 0, leftRocket: false,
         fuel: { launched: true, visited: [false, false, true, true, false, false, false, false],
-          counts: { К: 1 }, required: ['К', 'Л', 'М'], filled: [true, false, false], surprise: -1 },
+          counts: { К: 1 }, required: ['К', 'Л', 'М'], filled: [true, false, false] },
       }))
     }
   })

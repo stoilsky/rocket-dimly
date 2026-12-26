@@ -191,7 +191,6 @@ export class World {
   private fuelKey = ''
   private guide = label('✦')
   private guideTail = [label('✦'), label('✦')]
-  private surprise = new THREE.Group()
   private rocketGlow = new THREE.PointLight(0xffe08a, 0, 9)
   private effects: { object: THREE.Sprite; start: THREE.Vector3; time: number }[] = []
   private hopUntil = 0
@@ -232,7 +231,7 @@ export class World {
     sun.shadow.camera.bottom = -25
     this.scene.add(sun)
     this.rocketGlow.position.set(0, 3, 0)
-    this.scene.add(this.environment, this.rocket, this.rover, this.astronauts.dust, this.exhaust, this.guide, ...this.guideTail, this.surprise, this.rocketGlow)
+    this.scene.add(this.environment, this.rocket, this.rover, this.astronauts.dust, this.exhaust, this.guide, ...this.guideTail, this.rocketGlow)
     this.guide.scale.set(1.3, 1.3, 1)
     this.buildSpace()
     this.resize()
@@ -414,8 +413,6 @@ export class World {
   private buildFuel(state: GameState): void {
     for (const item of this.letters) { this.environment.remove(item.object); disposeObject(item.object) }
     this.letters = []
-    disposeObject(this.surprise)
-    this.surprise.clear()
     state.fuel.required.forEach((character, i) => {
       const { x, z } = letterPosition(i, state.fuel.required.length, state.planet)
       const group = new THREE.Group()
@@ -435,15 +432,6 @@ export class World {
       this.environment.add(group)
       this.letters.push({ character, index: i, x, z, object: group, collected })
     })
-    if (state.fuel.surprise >= 0) {
-      const symbol = state.fuel.surprise === 1 ? '☄' : '✧'
-      const count = state.fuel.surprise === 1 ? 5 : 1
-      for (let i = 0; i < count; i++) {
-        const sprite = label(symbol)
-        sprite.position.set(-4 + i * 2, 2 + i * 0.4, 2 - i)
-        this.surprise.add(sprite)
-      }
-    }
   }
 
   wiggle(elapsed: number): void { this.wiggleUntil = elapsed + 0.6 }
@@ -511,7 +499,7 @@ export class World {
     }
     this.setPlanet(state.planet)
     this.planetSky?.update(elapsed)
-    const fuelKey = `${state.planet}:${state.fuel.required.join(',')}:${state.fuel.filled.map(Number).join('')}:${state.fuel.surprise}`
+    const fuelKey = `${state.planet}:${state.fuel.required.join(',')}:${state.fuel.filled.map(Number).join('')}`
     if (this.fuelKey !== fuelKey) {
       this.fuelKey = fuelKey
       this.buildFuel(state)
@@ -534,18 +522,7 @@ export class World {
     }
     this.environment.quaternion.copy(inverseFrame)
     this.environment.position.set(0, -terrainRadius, 0)
-    this.surprise.quaternion.copy(inverseFrame)
-    this.surprise.position.copy(mercuryPoint(new THREE.Vector3(0, 1, 0), 0))
     this.rocketGlow.intensity = state.fuel.full && (state.phase === 'ready' || state.phase === 'explore') ? 4 + Math.sin(elapsed * 1.5) : 0
-    this.surprise.visible = state.phase === 'explore' || state.phase === 'ready'
-    this.surprise.children.forEach((item, index) => {
-      item.position.y = 2 + Math.sin(elapsed * 2 + index) * 0.25 + (state.fuel.surprise === 1 ? index * 0.4 : 0)
-      if (state.fuel.surprise === 1 && item instanceof THREE.Sprite) {
-        const progress = (elapsed / 6 + index / 5) % 1
-        item.position.set(-6 + index * 2 + progress * 4, 7 - progress * 4, 2 - index)
-        item.material.opacity = Math.min(1, progress * 8, (1 - progress) * 8) * 0.8
-      }
-    })
     this.rocket.position.set(0, 0, 0)
     this.rocket.rotation.set(0, SURFACE_ROCKET_HEADING, 0, 'ZYX')
     this.rocketModel.setLegDeployment(legDeployment(state.phase, state.timer))
@@ -622,7 +599,7 @@ export class World {
     transformMercuryObject(this.rocket)
     if (this.exhaust.visible) transformMercuryObject(this.exhaust)
     this.rocketGlow.position.copy(mercuryPoint(new THREE.Vector3(0, 1, 0), 3))
-    this.rover.position.set(0, state.phase === 'explore' && state.fuel.surprise === 2 ? Math.abs(Math.sin(elapsed * 2)) * 0.5 : 0, 0)
+    this.rover.position.set(0, 0, 0)
     for (const effect of this.effects) {
       effect.object.visible = state.phase === 'ready' || state.phase === 'explore'
       const progress = Math.min(1, (elapsed - effect.time) / 0.8)

@@ -7,7 +7,6 @@ export class Fuel {
   counts: Record<string, number> = {}
   required: string[] = []
   filled: boolean[] = []
-  surprise = -1
   private activePlanet = -1
 
   get full(): boolean { return this.required.length > 0 && this.filled.every(Boolean) }
@@ -20,11 +19,8 @@ export class Fuel {
       const least = Math.min(...ALPHABET.map((letter) => this.counts[letter] ?? 0))
       const choices = ALPHABET.filter((letter) => (this.counts[letter] ?? 0) === least)
       this.required = [choices[Math.floor(random() * choices.length)]]
-      const surprises = [1, 2].filter((value) => value !== this.surprise)
-      this.surprise = surprises[Math.floor(random() * surprises.length)]
     } else {
       this.required = [...PLANET_FUEL_LETTERS[planet]]
-      this.surprise = -1
     }
     this.visited[planet] = true
     this.filled = this.required.map(() => false)

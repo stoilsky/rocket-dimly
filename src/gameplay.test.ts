@@ -138,7 +138,7 @@ describe('launch', () => {
       expect(game.fuel.required).toEqual([])
     })
 
-    it('uses one least-collected letter on every revisit, including Earth, and avoids repeated surprises', () => {
+    it('uses one least-collected letter on every revisit, including Earth', () => {
       const fuel = new Fuel()
       fuel.depart()
       for (const letter of ALPHABET) fuel.counts[letter] = 2
@@ -146,13 +146,10 @@ describe('launch', () => {
       fuel.arrive(2, () => 0)
       expect(fuel.required).toEqual(['Я'])
       expect(fuel.filled).toEqual([false])
-      const previous = fuel.surprise
       fuel.collect(0)
       fuel.depart()
       fuel.arrive(2, () => 0)
       expect(fuel.required).toEqual(['Я'])
-      expect(fuel.surprise).not.toBe(previous)
-      expect([1, 2]).toContain(fuel.surprise)
     })
 
     it('keeps partial fuel and lets a reboarded player return to the rover', () => {
