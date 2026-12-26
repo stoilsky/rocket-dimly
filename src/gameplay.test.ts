@@ -152,6 +152,7 @@ describe('launch', () => {
       fuel.arrive(2, () => 0)
       expect(fuel.required).toEqual(['Я'])
       expect(fuel.surprise).not.toBe(previous)
+      expect([1, 2]).toContain(fuel.surprise)
     })
 
     it('keeps partial fuel and lets a reboarded player return to the rover', () => {

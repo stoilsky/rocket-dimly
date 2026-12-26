@@ -436,52 +436,12 @@ export class World {
       this.letters.push({ character, index: i, x, z, object: group, collected })
     })
     if (state.fuel.surprise >= 0) {
-      if (state.fuel.surprise === 0 || state.fuel.surprise === 3) {
-        const character = new THREE.Group()
-        const color = material(state.fuel.surprise === 0 ? '#99d89e' : '#c99166')
-        const dark = material('#3e4c4a')
-        if (state.fuel.surprise === 0) {
-          const head = new THREE.Mesh(new THREE.SphereGeometry(0.7, 16, 12), color)
-          head.position.y = 1.8
-          const body = new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 12), color)
-          body.position.y = 0.8
-          character.add(head, body)
-          for (const x of [-0.28, 0.28]) {
-            const eye = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 8), dark)
-            eye.position.set(x, 1.9, 0.62)
-            character.add(eye)
-          }
-          const arm = new THREE.Group()
-          arm.position.set(0.42, 1.05, 0)
-          const hand = new THREE.Mesh(new THREE.CapsuleGeometry(0.12, 0.65, 4, 8), color)
-          hand.position.y = 0.5
-          arm.add(hand)
-          character.add(arm)
-        } else {
-          const body = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.7, 0.7), color)
-          body.position.y = 0.8
-          const head = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.65, 0.7), color)
-          head.position.set(0.75, 1.1, 0)
-          character.add(body, head)
-          for (const x of [-0.4, 0.4]) for (const z of [-0.22, 0.22]) {
-            const leg = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.6, 0.2), color)
-            leg.position.set(x, 0.3, z)
-            character.add(leg)
-          }
-          const nose = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), dark)
-          nose.position.set(1.09, 1.15, 0)
-          character.add(nose)
-        }
-        character.position.set(-4, 0, 2)
-        this.surprise.add(character)
-      } else {
-        const symbol = state.fuel.surprise === 1 ? '☄' : '✧'
-        const count = state.fuel.surprise === 1 ? 5 : 1
-        for (let i = 0; i < count; i++) {
-          const sprite = label(symbol)
-          sprite.position.set(-4 + i * 2, 2 + i * 0.4, 2 - i)
-          this.surprise.add(sprite)
-        }
+      const symbol = state.fuel.surprise === 1 ? '☄' : '✧'
+      const count = state.fuel.surprise === 1 ? 5 : 1
+      for (let i = 0; i < count; i++) {
+        const sprite = label(symbol)
+        sprite.position.set(-4 + i * 2, 2 + i * 0.4, 2 - i)
+        this.surprise.add(sprite)
       }
     }
   }
@@ -574,24 +534,12 @@ export class World {
     }
     this.environment.quaternion.copy(inverseFrame)
     this.environment.position.set(0, -terrainRadius, 0)
-    if (state.fuel.surprise === 3 && this.surprise.children[0]) {
-      this.surprise.quaternion.identity()
-      this.surprise.position.set(0, 0, 0)
-    } else {
-      this.surprise.quaternion.copy(inverseFrame)
-      this.surprise.position.copy(mercuryPoint(new THREE.Vector3(0, 1, 0), 0))
-    }
+    this.surprise.quaternion.copy(inverseFrame)
+    this.surprise.position.copy(mercuryPoint(new THREE.Vector3(0, 1, 0), 0))
     this.rocketGlow.intensity = state.fuel.full && (state.phase === 'ready' || state.phase === 'explore') ? 4 + Math.sin(elapsed * 1.5) : 0
     this.surprise.visible = state.phase === 'explore' || state.phase === 'ready'
-    if (state.fuel.surprise === 3 && this.surprise.children[0]) {
-      const targetX = -2
-      const targetZ = 2
-      this.surprise.children[0].position.x += (targetX - this.surprise.children[0].position.x) * 0.02
-      this.surprise.children[0].position.z += (targetZ - this.surprise.children[0].position.z) * 0.02
-    }
     this.surprise.children.forEach((item, index) => {
-      item.position.y = state.fuel.surprise === 0 || state.fuel.surprise === 3 ? 0 : 2 + Math.sin(elapsed * 2 + index) * 0.25 + (state.fuel.surprise === 1 ? index * 0.4 : 0)
-      if (state.fuel.surprise === 0) item.children[4].rotation.z = -0.8 + Math.sin(elapsed * 2.5) * 0.45
+      item.position.y = 2 + Math.sin(elapsed * 2 + index) * 0.25 + (state.fuel.surprise === 1 ? index * 0.4 : 0)
       if (state.fuel.surprise === 1 && item instanceof THREE.Sprite) {
         const progress = (elapsed / 6 + index / 5) % 1
         item.position.set(-6 + index * 2 + progress * 4, 7 - progress * 4, 2 - index)

@@ -20,7 +20,7 @@ export class Fuel {
       const least = Math.min(...ALPHABET.map((letter) => this.counts[letter] ?? 0))
       const choices = ALPHABET.filter((letter) => (this.counts[letter] ?? 0) === least)
       this.required = [choices[Math.floor(random() * choices.length)]]
-      const surprises = [0, 1, 2, 3].filter((value) => value !== this.surprise)
+      const surprises = [1, 2].filter((value) => value !== this.surprise)
       this.surprise = surprises[Math.floor(random() * surprises.length)]
     } else {
       this.required = [...PLANET_FUEL_LETTERS[planet]]
