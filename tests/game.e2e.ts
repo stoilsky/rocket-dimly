@@ -4,6 +4,51 @@ declare global {
   interface Window { testControls: { x: number; y: number; held: boolean } }
 }
 
+test('Neptune renders an animated ocean and removes it on other planets', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()) })
+  await page.goto('/?p=8')
+  const result = await page.evaluate(async () => {
+    const worldUrl = '/src/world.ts'
+    const gameUrl = '/src/gameplay.ts'
+    const { World } = await import(worldUrl)
+    const { GameState } = await import(gameUrl)
+    const world = new World(document.createElement('div'))
+    const game = new GameState(7)
+    const sample = (time: number) => {
+      game.orbitTime = time
+      world.update(game, time)
+      world.render()
+      const gl = world.renderer.getContext()
+      const pixels = new Uint8Array(gl.drawingBufferWidth * gl.drawingBufferHeight * 4)
+      gl.readPixels(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight, gl.RGBA, gl.UNSIGNED_BYTE, pixels)
+      return pixels
+    }
+    const first = sample(0)
+    const ocean = world.scene.getObjectByName('neptune-ocean')
+    const ambient = world.scene.getObjectByName('neptune-ambient-spray')
+    const later = sample(7.5)
+    const splash = world.scene.getObjectByName('wave-splash')
+    const impactVisible = !!splash?.visible
+    let changed = 0
+    for (let i = 0; i < first.length; i += 4) {
+      if (first[i] !== later[i] || first[i + 1] !== later[i + 1] || first[i + 2] !== later[i + 2]) changed++
+    }
+    game.planet = 2
+    world.update(game, 8)
+    const removed = !world.scene.getObjectByName('neptune-ocean') && !world.scene.getObjectByName('neptune-ambient-spray')
+    world.renderer.dispose()
+    return { hasOcean: !!ocean, hasAmbient: !!ambient, impactVisible, changed, removed }
+  })
+  expect(result.hasOcean).toBe(true)
+  expect(result.hasAmbient).toBe(true)
+  expect(result.impactVisible).toBe(true)
+  expect(result.changed).toBeGreaterThan(1000)
+  expect(result.removed).toBe(true)
+  expect(errors).toEqual([])
+})
+
 test('space and planetary skies render and animate behind the scene', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))

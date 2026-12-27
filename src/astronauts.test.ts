@@ -37,4 +37,23 @@ describe('astronaut explorers', () => {
     astronauts.update(1.2, 0, 0, frame, PLANETS[1], true)
     expect(astronauts.dust.children.every((item) => !item.visible)).toBe(true)
   })
+
+  it('throws a full-body splash once per wave impact and clears it outside Neptune', () => {
+    const astronauts = new Astronauts()
+    const splash = astronauts.object.getObjectByName('wave-splash')!
+    const frame = new Quaternion()
+    astronauts.update(1, 0, 0, frame, PLANETS[7], true, 0)
+    expect(splash.visible).toBe(false)
+    astronauts.update(1.1, 0, 0, frame, PLANETS[7], true, 0.3)
+    expect(splash.visible).toBe(true)
+    astronauts.update(1.6, 0, 0, frame, PLANETS[7], true, 1)
+    expect(Math.max(...splash.children.map((drop) => drop.position.y))).toBeGreaterThan(2)
+    astronauts.update(2.7, 0, 0, frame, PLANETS[7], true, 1)
+    expect(splash.visible).toBe(false)
+    astronauts.update(3, 0, 0, frame, PLANETS[7], true, 0)
+    astronauts.update(3.1, 0, 0, frame, PLANETS[7], true, 0.3)
+    expect(splash.visible).toBe(true)
+    astronauts.update(3.2, 0, 0, frame, PLANETS[2], true, 1)
+    expect(splash.visible).toBe(false)
+  })
 })

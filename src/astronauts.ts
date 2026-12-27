@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { MERCURY_RADIUS } from './mercury'
 import type { Planet } from './planets'
 import { surfaceRadius } from './planet-surface'
+import { NEPTUNE_WATER_DEPTH } from './neptune'
 
 interface Astronaut {
   body: THREE.Group
@@ -62,9 +63,36 @@ export class Astronauts {
   private nextPuff = 0
   private lastElapsed = 0
   private stride = 0
+  private splash = new THREE.Group()
+  private droplets: THREE.Mesh[] = []
+  private impactRing: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>
+  private waveActive = false
+  private impactAt = -Infinity
+  private waterRings: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>[] = []
 
   constructor() {
     this.object.add(this.explorer.body)
+    this.splash.name = 'wave-splash'
+    this.explorer.body.add(this.splash)
+    for (let i = 0; i < 2; i++) {
+      const ring = new THREE.Mesh(new THREE.RingGeometry(0.48, 0.52, 48),
+        new THREE.MeshBasicMaterial({ color: '#b7edf0', transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide }))
+      ring.rotation.x = -Math.PI / 2
+      ring.position.y = NEPTUNE_WATER_DEPTH + 0.06
+      this.explorer.body.add(ring)
+      this.waterRings.push(ring)
+    }
+    this.impactRing = new THREE.Mesh(new THREE.RingGeometry(0.7, 0.85, 48),
+      new THREE.MeshBasicMaterial({ color: '#d3fcff', transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide }))
+    this.impactRing.rotation.x = -Math.PI / 2
+    this.splash.add(this.impactRing)
+    const dropletGeometry = new THREE.SphereGeometry(0.085, 8, 6)
+    const dropletMaterial = new THREE.MeshBasicMaterial({ color: '#d3faff', transparent: true, opacity: 0.9, depthWrite: false })
+    for (let i = 0; i < 56; i++) {
+      const droplet = new THREE.Mesh(dropletGeometry, dropletMaterial)
+      this.splash.add(droplet)
+      this.droplets.push(droplet)
+    }
     const geometry = new THREE.IcosahedronGeometry(1, 1)
     for (let i = 0; i < 16; i++) {
       const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }))
@@ -74,7 +102,7 @@ export class Astronauts {
     }
   }
 
-  update(elapsed: number, speed: number, heading: number, frame: THREE.Quaternion, planet: Planet, visible: boolean): void {
+  update(elapsed: number, speed: number, heading: number, frame: THREE.Quaternion, planet: Planet, visible: boolean, waveSplash = 0): void {
     const dt = Math.max(0, Math.min(0.1, elapsed - this.lastElapsed))
     this.lastElapsed = elapsed
     const walking = visible && speed > 0.08
@@ -82,13 +110,47 @@ export class Astronauts {
     this.object.visible = visible
     this.object.rotation.y = heading
     this.animate(this.explorer, walking ? Math.sin(this.stride) : 0)
+    this.waterRings.forEach((ring, index) => {
+      ring.visible = visible && planet.id === 'neptune'
+      const progress = (elapsed * 0.55 + index * 0.5) % 1
+      ring.scale.setScalar(1 + progress * 1.3)
+      ring.material.opacity = 0.55 * (1 - progress)
+    })
+    const inWater = visible && planet.id === 'neptune'
+    if (!inWater) {
+      this.waveActive = false
+      this.impactAt = -Infinity
+    } else if (waveSplash > 0.18 && !this.waveActive) {
+      this.waveActive = true
+      this.impactAt = elapsed
+    } else if (waveSplash < 0.08) {
+      this.waveActive = false
+    }
+    const impactAge = elapsed - this.impactAt
+    this.splash.visible = inWater && impactAge >= 0 && impactAge < 1.5
+    if (this.splash.visible) {
+      const waterLevel = NEPTUNE_WATER_DEPTH + waveSplash * 1.8
+      this.impactRing.position.y = waterLevel + 0.08
+      this.impactRing.scale.setScalar(1 + impactAge * 1.8)
+      this.impactRing.material.opacity = 0.85 * (1 - impactAge / 1.5)
+      this.droplets.forEach((droplet, index) => {
+        const angle = index * 2.399963
+        const age = Math.max(0, impactAge - (index % 4) * 0.06)
+        const radius = 0.3 + age * (0.9 + (index % 5) * 0.3)
+        const height = waterLevel + (index % 5) * 0.16 + age * (3.2 + (index % 4) * 0.35) - age * age * 3
+        droplet.visible = height > waterLevel
+        droplet.position.set(Math.cos(angle) * radius, height, Math.sin(angle) * radius)
+        droplet.scale.setScalar((0.7 + (index % 3) * 0.3) * Math.min(1, (1.5 - impactAge) * 3))
+      })
+    }
     if (walking && elapsed >= this.nextPuff) {
       const puff = this.puffs.reduce((oldest, item) => item.born < oldest.born ? item : oldest)
       const side = Math.sin(this.stride) > 0 ? -0.19 : 0.19
       const offset = new THREE.Vector3(side, 0, -0.45).applyAxisAngle(new THREE.Vector3(0, 1, 0), heading)
       const direction = new THREE.Vector3(offset.x / MERCURY_RADIUS, 1, offset.z / MERCURY_RADIUS).normalize().applyQuaternion(frame)
-      puff.position.copy(direction).multiplyScalar(surfaceRadius(planet, direction) + 0.08)
-      puff.mesh.material.color.set(planet.ground).lerp(new THREE.Color('#ead9bf'), 0.35)
+      puff.position.copy(direction).multiplyScalar(surfaceRadius(planet, direction) + (planet.id === 'neptune' ? NEPTUNE_WATER_DEPTH : 0.08))
+      puff.mesh.material.color.set(planet.id === 'neptune' ? '#b5eff6' : planet.ground)
+      if (planet.id !== 'neptune') puff.mesh.material.color.lerp(new THREE.Color('#ead9bf'), 0.35)
       puff.born = elapsed
       this.nextPuff = elapsed + 0.16
     }

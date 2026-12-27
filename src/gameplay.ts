@@ -3,6 +3,7 @@ import { PLANETS, planetPosition } from './planets'
 import { Fuel } from './fuel'
 import { Quaternion, Vector3 } from 'three'
 import { MERCURY_RADIUS, mercuryDistance, mercuryOrientation } from './mercury'
+import { neptuneCurrent } from './neptune'
 
 export type Phase = 'ready' | 'countdown' | 'takeoff' | 'space' | 'landing' | 'deploy' | 'explore'
 export type GameEvent = { type: 'number'; value: number } | { type: 'launch' | 'abort' | 'space' | 'land' | 'explore' | 'ready' | 'fuel-needed' }
@@ -200,8 +201,14 @@ export class GameState {
       const steering = steer(this.heading, this.speed, input, dt, 5.2)
       this.heading = steering.heading
       this.speed = steering.speed
-      const dx = Math.sin(this.heading) * this.speed * dt
-      const dz = Math.cos(this.heading) * this.speed * dt
+      let dx = Math.sin(this.heading) * this.speed * dt
+      let dz = Math.cos(this.heading) * this.speed * dt
+      if (PLANETS[this.planet].id === 'neptune') {
+        const direction = new Vector3(0, 1, 0).applyQuaternion(this.mercuryFrame)
+        const current = neptuneCurrent(direction, this.orbitTime).applyQuaternion(this.mercuryFrame.clone().invert())
+        dx += current.x * dt
+        dz += current.z * dt
+      }
       this.roverX += dx
       this.roverZ += dz
       const travel = Math.hypot(dx, dz)

@@ -11,6 +11,7 @@ import { PlanetSky } from './planet-sky'
 import { COCKPIT_ANGLE, createRocket, legDeployment, NOZZLE_EXIT, ROCKET_HEIGHT, SURFACE_ROCKET_HEADING, type RocketHinges } from './rocket'
 import { spacePlanet, spaceRing } from './space-planets'
 import { createSun, type SunModel } from './sun'
+import { neptuneOcean, neptuneSpray, neptuneSwell } from './neptune'
 
 interface Collectable { value: string; index: number; x: number; z: number; object: THREE.Group; collected: boolean }
 
@@ -205,6 +206,8 @@ export class World {
   private spaceScene = new THREE.Scene()
   private spaceSky = new PlanetSky()
   private planetSky?: PlanetSky
+  private ocean?: ReturnType<typeof neptuneOcean>
+  private oceanSpray?: ReturnType<typeof neptuneSpray>
   private spaceRocket = new THREE.Group()
   private spaceRocketBody!: THREE.Group
   private spaceSun?: SunModel
@@ -374,6 +377,8 @@ export class World {
   setPlanet(index: number): void {
     if (index === this.planetIndex) return
     this.planetIndex = index
+    this.ocean = undefined
+    this.oceanSpray = undefined
     this.astronauts.clearDust()
     this.landingDust = false
     this.exhaustCloud.clear()
@@ -407,6 +412,11 @@ export class World {
     if (planet.id === 'venus') this.environment.add(venusRockField())
     if (planet.id === 'earth') this.environment.add(earthLakeSurface(), ...earthTreeField(planet))
     if (planet.id === 'mars') this.environment.add(marsRockField(planet))
+    if (planet.id === 'neptune') {
+      this.ocean = neptuneOcean()
+      this.oceanSpray = neptuneSpray()
+      this.environment.add(this.ocean.mesh, this.oceanSpray.object)
+    }
   }
 
   private placeOnSurface(object: THREE.Object3D): void {
@@ -505,6 +515,7 @@ export class World {
     }
     this.setPlanet(state.planet)
     this.planetSky?.update(elapsed)
+    this.ocean?.update(state.orbitTime)
     const fuelKey = `${state.planet}:${state.fuel.required.join(',')}:${state.fuel.filled.map(Number).join('')}`
     if (this.fuelKey !== fuelKey) {
       this.fuelKey = fuelKey
@@ -516,6 +527,7 @@ export class World {
         ? mercuryOrientation(3 * Math.min(1, state.timer / ASTRONAUT_EXIT_DURATION), 3 * Math.min(1, state.timer / ASTRONAUT_EXIT_DURATION))
         : new THREE.Quaternion()
     const inverseFrame = mercuryFrame.clone().invert()
+    this.oceanSpray?.update(state.orbitTime, mercuryFrame)
     const roverDirection = new THREE.Vector3(0, 1, 0).applyQuaternion(mercuryFrame)
     this.rocketDistance = mercuryDistance(roverDirection, new THREE.Vector3(0, 1, 0))
     const terrainRadius = surfaceRadius(PLANETS[state.planet], roverDirection)
@@ -573,7 +585,8 @@ export class World {
     }
     this.astronauts.update(elapsed, state.phase === 'deploy' ? 3 * Math.SQRT2 / ASTRONAUT_EXIT_DURATION : state.speed,
       state.phase === 'deploy' ? ASTRONAUT_EXIT_HEADING : state.heading, mercuryFrame, PLANETS[state.planet],
-      state.phase === 'explore' || state.phase === 'deploy')
+      state.phase === 'explore' || state.phase === 'deploy',
+      PLANETS[state.planet].id === 'neptune' && state.phase === 'explore' ? neptuneSwell(roverDirection, state.orbitTime) : 0)
     this.astronauts.dust.quaternion.copy(inverseFrame)
     this.astronauts.dust.position.set(0, -terrainRadius, 0)
     const focusY = state.phase === 'takeoff' ? Math.min(8, this.rocket.position.y * 0.3) : 1
