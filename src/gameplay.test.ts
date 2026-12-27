@@ -221,6 +221,37 @@ describe('space and exploration', () => {
     expect(game.shipX).toBeGreaterThan(start[0] + 0.5)
   })
 
+  it('does not attract or land on completed planets, but still lands on incomplete visited planets', () => {
+    const completed = new GameState()
+    completed.fuel.arrive(3)
+    completed.fuel.required.forEach((_, index) => completed.fuel.collect(index))
+    completed.fuel.depart()
+    completed.fuel.completed.fill(true)
+
+    const incomplete = new GameState()
+    incomplete.fuel.completed.fill(true)
+    incomplete.fuel.completed[3] = false
+    incomplete.fuel.visited[3] = true
+
+    const mars = planetPosition(3, 0)
+    for (const game of [completed, incomplete]) {
+      game.shipX = mars.x - 0.06
+      game.shipY = mars.y
+      game.shipHeading = Math.PI / 4
+      game.shipSpeed = 0.3
+    }
+
+    const input = { x: 1, y: 0, held: false }
+    expect(completed.update(input, 0.01)).toEqual([])
+    expect(completed.phase).toBe('space')
+    expect(incomplete.update(input, 0.01)).toContainEqual({ type: 'land' })
+    expect(incomplete.planet).toBe(3)
+    expect(incomplete.shipX).toBeGreaterThan(completed.shipX)
+
+    for (let i = 0; i < 50; i++) completed.update(input, 0.01)
+    expect(completed.phase).toBe('space')
+  })
+
   it('attracts a moving ship to a planet, lands, deploys and permits reboarding', () => {
     const game = new GameState()
     game.phase = 'space'

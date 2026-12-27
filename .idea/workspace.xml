@@ -4,14 +4,11 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="5548cf9a-c02f-4166-988b-de47f734e1ff" name="Changes" comment="add cargo hatch model with interior and edge geometry">
+    <list default="true" id="5548cf9a-c02f-4166-988b-de47f734e1ff" name="Changes" comment="add test for syllable visibility and clipping in pickups during flight">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/audio/sound.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/audio/sound.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/fuel.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/fuel.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/README.md" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/gameplay.test.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/gameplay.test.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/main.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/world.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/world.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/tests/game.e2e.ts" beforeDir="false" afterPath="$PROJECT_DIR$/tests/game.e2e.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/gameplay.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/gameplay.ts" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -40,23 +37,23 @@
 }</component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="2.101429469224491" />
-      <entry key="MS500" value="4.283392836373686" />
-      <entry key="S2" value="13.221560447907018" />
-      <entry key="S5" value="28.7255579876994" />
-      <entry key="S10" value="42.64393051800076" />
-      <entry key="S30" value="59.77755013464871" />
-      <entry key="S60" value="66.3681191018517" />
-      <entry key="M2" value="75.09988002792075" />
-      <entry key="M5" value="96.6758070315078" />
-      <entry key="M10" value="113.32053919686226" />
-      <entry key="M15" value="120.86124238281948" />
-      <entry key="M30" value="132.05343408370672" />
-      <entry key="H1" value="169.1453555878966" />
-      <entry key="H2" value="271.1553667870141" />
-      <entry key="H4" value="452.34548497070136" />
-      <entry key="D1" value="3754.6823528144128" />
-      <entry key="W1" value="8696.880468702868" />
+      <entry key="MS100" value="2.3732863874658947" />
+      <entry key="MS500" value="5.212134985702692" />
+      <entry key="S2" value="12.32867516383479" />
+      <entry key="S5" value="20.071607309780312" />
+      <entry key="S10" value="24.663094984196086" />
+      <entry key="S30" value="29.026025899025722" />
+      <entry key="S60" value="37.148154179476194" />
+      <entry key="M2" value="69.30492876260378" />
+      <entry key="M5" value="157.31795359061732" />
+      <entry key="M10" value="229.46522957160607" />
+      <entry key="M15" value="263.6250820838653" />
+      <entry key="M30" value="304.89277991850895" />
+      <entry key="H1" value="328.71634782339544" />
+      <entry key="H2" value="341.6015626572486" />
+      <entry key="H4" value="355.3589809745437" />
+      <entry key="D1" value="2235.9403437753313" />
+      <entry key="W1" value="8234.648505529463" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
@@ -67,34 +64,34 @@
       <entry key="S30" value="0.0" />
       <entry key="S60" value="0.0" />
       <entry key="M2" value="0.0" />
-      <entry key="M5" value="2.845498343947476E-253" />
-      <entry key="M10" value="5.334321272615001E-127" />
-      <entry key="M15" value="6.577377662404909E-85" />
-      <entry key="M30" value="8.110103367048418E-43" />
-      <entry key="H1" value="9.005631706358091E-22" />
-      <entry key="H2" value="3.0099472360975425E-11" />
-      <entry key="H4" value="6.077889447473303E-6" />
-      <entry key="D1" value="0.42428641583392324" />
-      <entry key="W1" value="3.500948898251159" />
+      <entry key="M5" value="0.0" />
+      <entry key="M10" value="3.441095180565545E-170" />
+      <entry key="M15" value="1.0579483289014254E-113" />
+      <entry key="M30" value="3.252611764265758E-57" />
+      <entry key="H1" value="5.703180300181561E-29" />
+      <entry key="H2" value="7.574611140545629E-15" />
+      <entry key="H4" value="9.641698042295999E-8" />
+      <entry key="D1" value="0.21267963960453462" />
+      <entry key="W1" value="3.1720364556518295" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="2.073534198507693" />
-      <entry key="MS500" value="4.27029243917695" />
-      <entry key="S2" value="13.211126890218786" />
-      <entry key="S5" value="28.716271806331147" />
-      <entry key="S10" value="42.636951001466926" />
-      <entry key="S30" value="59.774256558946945" />
-      <entry key="S60" value="66.36628345275373" />
-      <entry key="M2" value="75.09882711680659" />
-      <entry key="M5" value="96.67524707128952" />
-      <entry key="M10" value="113.32020529473706" />
-      <entry key="M15" value="120.86100347413382" />
-      <entry key="M30" value="132.05330263106526" />
-      <entry key="H1" value="169.14527019678417" />
-      <entry key="H2" value="271.15529678122186" />
-      <entry key="H4" value="452.34543228233514" />
-      <entry key="D1" value="3755.106547915508" />
-      <entry key="W1" value="8700.381377536416" />
+      <entry key="MS100" value="2.330368889495963" />
+      <entry key="MS500" value="5.193023505062139" />
+      <entry key="S2" value="12.31781885408112" />
+      <entry key="S5" value="20.064651060442497" />
+      <entry key="S10" value="24.658837805486275" />
+      <entry key="S30" value="29.0243574668574" />
+      <entry key="S60" value="37.147039541483885" />
+      <entry key="M2" value="69.30374298814618" />
+      <entry key="M5" value="157.316761449602" />
+      <entry key="M10" value="229.46433760733586" />
+      <entry key="M15" value="263.62439410301084" />
+      <entry key="M30" value="304.8923795962236" />
+      <entry key="H1" value="328.7161314150711" />
+      <entry key="H2" value="341.601450066972" />
+      <entry key="H4" value="355.35892271940185" />
+      <entry key="D1" value="2236.1529679112778" />
+      <entry key="W1" value="8237.820504290354" />
     </decayedShown>
   </component>
   <component name="ProjectColorInfo">{
@@ -128,27 +125,32 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent">{
-  &quot;keyToString&quot;: {
-    &quot;JavaScript Debug.Unnamed.executor&quot;: &quot;Debug&quot;,
-    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
-    &quot;copilot.chat.legacySessionMetadata.migrated&quot;: &quot;true&quot;,
-    &quot;javascript.preferred.runtime.type.id&quot;: &quot;node&quot;,
-    &quot;last_opened_file_path&quot;: &quot;/Users/stoilstoychev/WebstormProjects/rocket-dimly&quot;,
-    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
-    &quot;node.js.detected.package.jshint&quot;: &quot;true&quot;,
-    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
-    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
-    &quot;node.js.selected.package.jshint&quot;: &quot;&quot;,
-    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
-    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
-    &quot;settings.editor.selected.configurable&quot;: &quot;preferences.pluginManager&quot;,
-    &quot;ts.external.directory.path&quot;: &quot;/Users/stoilstoychev/WebstormProjects/rocket-dimly/node_modules/@typescript/typescript-darwin-arm64/lib&quot;
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "JavaScript Debug.Unnamed.executor": "Debug",
+    "ModuleVcsDetector.initialDetectionPerformed": "true",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
+    "copilot.chat.legacySessionMetadata.migrated": "true",
+    "javascript.preferred.runtime.type.id": "node",
+    "last_opened_file_path": "/Users/stoilstoychev/WebstormProjects/rocket-dimly/public/audio/bg/letters",
+    "node.js.detected.package.eslint": "true",
+    "node.js.detected.package.jshint": "true",
+    "node.js.detected.package.tslint": "true",
+    "node.js.selected.package.eslint": "(autodetect)",
+    "node.js.selected.package.jshint": "",
+    "node.js.selected.package.tslint": "(autodetect)",
+    "nodejs_package_manager_path": "npm",
+    "settings.editor.selected.configurable": "preferences.pluginManager",
+    "ts.external.directory.path": "/Users/stoilstoychev/WebstormProjects/rocket-dimly/node_modules/@typescript/typescript-darwin-arm64/lib"
   }
-}</component>
+}]]></component>
+  <component name="RecentsManager">
+    <key name="CopyFile.RECENT_KEYS">
+      <recent name="$PROJECT_DIR$/public/audio/bg/letters" />
+    </key>
+  </component>
   <component name="RunManager">
     <configuration name="Unnamed" type="JavascriptDebugType" nameIsGenerated="true" engineId="98ca6316-2f89-46d9-a9e5-fa9e2b0625b3" uri="http://localhost:5173/?p=3">
       <method v="2" />
@@ -390,15 +392,37 @@
       <option name="project" value="LOCAL" />
       <updated>1798315274611</updated>
     </task>
-    <option name="localTasksCounter" value="28" />
+    <task id="LOCAL-00028" summary="refactor fuel collection logic to include syllables and update related tests">
+      <option name="closed" value="true" />
+      <created>1798381927888</created>
+      <option name="number" value="00028" />
+      <option name="presentableId" value="LOCAL-00028" />
+      <option name="project" value="LOCAL" />
+      <updated>1798381927888</updated>
+    </task>
+    <task id="LOCAL-00029" summary="add test for syllable visibility and clipping in pickups during flight">
+      <option name="closed" value="true" />
+      <created>1798382196974</created>
+      <option name="number" value="00029" />
+      <option name="presentableId" value="LOCAL-00029" />
+      <option name="project" value="LOCAL" />
+      <updated>1798382196974</updated>
+    </task>
+    <task id="LOCAL-00030" summary="add test for syllable visibility and clipping in pickups during flight">
+      <option name="closed" value="true" />
+      <created>1798382341612</created>
+      <option name="number" value="00030" />
+      <option name="presentableId" value="LOCAL-00030" />
+      <option name="project" value="LOCAL" />
+      <updated>1798382341612</updated>
+    </task>
+    <option name="localTasksCounter" value="31" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
     <option name="version" value="3" />
   </component>
   <component name="VcsManagerConfiguration">
-    <MESSAGE value="refactor audio theme rendering and improve music preview functionality" />
-    <MESSAGE value="add fuel HUD functionality with collection mechanics and visual updates" />
     <MESSAGE value="add Mercury terrain generation and rover mechanics with corresponding tests" />
     <MESSAGE value="add planet selection feature to start exploration on a chosen planet" />
     <MESSAGE value="enhance Mercury terrain generation with vertex color support and improve shading mechanics" />
@@ -422,6 +446,8 @@
     <MESSAGE value="refactor fuel surprise logic and update related test cases" />
     <MESSAGE value="refactor fuel surprise logic and remove related visual effects" />
     <MESSAGE value="add cargo hatch model with interior and edge geometry" />
-    <option name="LAST_COMMIT_MESSAGE" value="add cargo hatch model with interior and edge geometry" />
+    <MESSAGE value="refactor fuel collection logic to include syllables and update related tests" />
+    <MESSAGE value="add test for syllable visibility and clipping in pickups during flight" />
+    <option name="LAST_COMMIT_MESSAGE" value="add test for syllable visibility and clipping in pickups during flight" />
   </component>
 </project>

@@ -167,7 +167,7 @@ export class GameState {
             toward: input.x * (position.x - this.shipX) + input.y * (position.y - this.shipY),
           }
         })
-          .filter((item) => (item.index !== this.planet || this.spaceArmed) && item.toward > 0)
+          .filter((item) => !this.fuel.completed[item.index] && (item.index !== this.planet || this.spaceArmed) && item.toward > 0)
           .sort((a, b) => a.distance - b.distance)
         const nearest = candidates[0]
         if (nearest && nearest.distance < 0.26) {
