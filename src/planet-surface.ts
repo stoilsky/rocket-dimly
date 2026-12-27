@@ -6,6 +6,7 @@ export function surfaceRadius(planet: Planet, direction: Vector3): number {
   if (planet.id === 'mercury') return mercuryTerrainRadius(direction)
   if (planet.id === 'venus') return venusTerrainRadius(direction)
   if (planet.id === 'neptune') return MERCURY_RADIUS
+  if (planet.id === 'uranus') return uranusTerrainRadius(direction)
   const blend = Math.min(1, Math.max(0, (1 - direction.y - 0.04) / 0.08))
   if (planet.id === 'earth') {
     const hills = terrainNoise(direction, 4)
@@ -148,6 +149,73 @@ export function venusTerrainRadius(direction: Vector3): number {
   return MERCURY_RADIUS + height * blend
 }
 
+function uranusTerrain(direction: Vector3): { peaks: number; ravine: number; detail: number; broad: number } {
+  const broad = terrainNoise(direction, 4)
+  const ridge = 1 - Math.abs(2 * terrainNoise(direction, 4) - 1)
+  const channel = terrainNoise(direction, 3.5)
+  const warp = terrainNoise(direction, 7)
+  const center = 0.5 + (warp - 0.5) * 0.12
+  const ravine = Math.exp(-(((channel - center) / 0.22) ** 2))
+  const peaks = ridge ** 3 * (0.55 + broad * 0.75)
+  return { peaks, ravine, detail: terrainNoise(direction, 12), broad }
+}
+
+export function uranusTerrainRadius(direction: Vector3): number {
+  const blend = Math.min(1, Math.max(0, (1 - direction.y - 0.04) / 0.08))
+  const { peaks, ravine, detail, broad } = uranusTerrain(direction)
+  const height = (broad - 0.5) * 1.8 + peaks * 8 - ravine * 5 + (detail - 0.5) * 0.35
+  return MERCURY_RADIUS + height * blend
+}
+
+export function uranusIceField(): InstancedMesh {
+  const count = 104
+  const chunks = new InstancedMesh(
+    new DodecahedronGeometry(1, 0),
+    new MeshStandardMaterial({ color: '#ffffff', roughness: 0.72, flatShading: true }),
+    count,
+  )
+  chunks.name = 'uranus-ice-chunks'
+  chunks.castShadow = true
+  chunks.receiveShadow = true
+  let seed = 11831
+  const random = (): number => {
+    seed = (seed * 1664525 + 1013904223) >>> 0
+    return seed / 4294967296
+  }
+  const up = new Vector3(0, 1, 0)
+  const direction = new Vector3()
+  const position = new Vector3()
+  const scale = new Vector3()
+  const rotation = new Quaternion()
+  const matrix = new Matrix4()
+  const deepIce = new Color('#73aebf')
+  const paleIce = new Color('#e1f7fa')
+  let placed = 0
+
+  while (placed < count) {
+    const y = random() * 2 - 1
+    if (y > 0.985) continue
+    const angle = random() * Math.PI * 2
+    const horizontal = Math.sqrt(1 - y * y)
+    direction.set(horizontal * Math.cos(angle), y, horizontal * Math.sin(angle))
+    if (direction.angleTo(up) * MERCURY_RADIUS < 5) continue
+
+    const size = 0.3 + random() ** 2 * 1.1
+    scale.set(size * (0.65 + random() * 0.55), size * (0.7 + random() * 0.9), size * (0.65 + random() * 0.55))
+    rotation.setFromUnitVectors(up, direction)
+    rotation.multiply(new Quaternion().setFromAxisAngle(up, random() * Math.PI * 2))
+    position.copy(direction).multiplyScalar(uranusTerrainRadius(direction) + scale.y * 0.55)
+    matrix.compose(position, rotation, scale)
+    chunks.setMatrixAt(placed, matrix)
+    chunks.setColorAt(placed, deepIce.clone().lerp(paleIce, random()))
+    placed++
+  }
+  chunks.instanceMatrix.needsUpdate = true
+  if (chunks.instanceColor) chunks.instanceColor.needsUpdate = true
+  chunks.computeBoundingSphere()
+  return chunks
+}
+
 export function venusRockField(): InstancedMesh {
   const count = 144
   const rocks = new InstancedMesh(
@@ -246,7 +314,7 @@ export function marsRockField(planet: Planet): InstancedMesh {
 
 export function surfaceGeometry(planet: Planet) {
   if (planet.id === 'mercury') return mercuryGeometry()
-  const geometry = basePlanetGeometry()
+  const geometry = basePlanetGeometry(planet.id === 'uranus' ? 128 : 64)
   const positions = geometry.getAttribute('position')
   const colors = new Float32Array(positions.count * 3)
   const direction = new Vector3()
@@ -260,7 +328,13 @@ export function surfaceGeometry(planet: Planet) {
     const color = ground.clone()
     if (planet.id === 'neptune') {
       color.set('#285c76').lerp(new Color('#478da0'), broad * 0.3 + detail * 0.15)
-    } else if (planet.id === 'jupiter' || planet.id === 'saturn' || planet.id === 'uranus') {
+    } else if (planet.id === 'uranus') {
+      const { peaks, ravine, detail } = uranusTerrain(direction)
+      color.set('#b9e4ed')
+        .lerp(new Color('#628ba5'), ravine * 0.72)
+        .lerp(new Color('#f4fdff'), peaks * 0.72)
+        .lerp(new Color('#8fc8d9'), detail * 0.3)
+    } else if (planet.id === 'jupiter' || planet.id === 'saturn') {
       const bands = 0.5 + 0.5 * Math.sin(direction.y * 30 + broad * 4)
       color.lerp(accent, 0.15 + bands * 0.3).lerp(light, detail * 0.2)
     } else if (planet.id === 'venus') {

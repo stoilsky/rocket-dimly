@@ -13,7 +13,7 @@ const skies: Record<Planet['id'], SkyStyle> = {
   mars: { top: '#713f5d', horizon: '#efb08a', nebula: '#d784aa', moons: 2, stars: 90 },
   jupiter: { top: '#493b67', horizon: '#e9b18a', nebula: '#c88fc5', moons: 4, stars: 110 },
   saturn: { top: '#544675', horizon: '#f3d09d', nebula: '#caa9db', moons: 3, rings: '#e9d2a4', stars: 130 },
-  uranus: { top: '#26546b', horizon: '#a6dedb', nebula: '#8bbfe3', moons: 3, rings: '#b6e4df', stars: 140 },
+  uranus: { top: '#254d68', horizon: '#c2edf2', nebula: '#a9d8ec', moons: 3, rings: '#c5edf1', stars: 140 },
   neptune: { top: '#182b62', horizon: '#789cd4', nebula: '#9a82d4', moons: 2, rings: '#91b5e0', stars: 170 },
 }
 

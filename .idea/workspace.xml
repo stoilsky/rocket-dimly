@@ -4,10 +4,7 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="5548cf9a-c02f-4166-988b-de47f734e1ff" name="Changes" comment="add Neptune ocean mechanics with wave splash effects and related tests">
-      <change beforePath="$PROJECT_DIR$/src/gameplay.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/gameplay.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/neptune.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/neptune.ts" afterDir="false" />
-    </list>
+    <list default="true" id="5548cf9a-c02f-4166-988b-de47f734e1ff" name="Changes" comment="add wave impact audio and related gameplay events for Neptune exploration" />
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -35,23 +32,23 @@
 }</component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.9646131229436814" />
-      <entry key="MS500" value="5.4774023580951186" />
-      <entry key="S2" value="15.787581410140593" />
-      <entry key="S5" value="25.327294200003806" />
-      <entry key="S10" value="31.366952332314007" />
-      <entry key="S30" value="49.33891157162717" />
-      <entry key="S60" value="74.67642807499304" />
-      <entry key="M2" value="122.14946923576728" />
-      <entry key="M5" value="263.68498202252647" />
-      <entry key="M10" value="424.7824627885303" />
-      <entry key="M15" value="517.1868208550112" />
-      <entry key="M30" value="643.2372265423293" />
-      <entry key="H1" value="723.3289566948343" />
-      <entry key="H2" value="768.7277703318935" />
-      <entry key="H4" value="799.7715030194157" />
-      <entry key="D1" value="2686.4576176646583" />
-      <entry key="W1" value="8691.592055174524" />
+      <entry key="MS100" value="1.6426909758158699" />
+      <entry key="MS500" value="3.111065498046166" />
+      <entry key="S2" value="4.195097282586737" />
+      <entry key="S5" value="7.738362782257326" />
+      <entry key="S10" value="18.156095491259027" />
+      <entry key="S30" value="41.30212184883425" />
+      <entry key="S60" value="56.50861791225063" />
+      <entry key="M2" value="89.4408744124433" />
+      <entry key="M5" value="215.59871656280578" />
+      <entry key="M10" value="387.6767294466236" />
+      <entry key="M15" value="495.90618032489726" />
+      <entry key="M30" value="652.3171515057546" />
+      <entry key="H1" value="756.2171068837131" />
+      <entry key="H2" value="816.4813663076076" />
+      <entry key="H4" value="855.7524727358751" />
+      <entry key="D1" value="2746.4099533565645" />
+      <entry key="W1" value="8754.260596435191" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
@@ -63,33 +60,33 @@
       <entry key="S60" value="0.0" />
       <entry key="M2" value="0.0" />
       <entry key="M5" value="0.0" />
-      <entry key="M10" value="1.6788493736762916E-170" />
-      <entry key="M15" value="6.556536581679472E-114" />
-      <entry key="M30" value="2.560573486876594E-57" />
-      <entry key="H1" value="5.060222455193677E-29" />
-      <entry key="H2" value="7.134878735637532E-15" />
-      <entry key="H4" value="9.357646891179332E-8" />
-      <entry key="D1" value="0.21162230326639575" />
-      <entry key="W1" value="3.1697788163032645" />
+      <entry key="M10" value="1.2812803076898848E-170" />
+      <entry key="M15" value="5.475571246942353E-114" />
+      <entry key="M30" value="2.3399938561790317E-57" />
+      <entry key="H1" value="4.837359296091913E-29" />
+      <entry key="H2" value="6.975991848503489E-15" />
+      <entry key="H4" value="9.252867374112188E-8" />
+      <entry key="D1" value="0.21122551819248636" />
+      <entry key="W1" value="3.16892909979788" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="1.93364607581573" />
-      <entry key="MS500" value="5.460066477246905" />
-      <entry key="S2" value="15.775209871728821" />
-      <entry key="S5" value="25.319268293279332" />
-      <entry key="S10" value="31.361936496708637" />
-      <entry key="S30" value="49.33623177848702" />
-      <entry key="S60" value="74.67438057410399" />
-      <entry key="M2" value="122.14778556546803" />
-      <entry key="M5" value="263.68345996362376" />
-      <entry key="M10" value="424.7811732729099" />
-      <entry key="M15" value="517.1857508060103" />
-      <entry key="M30" value="643.2365448961198" />
-      <entry key="H1" value="723.328568578914" />
-      <entry key="H2" value="768.7275627731933" />
-      <entry key="H4" value="799.7713948334393" />
-      <entry key="D1" value="2686.669176005305" />
-      <entry key="W1" value="8694.761795071932" />
+      <entry key="MS100" value="1.6200755636074855" />
+      <entry key="MS500" value="3.1024129925119257" />
+      <entry key="S2" value="4.192043568539574" />
+      <entry key="S5" value="7.735955736388737" />
+      <entry key="S10" value="18.15313130024205" />
+      <entry key="S30" value="41.29981325189749" />
+      <entry key="S60" value="56.5070329033175" />
+      <entry key="M2" value="89.43962371041646" />
+      <entry key="M5" value="215.59747990004436" />
+      <entry key="M10" value="387.67556598477336" />
+      <entry key="M15" value="495.90516618650065" />
+      <entry key="M30" value="652.3164678411875" />
+      <entry key="H1" value="756.216705369899" />
+      <entry key="H2" value="816.4811480947343" />
+      <entry key="H4" value="855.7523581154576" />
+      <entry key="D1" value="2746.621113756696" />
+      <entry key="W1" value="8757.429486444305" />
     </decayedShown>
   </component>
   <component name="ProjectColorInfo">{
@@ -430,15 +427,29 @@
       <option name="project" value="LOCAL" />
       <updated>1798383222157</updated>
     </task>
-    <option name="localTasksCounter" value="33" />
+    <task id="LOCAL-00033" summary="add Neptune wave mechanics to astronaut behavior and implement related tests">
+      <option name="closed" value="true" />
+      <created>1798383540606</created>
+      <option name="number" value="00033" />
+      <option name="presentableId" value="LOCAL-00033" />
+      <option name="project" value="LOCAL" />
+      <updated>1798383540606</updated>
+    </task>
+    <task id="LOCAL-00034" summary="add wave impact audio and related gameplay events for Neptune exploration">
+      <option name="closed" value="true" />
+      <created>1798383673104</created>
+      <option name="number" value="00034" />
+      <option name="presentableId" value="LOCAL-00034" />
+      <option name="project" value="LOCAL" />
+      <updated>1798383673104</updated>
+    </task>
+    <option name="localTasksCounter" value="35" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
     <option name="version" value="3" />
   </component>
   <component name="VcsManagerConfiguration">
-    <MESSAGE value="enhance Mercury terrain generation with vertex color support and improve shading mechanics" />
-    <MESSAGE value="add rocket landing gear functionality and enhance flame behavior during flight phases" />
     <MESSAGE value="add landing gear mechanics and implement cockpit alignment for space rocket" />
     <MESSAGE value="enhance planet rendering with procedural textures and implement ring geometry for space planets" />
     <MESSAGE value="refactor planet handling to support dynamic rendering and improve surface interactions" />
@@ -462,6 +473,8 @@
     <MESSAGE value="add test for syllable visibility and clipping in pickups during flight" />
     <MESSAGE value="add test for planet landing behavior based on completion status" />
     <MESSAGE value="add Neptune ocean mechanics with wave splash effects and related tests" />
-    <option name="LAST_COMMIT_MESSAGE" value="add Neptune ocean mechanics with wave splash effects and related tests" />
+    <MESSAGE value="add Neptune wave mechanics to astronaut behavior and implement related tests" />
+    <MESSAGE value="add wave impact audio and related gameplay events for Neptune exploration" />
+    <option name="LAST_COMMIT_MESSAGE" value="add wave impact audio and related gameplay events for Neptune exploration" />
   </component>
 </project>

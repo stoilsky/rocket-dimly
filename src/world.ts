@@ -6,7 +6,7 @@ import { ORBIT_RADII, PLANETS, planetPosition } from './planets'
 import type { GameState } from './gameplay'
 import { ASTRONAUT_EXIT_DURATION, ASTRONAUT_EXIT_HEADING, COUNTDOWN_DURATION, DEPLOY_SEQUENCE_DURATION, LANDING_DURATION, TAKEOFF_DURATION } from './gameplay'
 import { mercuryDirection, mercuryDistance, mercuryOrientation } from './mercury'
-import { earthLakeSurface, earthTreeField, letterPosition, marsRockField, surfaceGeometry, surfaceRadius, venusRockField } from './planet-surface'
+import { earthLakeSurface, earthTreeField, letterPosition, marsRockField, surfaceGeometry, surfaceRadius, uranusIceField, venusRockField } from './planet-surface'
 import { PlanetSky } from './planet-sky'
 import { COCKPIT_ANGLE, createRocket, legDeployment, NOZZLE_EXIT, ROCKET_HEIGHT, SURFACE_ROCKET_HEADING, type RocketHinges } from './rocket'
 import { spacePlanet, spaceRing } from './space-planets'
@@ -412,6 +412,7 @@ export class World {
     if (planet.id === 'venus') this.environment.add(venusRockField())
     if (planet.id === 'earth') this.environment.add(earthLakeSurface(), ...earthTreeField(planet))
     if (planet.id === 'mars') this.environment.add(marsRockField(planet))
+    if (planet.id === 'uranus') this.environment.add(uranusIceField())
     if (planet.id === 'neptune') {
       this.ocean = neptuneOcean()
       this.oceanSpray = neptuneSpray()

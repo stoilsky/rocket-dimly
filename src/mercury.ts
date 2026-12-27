@@ -82,8 +82,8 @@ export function mercuryTerrainRadius(direction: Vector3): number {
   return MERCURY_RADIUS + height * landingBlend
 }
 
-export function basePlanetGeometry(): BufferGeometry {
-  const sphere = new IcosahedronGeometry(1, 64)
+export function basePlanetGeometry(detail = 64): BufferGeometry {
+  const sphere = new IcosahedronGeometry(1, detail)
   sphere.deleteAttribute('normal')
   sphere.deleteAttribute('uv')
   const geometry = mergeVertices(sphere)

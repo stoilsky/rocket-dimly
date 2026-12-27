@@ -3,7 +3,7 @@ import { Matrix4, Mesh, MeshBasicMaterial, Quaternion, Raycaster, Vector3 } from
 import { GameState } from './gameplay'
 import { MERCURY_RADIUS, mercuryDirection, mercuryDistance, mercuryOrientation } from './mercury'
 import { PLANETS } from './planets'
-import { earthLakeSurface, earthTreeField, letterPosition, marsRockField, surfaceGeometry, surfaceRadius, venusRockField } from './planet-surface'
+import { earthLakeSurface, earthTreeField, letterPosition, marsRockField, surfaceGeometry, surfaceRadius, uranusIceField, venusRockField } from './planet-surface'
 
 describe('planet surfaces', () => {
   it('places letters far from the landing site and from one another on every globe', () => {
@@ -33,7 +33,7 @@ describe('planet surfaces', () => {
         const hit = new Raycaster(direction.clone().multiplyScalar(30), direction.clone().negate()).intersectObject(mesh)[0]
         expect(hit).toBeDefined()
         const hitDirection = hit.point.clone().normalize()
-        const tolerance = planet.id === 'venus' ? 0.1 : planet.id === 'earth' ? 0.12 : 0.06
+        const tolerance = planet.id === 'uranus' ? 0.16 : planet.id === 'venus' ? 0.1 : planet.id === 'earth' ? 0.12 : 0.06
         expect(Math.abs(hit.point.length() - surfaceRadius(planet, hitDirection)), `${planet.id} sample ${i}`).toBeLessThan(tolerance)
       }
       expect(surfaceRadius(planet, new Vector3(0, 1, 0))).toBe(MERCURY_RADIUS)
@@ -99,6 +99,35 @@ describe('planet surfaces', () => {
     }
     rocks.geometry.dispose()
     if (!Array.isArray(rocks.material)) rocks.material.dispose()
+  })
+
+  it('gives Uranus icy peaks, deep ravines, and scattered ice chunks', () => {
+    const uranus = PLANETS[6]
+    const landing = new Vector3(0, 1, 0)
+    expect(surfaceRadius(uranus, landing)).toBe(MERCURY_RADIUS)
+
+    const heights = Array.from({ length: 240 }, (_, index) => {
+      const y = 1 - 2 * (index + 0.5) / 240
+      const angle = index * 2.399963229728653
+      return surfaceRadius(uranus, new Vector3(Math.sqrt(1 - y * y) * Math.cos(angle), y, Math.sqrt(1 - y * y) * Math.sin(angle)))
+    })
+    expect(Math.max(...heights) - Math.min(...heights)).toBeGreaterThan(8)
+
+    const chunks = uranusIceField()
+    expect(chunks.name).toBe('uranus-ice-chunks')
+    expect(chunks.count).toBe(104)
+    expect(chunks.instanceColor).toBeDefined()
+    const matrix = new Matrix4()
+    const position = new Vector3()
+    for (let index = 0; index < chunks.count; index++) {
+      chunks.getMatrixAt(index, matrix)
+      matrix.decompose(position, new Quaternion(), new Vector3())
+      const direction = position.clone().normalize()
+      expect(position.length()).toBeGreaterThan(surfaceRadius(uranus, direction))
+      expect(mercuryDistance(direction, landing)).toBeGreaterThan(5)
+    }
+    chunks.geometry.dispose()
+    if (!Array.isArray(chunks.material)) chunks.material.dispose()
   })
 
   it('gives Earth hilly terrain, lake water surfaces, and a deterministic tree field', () => {

@@ -20,7 +20,7 @@ export const PLANETS: Planet[] = [
   { id: 'mars', name: 'Марс', color: '#d87757', ground: '#c86e54', sky: '#efb394', accent: '#97513e', mapX: 0.46, mapY: -0.15, notes: [57, 60, 64, 67, 65, 64, 60, 62], tempo: 100 },
   { id: 'jupiter', name: 'Юпитер', color: '#d7ad87', ground: '#d8ae8a', sky: '#ecd0ac', accent: '#ad745d', mapX: -0.62, mapY: -0.27, notes: [55, 59, 62, 67, 71, 67, 64, 62], tempo: 88 },
   { id: 'saturn', name: 'Сатурн', color: '#e2cb8d', ground: '#d5c18d', sky: '#f2dfb6', accent: '#a89468', mapX: 0.06, mapY: -0.55, notes: [62, 66, 69, 74, 78, 74, 69, 66], tempo: 96 },
-  { id: 'uranus', name: 'Уран', color: '#a5dedc', ground: '#a6d4cc', sky: '#d2ece9', accent: '#6aa6a9', mapX: 0.70, mapY: 0.35, notes: [64, 67, 71, 76, 79, 76, 71, 67], tempo: 108 },
+  { id: 'uranus', name: 'Уран', color: '#b9e4ed', ground: '#b9e4ed', sky: '#e3f7fa', accent: '#628ba5', mapX: 0.70, mapY: 0.35, notes: [64, 67, 71, 76, 79, 76, 71, 67], tempo: 108 },
   { id: 'neptune', name: 'Нептун', color: '#688bd1', ground: '#748fc1', sky: '#b6c8ec', accent: '#506ba6', mapX: -0.72, mapY: 0.43, notes: [59, 62, 66, 71, 74, 71, 66, 62], tempo: 90 },
 ]
 
