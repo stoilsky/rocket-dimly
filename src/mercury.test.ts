@@ -1,9 +1,73 @@
 import { describe, expect, it } from 'vitest'
 import { Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three'
-import { GameState } from './gameplay'
-import { MERCURY_RADIUS, mercuryDirection, mercuryDistance, mercuryGeometry, mercuryOrientation, mercuryTerrainRadius } from './mercury'
+import { GameState, predictMercuryMovement } from './gameplay'
+import { MERCURY_RADIUS, MercuryImpacts, mercuryDirection, mercuryDistance, mercuryGeometry, mercuryOrientation, mercuryTerrainRadius } from './mercury'
+import { IMPACT } from './impact-config'
 
 describe('Mercury', () => {
+  it('predicts steering, acceleration, turning and coasting without moving the explorer', () => {
+    for (const input of [{ x: 1, y: 0, held: false }, { x: 0, y: 0, held: false }]) {
+      const game = new GameState(0)
+      game.mercuryFrame.copy(mercuryOrientation(0, 12))
+      game.heading = 0.4
+      game.speed = 3
+      const start = game.mercuryFrame.clone()
+      const predicted = predictMercuryMovement(game.mercuryFrame, game.heading, game.speed, input, IMPACT.fall)
+      expect(game.mercuryFrame.angleTo(start)).toBeCloseTo(0)
+      for (let i = 0; i < 48; i++) game.update(input, 1 / 60)
+      expect(game.mercuryFrame.angleTo(predicted.frame)).toBeLessThan(0.00001)
+      expect(game.heading).toBeCloseTo(predicted.heading)
+    }
+  })
+
+  it('deforms the actual mesh and height sampler, then smoothly fills the oldest crater', () => {
+    const geometry = mercuryGeometry()
+    const impacts = new MercuryImpacts(geometry)
+    const direction = mercuryDirection(12, 6)
+    const original = mercuryTerrainRadius(direction)
+    impacts.add(direction)
+    expect(impacts.radius(direction)).toBeLessThan(original - 0.25)
+    const material = new MeshBasicMaterial()
+    const mesh = new Mesh(geometry, material)
+    const hit = new Raycaster(direction.clone().multiplyScalar(30), direction.clone().negate()).intersectObject(mesh)[0]
+    expect(Math.abs(hit.point.length() - impacts.radius(direction))).toBeLessThan(0.06)
+    const reference = geometry.clone()
+    reference.computeVertexNormals()
+    const normals = geometry.getAttribute('normal')
+    const expectedNormals = reference.getAttribute('normal')
+    for (let i = 0; i < normals.count; i++) {
+      expect(Math.abs(normals.getX(i) - expectedNormals.getX(i))).toBeLessThan(0.0001)
+      expect(Math.abs(normals.getY(i) - expectedNormals.getY(i))).toBeLessThan(0.0001)
+      expect(Math.abs(normals.getZ(i) - expectedNormals.getZ(i))).toBeLessThan(0.0001)
+    }
+    reference.dispose()
+    for (let i = 1; i < IMPACT.craterLimit; i++) impacts.add(mercuryDirection(12 + i * 4, 6))
+    impacts.prepare()
+    impacts.update(IMPACT.craterFill / 2)
+    const halfway = impacts.radius(direction)
+    expect(halfway).toBeGreaterThan(original - IMPACT.craterDepth)
+    expect(halfway).toBeLessThan(original)
+    impacts.update(IMPACT.craterFill)
+    expect(impacts.radius(direction)).toBeCloseTo(original, 2)
+    impacts.add(mercuryDirection(-12, -6))
+    geometry.dispose()
+    material.dispose()
+  })
+
+  it('moves away from an impact and restores steering after the short knockdown', () => {
+    const game = new GameState(0)
+    game.mercuryFrame.copy(mercuryOrientation(12, 0))
+    const start = new Vector3(0, 1, 0).applyQuaternion(game.mercuryFrame)
+    const impact = mercuryDirection(8, 0)
+    const before = mercuryDistance(start, impact)
+    game.knockBack(impact, IMPACT.knockbackDistance)
+    for (let i = 0; i < 16; i++) game.update({ x: 1, y: 0, held: false }, 0.05)
+    const end = new Vector3(0, 1, 0).applyQuaternion(game.mercuryFrame)
+    expect(mercuryDistance(end, impact)).toBeGreaterThan(before + 1.4)
+    expect(game.impactKnockdown).toBeUndefined()
+    game.update({ x: 1, y: 0, held: false }, 0.05)
+    expect(game.speed).toBeGreaterThan(0)
+  })
   it('generates repeatable, cratered terrain with a clear landing area', () => {
     const landing = mercuryDirection(0, 0)
     const crater = new Vector3(0.7, 0.55, 0.45).normalize()

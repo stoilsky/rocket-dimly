@@ -5,6 +5,7 @@ import { HingeSounds, type Hinge } from './hinge-sounds'
 import { renderPlanetTheme, type AudioTheme } from './planet-themes'
 import type { RocketHinges } from '../rocket'
 import { isSyllable } from '../syllables'
+import { IMPACT } from '../impact-config'
 
 interface HingeMotor {
   motor: OscillatorNode
@@ -21,6 +22,7 @@ export class Sound {
   private hingeNoise?: AudioBuffer
   private waveNoise?: AudioBuffer
   private snowNoise?: AudioBuffer
+  private asteroidVoice?: { oscillator: OscillatorNode; gain: GainNode }
   private readonly hingeMotors = new Map<Hinge, HingeMotor>()
   private voice?: HTMLAudioElement
   private voiceFinish?: () => void
@@ -197,6 +199,7 @@ export class Sound {
       const samples = this.waveNoise.getChannelData(0)
       for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1
     }
+
     const splash = context.createBufferSource()
     const filter = context.createBiquadFilter()
     const splashGain = context.createGain()
@@ -225,6 +228,57 @@ export class Sound {
     thud.addEventListener('ended', () => { thud.disconnect(); thudGain.disconnect() }, { once: true })
     thud.start(now + 0.08)
     thud.stop(now + 0.4)
+  }
+
+  asteroidWhistle(): void {
+    if (!this.context || !this.master || this.muted) return
+    this.stopAsteroidWhistle()
+    const now = this.context.currentTime
+    const oscillator = this.context.createOscillator()
+    const gain = this.context.createGain()
+    oscillator.type = 'sine'
+    oscillator.frequency.setValueAtTime(900, now)
+    oscillator.frequency.exponentialRampToValueAtTime(320, now + IMPACT.fall)
+    gain.gain.setValueAtTime(0.0001, now)
+    gain.gain.exponentialRampToValueAtTime(0.025, now + 0.15)
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + IMPACT.fall)
+    oscillator.connect(gain).connect(this.master)
+    const voice = { oscillator, gain }
+    this.asteroidVoice = voice
+    oscillator.addEventListener('ended', () => {
+      if (this.asteroidVoice === voice) this.asteroidVoice = undefined
+      oscillator.disconnect()
+      gain.disconnect()
+    }, { once: true })
+    oscillator.start(now)
+    oscillator.stop(now + IMPACT.fall)
+  }
+
+  stopAsteroidWhistle(): void {
+    if (!this.context || !this.asteroidVoice) return
+    const { oscillator, gain } = this.asteroidVoice
+    this.asteroidVoice = undefined
+    const now = this.context.currentTime
+    gain.gain.cancelScheduledValues(now)
+    gain.gain.setTargetAtTime(0, now, 0.01)
+    oscillator.stop(now + 0.05)
+  }
+
+  asteroidBoom(): void {
+    if (!this.context || !this.master || this.muted) return
+    const now = this.context.currentTime
+    const oscillator = this.context.createOscillator()
+    const gain = this.context.createGain()
+    oscillator.type = 'sine'
+    oscillator.frequency.setValueAtTime(140, now)
+    oscillator.frequency.exponentialRampToValueAtTime(48, now + 0.35)
+    gain.gain.setValueAtTime(0.0001, now)
+    gain.gain.exponentialRampToValueAtTime(0.09, now + 0.025)
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + IMPACT.boomDuration)
+    oscillator.connect(gain).connect(this.master)
+    oscillator.addEventListener('ended', () => { oscillator.disconnect(); gain.disconnect() }, { once: true })
+    oscillator.start(now)
+    oscillator.stop(now + IMPACT.boomDuration)
   }
 
   private hinge(hinge: Hinge, speed: number): void {
@@ -424,6 +478,7 @@ export class Sound {
     if (this.muted) {
       this.stopVoice()
       this.stopHinges()
+      this.stopAsteroidWhistle()
     }
     return this.muted
   }

@@ -4,6 +4,7 @@ import { Fuel } from './fuel'
 import { Quaternion, Vector3 } from 'three'
 import { MERCURY_RADIUS, mercuryDistance, mercuryOrientation } from './mercury'
 import { NEPTUNE_IMPACT_THRESHOLD, neptuneCurrent, neptuneSwell } from './neptune'
+import { IMPACT } from './impact-config'
 
 export type Phase = 'ready' | 'countdown' | 'takeoff' | 'space' | 'landing' | 'deploy' | 'explore'
 export type GameEvent = { type: 'number'; value: number } | { type: 'launch' | 'abort' | 'space' | 'land' | 'explore' | 'ready' | 'fuel-needed' | 'wave-impact' }
@@ -21,6 +22,13 @@ export interface WaveKnockdown {
   direction: Vector3
 }
 
+export interface ImpactKnockdown {
+  elapsed: number
+  direction: Vector3
+  startFrame: Quaternion
+  rotation: Quaternion
+}
+
 function steer(heading: number, speed: number, input: Input, dt: number, maxSpeed: number): { heading: number; speed: number } {
   const magnitude = Math.min(1, Math.hypot(input.x, input.y))
   if (magnitude > 0.01) {
@@ -33,6 +41,26 @@ function steer(heading: number, speed: number, input: Input, dt: number, maxSpee
   const target = magnitude * maxSpeed
   speed += (target - speed) * (1 - Math.exp(-(target > speed ? 3.2 : 4.5) * dt))
   return { heading, speed }
+}
+
+export function predictMercuryMovement(frame: Quaternion, heading: number, speed: number, input: Input, duration: number): { frame: Quaternion; heading: number } {
+  const predicted = frame.clone()
+  const axis = new Vector3()
+  const rotation = new Quaternion()
+  let remaining = duration
+  while (remaining > 0) {
+    const dt = Math.min(1 / 60, remaining)
+    const steering = steer(heading, speed, input, dt, 5.2)
+    heading = steering.heading
+    speed = steering.speed
+    const distance = speed * dt
+    if (distance > 0) {
+      axis.set(Math.cos(heading), 0, -Math.sin(heading))
+      predicted.multiply(rotation.setFromAxisAngle(axis, distance / MERCURY_RADIUS)).normalize()
+    }
+    remaining -= dt
+  }
+  return { frame: predicted, heading }
 }
 
 export class GameState {
@@ -54,6 +82,13 @@ export class GameState {
   leftRocket = false
   orbitTime = 0
   waveKnockdown?: WaveKnockdown
+  impactKnockdown?: ImpactKnockdown
+  private readonly impactMotion: ImpactKnockdown = {
+    elapsed: 0, direction: new Vector3(), startFrame: new Quaternion(), rotation: new Quaternion(),
+  }
+  private readonly impactUp = new Vector3()
+  private readonly impactAxis = new Vector3()
+  private readonly impactRotation = new Quaternion()
   private waveActive = false
   private spaceArmed = false
   private readyArmed = true
@@ -81,6 +116,7 @@ export class GameState {
     this.speed = 0
     this.leftRocket = false
     this.waveKnockdown = undefined
+    this.impactKnockdown = undefined
     this.waveActive = false
   }
 
@@ -92,6 +128,18 @@ export class GameState {
     return true
   }
 
+  knockBack(impact: Vector3, distance: number): void {
+    const up = this.impactUp.set(0, 1, 0).applyQuaternion(this.mercuryFrame)
+    const motion = this.impactMotion
+    motion.elapsed = 0
+    motion.direction.copy(up).multiplyScalar(up.dot(impact)).sub(impact).normalize()
+    this.impactAxis.crossVectors(up, motion.direction).normalize()
+    motion.startFrame.copy(this.mercuryFrame)
+    motion.rotation.setFromAxisAngle(this.impactAxis, distance / MERCURY_RADIUS)
+    this.impactKnockdown = motion
+    this.speed = 0
+  }
+
   update(input: Input, dt: number): GameEvent[] {
     this.orbitTime += dt
     const events: GameEvent[] = []
@@ -99,6 +147,7 @@ export class GameState {
       this.waveKnockdown = undefined
       this.waveActive = false
     }
+    if (this.phase !== 'explore' || PLANETS[this.planet].id !== 'mercury') this.impactKnockdown = undefined
     if (this.arrivalDeploymentTimer !== undefined) {
       if (this.phase === 'deploy' || this.phase === 'explore' || this.phase === 'ready') {
         this.arrivalDeploymentTimer += dt
@@ -212,6 +261,15 @@ export class GameState {
         events.push({ type: 'explore' })
       }
     } else {
+      if (this.impactKnockdown) {
+        const knockdown = this.impactKnockdown
+        knockdown.elapsed = Math.min(IMPACT.knockdown, knockdown.elapsed + dt)
+        const travel = Math.min(1, knockdown.elapsed / IMPACT.knockbackTravel)
+        this.impactRotation.identity().slerp(knockdown.rotation, 1 - (1 - travel) ** 2)
+        this.mercuryFrame.copy(knockdown.startFrame).premultiply(this.impactRotation).normalize()
+        if (knockdown.elapsed >= IMPACT.knockdown) this.impactKnockdown = undefined
+        return events
+      }
       if (this.waveKnockdown) {
         this.waveKnockdown.elapsed += dt
         if (this.waveKnockdown.elapsed >= WAVE_KNOCKDOWN_DURATION) this.waveKnockdown = undefined

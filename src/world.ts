@@ -14,6 +14,8 @@ import { createSun, type SunModel } from './sun'
 import { neptuneOcean, neptuneSpray, neptuneSwell } from './neptune'
 import { UranusTracks, uranusSnowfall } from './uranus-snow'
 import { JupiterStorm, jupiterSurfaceMaterial } from './jupiter'
+import { MercuryImpactEvent } from './mercury-impact'
+import type { Input } from './input'
 
 interface Collectable { value: string; index: number; x: number; z: number; object: THREE.Group; collected: boolean }
 
@@ -216,8 +218,13 @@ export class World {
   private tracks?: UranusTracks
   private jupiterStorm?: JupiterStorm
   private jupiterSurfaceTime?: { value: number }
+  private mercuryImpact?: MercuryImpactEvent
+  private impactPickups: THREE.Vector3[] = []
   onSnowStep?: () => void
   onLightning?: () => void
+  onImpactFall?: () => void
+  onImpact?: () => void
+  onImpactCancel?: () => void
   private spaceRocket = new THREE.Group()
   private spaceRocketBody!: THREE.Group
   private spaceSun?: SunModel
@@ -396,6 +403,8 @@ export class World {
     this.oceanSpray = undefined
     this.jupiterStorm = undefined
     this.jupiterSurfaceTime = undefined
+    this.mercuryImpact = undefined
+    this.impactPickups = []
     this.tracks?.dispose()
     this.tracks = undefined
     if (this.snowfall) {
@@ -426,6 +435,13 @@ export class World {
     }))
     surface.receiveShadow = true
     this.environment.add(surface)
+    if (planet.id === 'mercury') {
+      this.mercuryImpact = new MercuryImpactEvent(surface.geometry)
+      this.mercuryImpact.onFall = () => this.onImpactFall?.()
+      this.mercuryImpact.onImpact = () => this.onImpact?.()
+      this.mercuryImpact.onCancel = () => this.onImpactCancel?.()
+      this.environment.add(this.mercuryImpact.object)
+    }
     const base = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 2.7, 0.15, 48), material('#d9d3bb'))
     base.position.y = 0.03
     base.receiveShadow = true
@@ -434,7 +450,8 @@ export class World {
     mark.rotation.x = Math.PI / 2
     mark.position.y = 0.12
     this.environment.add(mark)
-    for (const object of this.environment.children.slice(1)) this.placeOnSurface(object)
+    this.placeOnSurface(base)
+    this.placeOnSurface(mark)
     if (planet.id === 'venus') this.environment.add(venusRockField())
     if (planet.id === 'earth') this.environment.add(earthLakeSurface(), ...earthTreeField(planet))
     if (planet.id === 'mars') this.environment.add(marsRockField(planet))
@@ -459,13 +476,30 @@ export class World {
   private placeOnSurface(object: THREE.Object3D): void {
     const direction = mercuryDirection(object.position.x, object.position.z)
     const elevation = object.position.y
-    object.position.copy(direction).multiplyScalar(surfaceRadius(PLANETS[this.planetIndex], direction) + elevation)
+    object.position.copy(direction).multiplyScalar(this.surfaceHeight(direction) + elevation)
     object.quaternion.premultiply(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction))
+  }
+
+  private surfaceHeight(direction: THREE.Vector3): number {
+    return this.mercuryImpact?.terrain.radius(direction) ?? surfaceRadius(PLANETS[this.planetIndex], direction)
+  }
+
+  updateImpacts(state: GameState, dt: number, enabled: boolean, input: Input): boolean {
+    const impact = this.mercuryImpact
+    if (!impact) return false
+    const wasStopped = impact.hitStop
+    impact.update(state, dt, enabled, this.impactPickups, input)
+    return wasStopped || impact.hitStop
+  }
+
+  debugImpact(state: GameState, input: Input): void {
+    if (!document.hidden) this.mercuryImpact?.trigger(state, this.impactPickups, input)
   }
 
   private buildFuel(state: GameState): void {
     for (const item of this.collectables) { this.environment.remove(item.object); disposeObject(item.object) }
     this.collectables = []
+    this.impactPickups = []
     state.fuel.required.forEach((character, i) => {
       const { x, z } = letterPosition(i, state.fuel.required.length, state.planet)
       const group = new THREE.Group()
@@ -484,6 +518,7 @@ export class World {
       this.placeOnSurface(group)
       this.environment.add(group)
       this.collectables.push({ value: character, index: i, x, z, object: group, collected })
+      this.impactPickups.push(mercuryDirection(x, z))
     })
   }
 
@@ -571,9 +606,9 @@ export class World {
     const storm = this.jupiterStorm?.update(elapsed, roverDirection,
       this.collectables.map((item) => mercuryDirection(item.x, item.z)), state.phase === 'explore')
     this.rocketDistance = mercuryDistance(roverDirection, new THREE.Vector3(0, 1, 0))
-    const terrainRadius = surfaceRadius(PLANETS[state.planet], roverDirection)
+    const terrainRadius = this.surfaceHeight(roverDirection)
     const mercuryPoint = (direction: THREE.Vector3, height: number): THREE.Vector3 =>
-      direction.clone().multiplyScalar(surfaceRadius(PLANETS[state.planet], direction) + height).applyQuaternion(inverseFrame).sub(new THREE.Vector3(0, terrainRadius, 0))
+      direction.clone().multiplyScalar(this.surfaceHeight(direction) + height).applyQuaternion(inverseFrame).sub(new THREE.Vector3(0, terrainRadius, 0))
     const transformMercuryObject = (object: THREE.Object3D): void => {
       const direction = mercuryDirection(object.position.x, object.position.z)
       object.position.copy(mercuryPoint(direction, object.position.y))
@@ -634,12 +669,17 @@ export class World {
         if (this.tracks?.step(mercuryFrame, state.phase === 'deploy' ? ASTRONAUT_EXIT_HEADING : state.heading, side)) {
           this.onSnowStep?.()
         }
-      }, storm)
+      }, storm, state.impactKnockdown, (direction) => this.surfaceHeight(direction))
     this.astronauts.dust.quaternion.copy(inverseFrame)
     this.astronauts.dust.position.set(0, -terrainRadius, 0)
     const focusY = state.phase === 'takeoff' ? Math.min(8, this.rocket.position.y * 0.3) : 1
     this.camera.position.set(24, focusY + 27, 24)
     this.camera.lookAt(0, focusY, 0)
+    const shake = this.mercuryImpact?.shake ?? 0
+    if (shake > 0) {
+      this.camera.position.x += Math.sin(elapsed * 53) * shake * 0.18
+      this.camera.position.y += Math.sin(elapsed * 67) * shake * 0.1
+    }
     this.onboardTakeoff = state.phase === 'takeoff' && state.timer >= TAKEOFF_DURATION * 0.5
     if (this.onboardTakeoff) {
       this.takeoffCamera.position.copy(new THREE.Vector3(1.8, 7, 0).applyQuaternion(this.rocket.quaternion)).add(this.rocket.position)

@@ -1,7 +1,8 @@
 import * as THREE from 'three'
 import { MERCURY_RADIUS } from './mercury'
 import type { Planet } from './planets'
-import { WAVE_KNOCKDOWN_DURATION, type WaveKnockdown } from './gameplay'
+import { WAVE_KNOCKDOWN_DURATION, type ImpactKnockdown, type WaveKnockdown } from './gameplay'
+import { IMPACT } from './impact-config'
 import { surfaceRadius } from './planet-surface'
 import { NEPTUNE_IMPACT_THRESHOLD, NEPTUNE_WATER_DEPTH } from './neptune'
 
@@ -72,6 +73,10 @@ export class Astronauts {
   private waveActive = false
   private impactAt = -Infinity
   private waterRings: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>[] = []
+  private readonly impactDirection = new THREE.Vector3()
+  private readonly impactAxis = new THREE.Vector3()
+  private readonly impactInverse = new THREE.Quaternion()
+  private readonly up = new THREE.Vector3(0, 1, 0)
 
   constructor() {
     const visual = new THREE.Group()
@@ -107,10 +112,10 @@ export class Astronauts {
     }
   }
 
-  update(elapsed: number, speed: number, heading: number, frame: THREE.Quaternion, planet: Planet, visible: boolean, waveSplash = 0, knockdown?: WaveKnockdown, onStep?: (side: number) => void, storm?: { lift: number; spin: number; tingle: number }): void {
+  update(elapsed: number, speed: number, heading: number, frame: THREE.Quaternion, planet: Planet, visible: boolean, waveSplash = 0, knockdown?: WaveKnockdown, onStep?: (side: number) => void, storm?: { lift: number; spin: number; tingle: number }, impact?: ImpactKnockdown, terrainHeight?: (direction: THREE.Vector3) => number): void {
     const dt = Math.max(0, Math.min(0.1, elapsed - this.lastElapsed))
     this.lastElapsed = elapsed
-    const walking = visible && !knockdown && speed > 0.08
+    const walking = visible && !knockdown && !impact && speed > 0.08
     if (walking) {
       const previousStep = Math.floor((this.stride + Math.PI / 2) / Math.PI)
       this.stride += dt * Math.min(speed, 5.2) * 2.4
@@ -136,6 +141,21 @@ export class Astronauts {
       const axis = new THREE.Vector3(direction.z, 0, -direction.x)
       if (axis.lengthSq() > 0.000001) this.explorer.body.quaternion.setFromAxisAngle(axis.normalize(), angle)
       this.explorer.body.position.y += (0.38 + NEPTUNE_WATER_DEPTH + waveSplash * 1.8) * Math.sin(angle)
+      this.explorer.arms[0].rotation.z = -0.75 * fall * recovery
+      this.explorer.arms[1].rotation.z = 0.75 * fall * recovery
+    } else if (visible && planet.id === 'mercury' && impact) {
+      const fall = THREE.MathUtils.smoothstep(impact.elapsed, 0, IMPACT.fallPose)
+      const recovery = 1 - THREE.MathUtils.smoothstep(impact.elapsed, IMPACT.recoveryStart, IMPACT.knockdown)
+      const angle = Math.PI / 2 * fall * recovery
+      const direction = this.impactDirection.copy(impact.direction).applyQuaternion(this.impactInverse.copy(frame).invert())
+      const facing = Math.atan2(-direction.x, -direction.z)
+      this.object.rotation.y = facing
+      direction.applyAxisAngle(this.up, -facing)
+      const axis = this.impactAxis.set(direction.z, 0, -direction.x).normalize()
+      this.explorer.body.quaternion.setFromAxisAngle(axis, angle)
+      const arc = Math.sin(Math.PI * Math.min(1, impact.elapsed / IMPACT.knockbackTravel)) * IMPACT.knockbackArc
+      const hop = Math.sin(Math.PI * THREE.MathUtils.clamp((impact.elapsed - IMPACT.recoveryStart) / (IMPACT.knockdown - IMPACT.recoveryStart), 0, 1)) * IMPACT.recoveryHop
+      this.explorer.body.position.y += 0.48 * Math.sin(angle) + arc + hop
       this.explorer.arms[0].rotation.z = -0.75 * fall * recovery
       this.explorer.arms[1].rotation.z = 0.75 * fall * recovery
     } else {
@@ -180,7 +200,7 @@ export class Astronauts {
       const side = Math.sin(this.stride) > 0 ? -0.19 : 0.19
       const offset = new THREE.Vector3(side, 0, -0.45).applyAxisAngle(new THREE.Vector3(0, 1, 0), heading)
       const direction = new THREE.Vector3(offset.x / MERCURY_RADIUS, 1, offset.z / MERCURY_RADIUS).normalize().applyQuaternion(frame)
-      puff.position.copy(direction).multiplyScalar(surfaceRadius(planet, direction) + (planet.id === 'neptune' ? NEPTUNE_WATER_DEPTH : 0.08))
+      puff.position.copy(direction).multiplyScalar((terrainHeight?.(direction) ?? surfaceRadius(planet, direction)) + (planet.id === 'neptune' ? NEPTUNE_WATER_DEPTH : 0.08))
       puff.mesh.material.color.set(planet.id === 'neptune' ? '#b5eff6' : planet.ground)
       if (planet.id !== 'neptune') puff.mesh.material.color.lerp(new THREE.Color('#ead9bf'), 0.35)
       puff.born = elapsed

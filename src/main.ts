@@ -55,6 +55,9 @@ const sound = new Sound(PLANETS[game.planet])
 const world = new World(element('#view'))
 world.onSnowStep = () => { if (!document.hidden) sound.snowStep() }
 world.onLightning = () => { if (!document.hidden) sound.lightningCrackle() }
+world.onImpactFall = () => { if (!document.hidden) sound.asteroidWhistle() }
+world.onImpact = () => { if (!document.hidden) sound.asteroidBoom() }
+world.onImpactCancel = () => sound.stopAsteroidWhistle()
 const status = element('#status')
 const title = element('#status-title')
 const eyebrow = element('#status-eyebrow')
@@ -96,6 +99,7 @@ window.addEventListener('keydown', (event) => {
   if (import.meta.env.DEV && event.code === 'KeyF' && !event.repeat) {
     game.fuel.required.forEach((_, index) => game.fuel.collect(index))
   }
+  if (import.meta.env.DEV && event.code === 'KeyI' && !event.repeat) world.debugImpact(game, input.read())
 })
 window.addEventListener('pointerdown', unlock, { once: true })
 launchButton.addEventListener('pointerdown', (event) => {
@@ -119,6 +123,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     suspendCountdown()
     sound.stopHinges()
+    sound.stopAsteroidWhistle()
   }
 })
 
@@ -219,7 +224,8 @@ function frame(now: number): void {
   const controls = input.read()
   if (!audioStarted && (controls.held || Math.hypot(controls.x, controls.y) > 0)) unlock()
   if (controls.held || Math.hypot(controls.x, controls.y) > 0.1) lastActivity = elapsed
-  for (const event of game.update(controls, dt)) handleEvent(event)
+  const hitStop = world.updateImpacts(game, dt, !document.hidden, controls)
+  for (const event of game.update(controls, hitStop ? 0 : dt)) handleEvent(event)
   const deploymentTimer = game.arrivalDeploymentTimer
   const soundPhase = deploymentTimer !== undefined && (game.phase === 'deploy' || game.phase === 'explore' || game.phase === 'ready')
     ? 'deploy' : game.phase
