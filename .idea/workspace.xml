@@ -4,11 +4,13 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="5548cf9a-c02f-4166-988b-de47f734e1ff" name="Changes" comment="add Uranus terrain generation with icy peaks and implement related ice chunk mechanics">
-      <change beforePath="$PROJECT_DIR$/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/README.md" afterDir="false" />
+    <list default="true" id="5548cf9a-c02f-4166-988b-de47f734e1ff" name="Changes" comment="add snowfall mechanics and footprints for Uranus exploration">
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/astronauts.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/astronauts.ts" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/audio/sound.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/audio/sound.ts" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/main.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/planet-sky.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/planet-sky.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/planet-surface.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/planet-surface.ts" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/world.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/world.ts" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/tests/game.e2e.ts" beforeDir="false" afterPath="$PROJECT_DIR$/tests/game.e2e.ts" afterDir="false" />
     </list>
@@ -39,23 +41,23 @@
 }</component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.5943514204980496" />
-      <entry key="MS500" value="2.9225001604024445" />
-      <entry key="S2" value="5.389657143599277" />
-      <entry key="S5" value="12.596545101303015" />
-      <entry key="S10" value="29.50211978030958" />
-      <entry key="S30" value="74.80569444415286" />
-      <entry key="S60" value="103.92112156006094" />
-      <entry key="M2" value="140.91571368882038" />
-      <entry key="M5" value="249.07282457051116" />
-      <entry key="M10" value="423.18551881918967" />
-      <entry key="M15" value="550.2017722286382" />
-      <entry key="M30" value="753.9116472784573" />
-      <entry key="H1" value="900.7629525125325" />
-      <entry key="H2" value="989.7118652017173" />
-      <entry key="H4" value="1045.400423900876" />
-      <entry key="D1" value="2944.892872608449" />
-      <entry key="W1" value="8957.974498149095" />
+      <entry key="MS100" value="1.7675708584754994" />
+      <entry key="MS500" value="6.50461892178959" />
+      <entry key="S2" value="13.409772615777383" />
+      <entry key="S5" value="16.389856460495068" />
+      <entry key="S10" value="17.620571284401745" />
+      <entry key="S30" value="18.522333666688443" />
+      <entry key="S60" value="18.758943118063705" />
+      <entry key="M2" value="19.015739285877352" />
+      <entry key="M5" value="34.48632189525741" />
+      <entry key="M10" value="124.66284308719511" />
+      <entry key="M15" value="237.18120791391488" />
+      <entry key="M30" value="493.76298827767494" />
+      <entry key="H1" value="733.8089188315777" />
+      <entry key="H2" value="900.6551191458601" />
+      <entry key="H4" value="1005.6831312041518" />
+      <entry key="D1" value="2935.657200391015" />
+      <entry key="W1" value="8964.653945249273" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
@@ -67,33 +69,33 @@
       <entry key="S60" value="0.0" />
       <entry key="M2" value="0.0" />
       <entry key="M5" value="0.0" />
-      <entry key="M10" value="7.84317374045558E-171" />
-      <entry key="M15" value="3.9475522798770386E-114" />
-      <entry key="M30" value="1.9868448051839826E-57" />
-      <entry key="H1" value="4.4574138681666374E-29" />
-      <entry key="H2" value="6.696429045345352E-15" />
-      <entry key="H4" value="9.065567392711387E-8" />
-      <entry key="D1" value="0.21050681473448482" />
-      <entry key="W1" value="3.167386504480309" />
+      <entry key="M10" value="1.9587693940203962E-171" />
+      <entry key="M15" value="1.5655088953899958E-114" />
+      <entry key="M30" value="1.2512029792938393E-57" />
+      <entry key="H1" value="3.5372428081999814E-29" />
+      <entry key="H2" value="5.965326620063538E-15" />
+      <entry key="H4" value="8.556387977861522E-8" />
+      <entry key="D1" value="0.20848848466967376" />
+      <entry key="W1" value="3.163030176331289" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="1.57240032088399" />
-      <entry key="MS500" value="2.9141635477169063" />
-      <entry key="S2" value="5.385577263861954" />
-      <entry key="S5" value="12.592462414951738" />
-      <entry key="S10" value="29.497257328153623" />
-      <entry key="S30" value="74.80156961006622" />
-      <entry key="S60" value="103.91823984005207" />
-      <entry key="M2" value="140.91373594133634" />
-      <entry key="M5" value="249.07140207519402" />
-      <entry key="M10" value="423.1842735490111" />
-      <entry key="M15" value="550.2006718565667" />
-      <entry key="M30" value="753.9108746726273" />
-      <entry key="H1" value="900.7624844856351" />
-      <entry key="H2" value="989.7116061962362" />
-      <entry key="H4" value="1045.4002867017775" />
-      <entry key="D1" value="2945.1033103586387" />
-      <entry key="W1" value="8961.141844986034" />
+      <entry key="MS100" value="1.731220735145673" />
+      <entry key="MS500" value="6.478638764927397" />
+      <entry key="S2" value="13.396762801130201" />
+      <entry key="S5" value="16.383516111717196" />
+      <entry key="S10" value="17.61716440679477" />
+      <entry key="S30" value="18.521139962788535" />
+      <entry key="S60" value="18.758338628344735" />
+      <entry key="M2" value="19.015433182679274" />
+      <entry key="M5" value="34.48611103103798" />
+      <entry key="M10" value="124.66247094166158" />
+      <entry key="M15" value="237.18073074783462" />
+      <entry key="M30" value="493.76248133344006" />
+      <entry key="H1" value="733.8085372198399" />
+      <entry key="H2" value="900.6548833162814" />
+      <entry key="H4" value="1005.6829991599898" />
+      <entry key="D1" value="2935.8656200481364" />
+      <entry key="W1" value="8967.816935751882" />
     </decayedShown>
   </component>
   <component name="ProjectColorInfo">{
@@ -458,14 +460,21 @@
       <option name="project" value="LOCAL" />
       <updated>1798383920507</updated>
     </task>
-    <option name="localTasksCounter" value="36" />
+    <task id="LOCAL-00036" summary="add snowfall mechanics and footprints for Uranus exploration">
+      <option name="closed" value="true" />
+      <created>1798384139777</created>
+      <option name="number" value="00036" />
+      <option name="presentableId" value="LOCAL-00036" />
+      <option name="project" value="LOCAL" />
+      <updated>1798384139777</updated>
+    </task>
+    <option name="localTasksCounter" value="37" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
     <option name="version" value="3" />
   </component>
   <component name="VcsManagerConfiguration">
-    <MESSAGE value="enhance planet rendering with procedural textures and implement ring geometry for space planets" />
     <MESSAGE value="refactor planet handling to support dynamic rendering and improve surface interactions" />
     <MESSAGE value="add dynamic rendering for space and planetary skies with animated rings and moons" />
     <MESSAGE value="update guide visibility logic to include returning to rocket condition and adjust target calculation" />
@@ -490,6 +499,7 @@
     <MESSAGE value="add Neptune wave mechanics to astronaut behavior and implement related tests" />
     <MESSAGE value="add wave impact audio and related gameplay events for Neptune exploration" />
     <MESSAGE value="add Uranus terrain generation with icy peaks and implement related ice chunk mechanics" />
-    <option name="LAST_COMMIT_MESSAGE" value="add Uranus terrain generation with icy peaks and implement related ice chunk mechanics" />
+    <MESSAGE value="add snowfall mechanics and footprints for Uranus exploration" />
+    <option name="LAST_COMMIT_MESSAGE" value="add snowfall mechanics and footprints for Uranus exploration" />
   </component>
 </project>

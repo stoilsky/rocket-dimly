@@ -13,6 +13,7 @@ import { spacePlanet, spaceRing } from './space-planets'
 import { createSun, type SunModel } from './sun'
 import { neptuneOcean, neptuneSpray, neptuneSwell } from './neptune'
 import { UranusTracks, uranusSnowfall } from './uranus-snow'
+import { JupiterStorm, jupiterSurfaceMaterial } from './jupiter'
 
 interface Collectable { value: string; index: number; x: number; z: number; object: THREE.Group; collected: boolean }
 
@@ -108,14 +109,14 @@ function disposeObject(root: THREE.Object3D): void {
   })
 }
 
-function label(text: string): THREE.Sprite {
+function label(text: string, darkOutline = false): THREE.Sprite {
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = 256
   const context = canvas.getContext('2d')
   if (!context) throw new Error('Canvas text rendering is unavailable')
   context.fillStyle = '#fff8df'
-  context.strokeStyle = '#8b6555'
-  context.lineWidth = 12
+  context.strokeStyle = darkOutline ? '#342b36' : '#8b6555'
+  context.lineWidth = darkOutline ? 20 : 12
   context.lineJoin = 'round'
   context.font = 'bold 190px system-ui, sans-serif'
   context.textAlign = 'center'
@@ -211,7 +212,10 @@ export class World {
   private oceanSpray?: ReturnType<typeof neptuneSpray>
   private snowfall?: ReturnType<typeof uranusSnowfall>
   private tracks?: UranusTracks
+  private jupiterStorm?: JupiterStorm
+  private jupiterSurfaceTime?: { value: number }
   onSnowStep?: () => void
+  onLightning?: () => void
   private spaceRocket = new THREE.Group()
   private spaceRocketBody!: THREE.Group
   private spaceSun?: SunModel
@@ -383,6 +387,8 @@ export class World {
     this.planetIndex = index
     this.ocean = undefined
     this.oceanSpray = undefined
+    this.jupiterStorm = undefined
+    this.jupiterSurfaceTime = undefined
     this.tracks?.dispose()
     this.tracks = undefined
     if (this.snowfall) {
@@ -406,7 +412,9 @@ export class World {
   }
 
   private buildTerrain(planet: Planet): void {
-    const surface = new THREE.Mesh(surfaceGeometry(planet), new THREE.MeshStandardMaterial({
+    const jupiterSurface = planet.id === 'jupiter' ? jupiterSurfaceMaterial() : undefined
+    this.jupiterSurfaceTime = jupiterSurface?.time
+    const surface = new THREE.Mesh(surfaceGeometry(planet), jupiterSurface?.material ?? new THREE.MeshStandardMaterial({
       color: planet.id === 'mercury' ? planet.ground : '#ffffff', roughness: 0.95, vertexColors: true,
     }))
     surface.receiveShadow = true
@@ -423,6 +431,11 @@ export class World {
     if (planet.id === 'venus') this.environment.add(venusRockField())
     if (planet.id === 'earth') this.environment.add(earthLakeSurface(), ...earthTreeField(planet))
     if (planet.id === 'mars') this.environment.add(marsRockField(planet))
+    if (planet.id === 'jupiter') {
+      this.jupiterStorm = new JupiterStorm()
+      this.jupiterStorm.onCrackle = () => this.onLightning?.()
+      this.environment.add(this.jupiterStorm.object)
+    }
     if (planet.id === 'uranus') {
       this.tracks = new UranusTracks(surface.geometry)
       this.snowfall = uranusSnowfall()
@@ -452,7 +465,7 @@ export class World {
       const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.1, 0.45, 24), material('#f4d28a'))
       pedestal.position.y = 0.25
       pedestal.castShadow = true
-      const sprite = label(character.toUpperCase())
+      const sprite = label(character.toUpperCase(), PLANETS[state.planet].id === 'jupiter')
       sprite.position.y = 2.1
       sprite.scale.set(3.2, 3.2, 1)
       const glow = new THREE.Mesh(new THREE.SphereGeometry(1.25, 16, 12), new THREE.MeshBasicMaterial({ color: '#ffe99a', transparent: true, opacity: 0.18, depthWrite: false }))
@@ -547,6 +560,9 @@ export class World {
     const inverseFrame = mercuryFrame.clone().invert()
     this.oceanSpray?.update(state.orbitTime, mercuryFrame)
     const roverDirection = new THREE.Vector3(0, 1, 0).applyQuaternion(mercuryFrame)
+    if (this.jupiterSurfaceTime) this.jupiterSurfaceTime.value = elapsed
+    const storm = this.jupiterStorm?.update(elapsed, roverDirection,
+      this.collectables.map((item) => mercuryDirection(item.x, item.z)), state.phase === 'explore')
     this.rocketDistance = mercuryDistance(roverDirection, new THREE.Vector3(0, 1, 0))
     const terrainRadius = surfaceRadius(PLANETS[state.planet], roverDirection)
     const mercuryPoint = (direction: THREE.Vector3, height: number): THREE.Vector3 =>
@@ -610,7 +626,7 @@ export class World {
         if (this.tracks?.step(mercuryFrame, state.phase === 'deploy' ? ASTRONAUT_EXIT_HEADING : state.heading, side)) {
           this.onSnowStep?.()
         }
-      })
+      }, storm)
     this.astronauts.dust.quaternion.copy(inverseFrame)
     this.astronauts.dust.position.set(0, -terrainRadius, 0)
     const focusY = state.phase === 'takeoff' ? Math.min(8, this.rocket.position.y * 0.3) : 1
@@ -659,7 +675,7 @@ export class World {
       if (state.phase === 'explore' && !item.collected && distanceToCollectable(item) < 1.8) {
         item.collected = true
         item.object.visible = false
-        const flying = label(item.value.toUpperCase())
+        const flying = label(item.value.toUpperCase(), PLANETS[state.planet].id === 'jupiter')
         const start = new THREE.Vector3(item.x, 2.1, item.z)
         this.scene.add(flying)
         this.effects.push({ object: flying, start, time: elapsed })

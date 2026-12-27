@@ -9,6 +9,7 @@ interface Astronaut {
   body: THREE.Group
   arms: THREE.Group[]
   legs: THREE.Group[]
+  suit: THREE.MeshStandardMaterial
 }
 
 function createAstronaut(): Astronaut {
@@ -54,7 +55,7 @@ function createAstronaut(): Astronaut {
     body.add(leg)
     legs.push(leg)
   }
-  return { body, arms, legs }
+  return { body, arms, legs, suit }
 }
 
 export class Astronauts {
@@ -106,7 +107,7 @@ export class Astronauts {
     }
   }
 
-  update(elapsed: number, speed: number, heading: number, frame: THREE.Quaternion, planet: Planet, visible: boolean, waveSplash = 0, knockdown?: WaveKnockdown, onStep?: (side: number) => void): void {
+  update(elapsed: number, speed: number, heading: number, frame: THREE.Quaternion, planet: Planet, visible: boolean, waveSplash = 0, knockdown?: WaveKnockdown, onStep?: (side: number) => void, storm?: { lift: number; spin: number; tingle: number }): void {
     const dt = Math.max(0, Math.min(0.1, elapsed - this.lastElapsed))
     this.lastElapsed = elapsed
     const walking = visible && !knockdown && speed > 0.08
@@ -120,6 +121,12 @@ export class Astronauts {
     this.object.rotation.y = heading
     this.animate(this.explorer, walking ? Math.sin(this.stride) : 0)
     this.explorer.body.quaternion.identity()
+    this.explorer.suit.emissive.set('#ffe4a0')
+    this.explorer.suit.emissiveIntensity = storm?.tingle ? storm.tingle * 0.6 : 0
+    if (storm) {
+      this.explorer.body.rotateY(storm.spin)
+      this.explorer.body.position.y += storm.lift + storm.tingle * 0.45
+    }
     if (visible && planet.id === 'neptune' && knockdown) {
       const fall = THREE.MathUtils.smoothstep(knockdown.elapsed, 0, 0.3)
       const recovery = 1 - THREE.MathUtils.smoothstep(knockdown.elapsed, 0.65, WAVE_KNOCKDOWN_DURATION)

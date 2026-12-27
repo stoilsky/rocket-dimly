@@ -4,6 +4,48 @@ declare global {
   interface Window { testControls: { x: number; y: number; held: boolean } }
 }
 
+test('Jupiter renders storms and keeps the camera steady during a funnel lift', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()) })
+  await page.goto('/?p=5')
+  const result = await page.evaluate(async () => {
+    const worldUrl = '/src/world.ts'
+    const gameUrl = '/src/gameplay.ts'
+    const mercuryUrl = '/src/mercury.ts'
+    const { World } = await import(worldUrl)
+    const { GameState } = await import(gameUrl)
+    const { mercuryOrientation } = await import(mercuryUrl)
+    const world = new World(document.createElement('div'))
+    const game = new GameState(4)
+    game.mercuryFrame.copy(mercuryOrientation(14, 0))
+    world.update(game, 0)
+    world.render()
+    const jupiterOutline = world.collectables[0].object.children[1].material.map.image.getContext('2d').strokeStyle
+    const camera = world.camera.position.clone()
+    const astronaut = world.scene.getObjectByName('astronaut-body')!
+    const ground = astronaut.position.y
+    world.update(game, 1)
+    world.render()
+    const lifted = astronaut.position.y
+    const stationary = camera.equals(world.camera.position)
+    const funnels = world.scene.getObjectByName('jupiter-storm')?.children.filter((child: { name: string }) => child.name === 'jupiter-funnel').length
+    game.planet = 2
+    world.update(game, 2)
+    const earthOutline = world.collectables[0].object.children[1].material.map.image.getContext('2d').strokeStyle
+    const removed = !world.scene.getObjectByName('jupiter-storm')
+    world.renderer.dispose()
+    return { ground, lifted, stationary, funnels, removed, jupiterOutline, earthOutline }
+  })
+  expect(result.funnels).toBe(3)
+  expect(result.lifted - result.ground).toBeGreaterThan(1)
+  expect(result.stationary).toBe(true)
+  expect(result.removed).toBe(true)
+  expect(result.jupiterOutline).toBe('#342b36')
+  expect(result.earthOutline).toBe('#8b6555')
+  expect(errors).toEqual([])
+})
+
 test('Uranus snow and footprints follow exploration and are removed on other planets', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))

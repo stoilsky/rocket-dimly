@@ -11,7 +11,7 @@ const skies: Record<Planet['id'], SkyStyle> = {
   venus: { top: '#793d53', horizon: '#f5bc76', nebula: '#f296ac', moons: 0, stars: 45 },
   earth: { top: '#397fb5', horizon: '#d6eff2', nebula: '#9bd8ed', moons: 1, stars: 45 },
   mars: { top: '#713f5d', horizon: '#efb08a', nebula: '#d784aa', moons: 2, stars: 90 },
-  jupiter: { top: '#493b67', horizon: '#e9b18a', nebula: '#c88fc5', moons: 4, stars: 110 },
+  jupiter: { top: '#171c44', horizon: '#b9784b', nebula: '#9b7195', moons: 4, stars: 75 },
   saturn: { top: '#544675', horizon: '#f3d09d', nebula: '#caa9db', moons: 3, rings: '#e9d2a4', stars: 130 },
   uranus: { top: '#254d68', horizon: '#c2edf2', nebula: '#a9d8ec', moons: 3, rings: '#c5edf1', stars: 140 },
   neptune: { top: '#182b62', horizon: '#789cd4', nebula: '#9a82d4', moons: 2, rings: '#91b5e0', stars: 170 },
@@ -119,6 +119,40 @@ export class PlanetSky {
       return new THREE.Points(geometry, material)
     }
     this.stretched.add(particles(80, true), particles(sky.stars, false))
+
+    if (planet?.id === 'jupiter') {
+      const clouds = new THREE.ShaderMaterial({
+        uniforms: { time: { value: 0 }, pixelRatio: { value: 1 } },
+        vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+        fragmentShader: `
+          varying vec2 vUv; uniform float time;
+          float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+          float noise(vec2 p) {
+            vec2 i = floor(p), f = fract(p);
+            f = f * f * (3.0 - 2.0 * f);
+            return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+              mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0)), f.x), f.y);
+          }
+          void main() {
+            vec2 p = vec2(vUv.x * 5.0 + time * 0.015, vUv.y * 5.0);
+            float field = noise(p) * 0.65 + noise(p * 2.1 + 4.0) * 0.25 + noise(p * 4.2) * 0.1;
+            float horizon = smoothstep(0.12, 0.35, vUv.y) * (1.0 - smoothstep(0.65, 0.86, vUv.y));
+            float mass = smoothstep(0.38, 0.68, field) * horizon;
+            float pulse = pow(max(0.0, sin(time * 1.3)), 18.0);
+            vec2 glowPos = vec2(0.35 + sin(time * 0.12) * 0.18, 0.52);
+            float glow = exp(-dot((vUv - glowPos) * vec2(5.5, 6.5), (vUv - glowPos) * vec2(5.5, 6.5))) * pulse * mass;
+            gl_FragColor = vec4(vec3(0.15, 0.13, 0.20) + vec3(0.18, 0.13, 0.22) * glow, mass * 0.42);
+            #include <colorspace_fragment>
+          }
+        `,
+        transparent: true, depthWrite: false,
+      })
+      const cloudMasses = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), clouds)
+      cloudMasses.name = 'jupiter-cloud-masses'
+      cloudMasses.position.z = -20
+      this.animated.push(clouds)
+      this.stretched.add(cloudMasses)
+    }
 
     if (planet?.id === 'mercury') {
       this.sun = createSun(0.22)

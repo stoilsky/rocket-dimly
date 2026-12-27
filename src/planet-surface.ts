@@ -5,7 +5,7 @@ import type { Planet } from './planets'
 export function surfaceRadius(planet: Planet, direction: Vector3): number {
   if (planet.id === 'mercury') return mercuryTerrainRadius(direction)
   if (planet.id === 'venus') return venusTerrainRadius(direction)
-  if (planet.id === 'neptune') return MERCURY_RADIUS
+  if (planet.id === 'neptune' || planet.id === 'jupiter') return MERCURY_RADIUS
   if (planet.id === 'uranus') return uranusTerrainRadius(direction)
   const blend = Math.min(1, Math.max(0, (1 - direction.y - 0.04) / 0.08))
   if (planet.id === 'earth') {
@@ -334,7 +334,7 @@ export function surfaceGeometry(planet: Planet) {
         .lerp(new Color('#628ba5'), ravine * 0.72)
         .lerp(new Color('#f4fdff'), peaks * 0.72)
         .lerp(new Color('#8fc8d9'), detail * 0.3)
-    } else if (planet.id === 'jupiter' || planet.id === 'saturn') {
+    } else if (planet.id === 'saturn') {
       const bands = 0.5 + 0.5 * Math.sin(direction.y * 30 + broad * 4)
       color.lerp(accent, 0.15 + bands * 0.3).lerp(light, detail * 0.2)
     } else if (planet.id === 'venus') {

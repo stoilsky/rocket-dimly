@@ -166,6 +166,28 @@ export class Sound {
     source.stop(now + 0.18)
   }
 
+  lightningCrackle(): void {
+    if (!this.context || !this.master || this.muted) return
+    const context = this.context
+    const now = context.currentTime
+    const buffer = context.createBuffer(1, Math.ceil(context.sampleRate * 0.2), context.sampleRate)
+    const samples = buffer.getChannelData(0)
+    for (let i = 0; i < samples.length; i++) samples[i] = (Math.random() * 2 - 1) * (Math.sin(i / context.sampleRate * 75) > 0 ? 1 : 0.2)
+    const source = context.createBufferSource()
+    const filter = context.createBiquadFilter()
+    const gain = context.createGain()
+    source.buffer = buffer
+    filter.type = 'bandpass'
+    filter.frequency.value = 1400
+    gain.gain.setValueAtTime(0.0001, now)
+    gain.gain.exponentialRampToValueAtTime(0.025, now + 0.02)
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.2)
+    source.connect(filter).connect(gain).connect(this.master)
+    source.addEventListener('ended', () => { source.disconnect(); filter.disconnect(); gain.disconnect() }, { once: true })
+    source.start(now)
+    source.stop(now + 0.2)
+  }
+
   waveImpact(): void {
     if (!this.context || !this.master || this.muted) return
     const context = this.context
