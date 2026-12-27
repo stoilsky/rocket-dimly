@@ -4,7 +4,11 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="5548cf9a-c02f-4166-988b-de47f734e1ff" name="Changes" comment="add Jupiter storm mechanics and implement related audio effects" />
+    <list default="true" id="5548cf9a-c02f-4166-988b-de47f734e1ff" name="Changes" comment="add howling wind audio effect for Jupiter and enhance related sound design">
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/world.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/world.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/game.e2e.ts" beforeDir="false" afterPath="$PROJECT_DIR$/tests/game.e2e.ts" afterDir="false" />
+    </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -32,23 +36,23 @@
 }</component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.8817984232434593" />
-      <entry key="MS500" value="6.414118108567271" />
-      <entry key="S2" value="18.485908896694053" />
-      <entry key="S5" value="30.991553392010346" />
-      <entry key="S10" value="50.809198945707465" />
-      <entry key="S30" value="99.45225154310388" />
-      <entry key="S60" value="125.27341943981463" />
-      <entry key="M2" value="144.24163718956385" />
-      <entry key="M5" value="169.27423525932102" />
-      <entry key="M10" value="244.28919157372937" />
-      <entry key="M15" value="345.8429896011273" />
-      <entry key="M30" value="598.9092132661182" />
-      <entry key="H1" value="852.2441784828151" />
-      <entry key="H2" value="1034.8664507338242" />
-      <entry key="H4" value="1151.2035173759234" />
-      <entry key="D1" value="3088.626632490064" />
-      <entry key="W1" value="9121.592269369197" />
+      <entry key="MS100" value="2.322477947613268" />
+      <entry key="MS500" value="6.142801949609607" />
+      <entry key="S2" value="15.984900023166599" />
+      <entry key="S5" value="31.788329975710422" />
+      <entry key="S10" value="48.340435700315645" />
+      <entry key="S30" value="77.33798013635031" />
+      <entry key="S60" value="116.48630732813933" />
+      <entry key="M2" value="173.74106829906984" />
+      <entry key="M5" value="240.9331990496918" />
+      <entry key="M10" value="272.7378796926694" />
+      <entry key="M15" value="284.7171049613376" />
+      <entry key="M30" value="300.14362663811306" />
+      <entry key="H1" value="363.1388987600927" />
+      <entry key="H2" value="590.0951502146172" />
+      <entry key="H4" value="933.9440487561398" />
+      <entry key="D1" value="3151.4031675873584" />
+      <entry key="W1" value="9382.670699364335" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
@@ -60,33 +64,33 @@
       <entry key="S60" value="0.0" />
       <entry key="M2" value="0.0" />
       <entry key="M5" value="0.0" />
-      <entry key="M10" value="1.3888324473880958E-171" />
-      <entry key="M15" value="1.2448009266318268E-114" />
-      <entry key="M30" value="1.1157064697467838E-57" />
-      <entry key="H1" value="3.340226852740877E-29" />
-      <entry key="H2" value="5.796819438713845E-15" />
-      <entry key="H4" value="8.434672830271552E-8" />
-      <entry key="D1" value="0.20799123561395771" />
-      <entry key="W1" value="3.1619513748522423" />
+      <entry key="M10" value="7.452265040822715E-179" />
+      <entry key="M15" value="1.7708924844490165E-119" />
+      <entry key="M30" value="4.208197339067253E-60" />
+      <entry key="H1" value="2.051393787992076E-30" />
+      <entry key="H2" value="1.4365684014271512E-15" />
+      <entry key="H4" value="4.198909456434768E-8" />
+      <entry key="D1" value="0.1851639398559313" />
+      <entry key="W1" value="3.1098720897748326" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="1.844181701725457" />
-      <entry key="MS500" value="6.390676519540588" />
-      <entry key="S2" value="18.469540527291343" />
-      <entry key="S5" value="30.980588156934324" />
-      <entry key="S10" value="50.80024539295969" />
-      <entry key="S30" value="99.44643001170856" />
-      <entry key="S60" value="125.26975322522004" />
-      <entry key="M2" value="144.2395229279384" />
-      <entry key="M5" value="169.27324062029484" />
-      <entry key="M10" value="244.28847181835354" />
-      <entry key="M15" value="345.84230362655285" />
-      <entry key="M30" value="598.9086066090287" />
-      <entry key="H1" value="852.2437404845386" />
-      <entry key="H2" value="1034.8661826609139" />
-      <entry key="H4" value="1151.2033677364846" />
-      <entry key="D1" value="3088.8345518137494" />
-      <entry key="W1" value="9124.754180619726" />
+      <entry key="MS100" value="2.289862043054957" />
+      <entry key="MS500" value="6.124285816428116" />
+      <entry key="S2" value="15.972893681636531" />
+      <entry key="S5" value="31.778806693487972" />
+      <entry key="S10" value="48.33318296043821" />
+      <entry key="S30" value="77.33397268344443" />
+      <entry key="S60" value="116.4830725259736" />
+      <entry key="M2" value="173.7385275378616" />
+      <entry key="M5" value="240.93174651802497" />
+      <entry key="M10" value="272.7370499894005" />
+      <entry key="M15" value="284.71652583707396" />
+      <entry key="M30" value="300.1433201304262" />
+      <entry key="H1" value="363.1387102582824" />
+      <entry key="H2" value="590.094993066091" />
+      <entry key="H4" value="933.943922825688" />
+      <entry key="D1" value="3151.5882574034376" />
+      <entry key="W1" value="9385.780530496004" />
     </decayedShown>
   </component>
   <component name="ProjectColorInfo">{
@@ -467,15 +471,29 @@
       <option name="project" value="LOCAL" />
       <updated>1798385410540</updated>
     </task>
-    <option name="localTasksCounter" value="38" />
+    <task id="LOCAL-00038" summary="add enhancements to Jupiter storm mechanics and refine funnel behavior during exploration">
+      <option name="closed" value="true" />
+      <created>1798385751656</created>
+      <option name="number" value="00038" />
+      <option name="presentableId" value="LOCAL-00038" />
+      <option name="project" value="LOCAL" />
+      <updated>1798385751656</updated>
+    </task>
+    <task id="LOCAL-00039" summary="add howling wind audio effect for Jupiter and enhance related sound design">
+      <option name="closed" value="true" />
+      <created>1798385988921</created>
+      <option name="number" value="00039" />
+      <option name="presentableId" value="LOCAL-00039" />
+      <option name="project" value="LOCAL" />
+      <updated>1798385988921</updated>
+    </task>
+    <option name="localTasksCounter" value="40" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
     <option name="version" value="3" />
   </component>
   <component name="VcsManagerConfiguration">
-    <MESSAGE value="add dynamic rendering for space and planetary skies with animated rings and moons" />
-    <MESSAGE value="update guide visibility logic to include returning to rocket condition and adjust target calculation" />
     <MESSAGE value="update README to reflect astronaut character and enhance exploration descriptions" />
     <MESSAGE value="enhance rocket launch mechanics with exhaust effects and initial fuel state" />
     <MESSAGE value="enhance rocket takeoff mechanics with improved exhaust simulation and dynamic rendering" />
@@ -499,6 +517,19 @@
     <MESSAGE value="add Uranus terrain generation with icy peaks and implement related ice chunk mechanics" />
     <MESSAGE value="add snowfall mechanics and footprints for Uranus exploration" />
     <MESSAGE value="add Jupiter storm mechanics and implement related audio effects" />
-    <option name="LAST_COMMIT_MESSAGE" value="add Jupiter storm mechanics and implement related audio effects" />
+    <MESSAGE value="add enhancements to Jupiter storm mechanics and refine funnel behavior during exploration" />
+    <MESSAGE value="add howling wind audio effect for Jupiter and enhance related sound design" />
+    <option name="LAST_COMMIT_MESSAGE" value="add howling wind audio effect for Jupiter and enhance related sound design" />
+  </component>
+  <component name="XDebuggerManager">
+    <breakpoint-manager>
+      <breakpoints>
+        <line-breakpoint enabled="true" type="javascript">
+          <url>file://$PROJECT_DIR$/src/jupiter.ts</url>
+          <line>360</line>
+          <option name="timeStamp" value="8" />
+        </line-breakpoint>
+      </breakpoints>
+    </breakpoint-manager>
   </component>
 </project>

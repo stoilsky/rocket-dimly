@@ -181,6 +181,8 @@ function planetFlag(radius: number): THREE.Sprite {
 export class World {
   readonly scene = new THREE.Scene()
   readonly camera = new THREE.OrthographicCamera(-12, 12, 8, -8, 0.1, 200)
+  private readonly takeoffCamera = new THREE.PerspectiveCamera(65, 1, 0.1, 500)
+  private onboardTakeoff = false
   readonly renderer: THREE.WebGLRenderer
   private environment = new THREE.Group()
   private rocketModel = createRocket()
@@ -317,6 +319,11 @@ export class World {
     this.camera.top = halfHeight
     this.camera.bottom = -halfHeight
     this.camera.updateProjectionMatrix()
+    this.takeoffCamera.aspect = aspect
+    this.takeoffCamera.fov = aspect < 1
+      ? THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(65) / 2) / aspect))
+      : 65
+    this.takeoffCamera.updateProjectionMatrix()
     this.renderer.setSize(width, height)
     this.spaceSky.resize(width, height, this.renderer.getPixelRatio())
     this.planetSky?.resize(width, height, this.renderer.getPixelRatio())
@@ -585,7 +592,8 @@ export class World {
     }
     if (state.phase === 'countdown') this.rocket.position.x = Math.sin(elapsed * 42) * (9 - state.count) * 0.006
     if (state.phase === 'takeoff') {
-      this.rocket.position.y = Math.pow(state.timer / TAKEOFF_DURATION, 2) * 35
+      const progress = state.timer / TAKEOFF_DURATION
+      this.rocket.position.y = progress ** 2 * 35 + 120 * THREE.MathUtils.smoothstep(progress, 0.5, 1)
       this.rocket.rotation.z = Math.min(0.25, state.timer * 0.07)
     }
     if (state.phase === 'landing') this.rocket.position.y = Math.pow(1 - Math.min(1, state.timer / LANDING_DURATION), 2) * 25
@@ -632,6 +640,12 @@ export class World {
     const focusY = state.phase === 'takeoff' ? Math.min(8, this.rocket.position.y * 0.3) : 1
     this.camera.position.set(24, focusY + 27, 24)
     this.camera.lookAt(0, focusY, 0)
+    this.onboardTakeoff = state.phase === 'takeoff' && state.timer >= TAKEOFF_DURATION * 0.5
+    if (this.onboardTakeoff) {
+      this.takeoffCamera.position.copy(new THREE.Vector3(1.8, 7, 0).applyQuaternion(this.rocket.quaternion)).add(this.rocket.position)
+      this.takeoffCamera.up.set(0, 0, -1)
+      this.takeoffCamera.lookAt(this.takeoffCamera.position.x + 0.25, this.takeoffCamera.position.y - 1, this.takeoffCamera.position.z)
+    }
     const distanceToCollectable = (item: Collectable): number => mercuryDistance(roverDirection, mercuryDirection(item.x, item.z))
     const nearest = this.collectables.filter((item) => !item.collected).sort((a, b) =>
       distanceToCollectable(a) - distanceToCollectable(b))[0]
@@ -692,7 +706,7 @@ export class World {
     this.renderer.clear()
     if (sky) this.renderer.render(sky.scene, sky.camera)
     this.renderer.clearDepth()
-    this.renderer.render(this.inSpace ? this.spaceScene : this.scene, this.camera)
+    this.renderer.render(this.inSpace ? this.spaceScene : this.scene, this.onboardTakeoff && !this.inSpace ? this.takeoffCamera : this.camera)
     this.renderer.autoClear = true
   }
 }

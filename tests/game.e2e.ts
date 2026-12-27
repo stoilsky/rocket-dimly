@@ -372,6 +372,70 @@ test('rocket landing gear and flame follow the flight phases', async ({ page }) 
   expect(errors).toEqual([])
 })
 
+for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+test(`takeoff cuts to an onboard view of the rocket and receding launch site at ${viewport.width}px`, async ({ page }) => {
+  await page.setViewportSize(viewport)
+  await page.goto('/?p=3')
+  const result = await page.evaluate(async () => {
+    const worldUrl = '/src/world.ts'
+    const gameUrl = '/src/gameplay.ts'
+    const threeUrl = '/node_modules/three/build/three.module.js'
+    const { World } = await import(worldUrl)
+    const { GameState, TAKEOFF_DURATION } = await import(gameUrl)
+    const { Vector3 } = await import(threeUrl)
+    const world = new World(document.createElement('div'))
+    const game = new GameState(2)
+    const rocket = Reflect.get(world, 'rocket')
+    const camera = Reflect.get(world, 'takeoffCamera')
+    game.phase = 'takeoff'
+    const sample = (timer: number) => {
+      game.timer = timer
+      world.update(game, timer)
+      camera.updateMatrixWorld()
+      const site = new Vector3().project(camera)
+      const edge = new Vector3(24, 0, 0).project(camera)
+      const body = rocket.localToWorld(new Vector3(0, 2, 0)).project(camera)
+      return {
+        onboard: Reflect.get(world, 'onboardTakeoff'),
+        site: [site.x, site.y, site.z],
+        body: [body.x, body.y, body.z],
+        width: Math.hypot(edge.x - site.x, edge.y - site.y),
+        offset: camera.position.clone().sub(rocket.position).applyQuaternion(rocket.quaternion.clone().invert()).toArray(),
+      }
+    }
+    const early = sample(TAKEOFF_DURATION * 0.5 - 0.001)
+    const attached = sample(TAKEOFF_DURATION * 0.5)
+    const late = sample(TAKEOFF_DURATION - 0.001)
+    world.render()
+    game.phase = 'ready'
+    world.update(game, TAKEOFF_DURATION)
+    const reset = Reflect.get(world, 'onboardTakeoff')
+    game.phase = 'space'
+    world.update(game, TAKEOFF_DURATION + 1)
+    const spaceZoom = world.camera.zoom
+    world.renderer.dispose()
+    return { early, attached, late, reset, spaceZoom }
+  })
+  expect(result.early.onboard).toBe(false)
+  expect(result.attached.onboard).toBe(true)
+  expect(result.late.onboard).toBe(true)
+  expect(result.late.width).toBeLessThan(result.attached.width)
+  for (const sample of [result.attached, result.late]) {
+    expect(sample.offset[0]).toBeCloseTo(1.8)
+    expect(sample.offset[1]).toBeCloseTo(7)
+    expect(sample.offset[2]).toBeCloseTo(0)
+    expect(Math.abs(sample.site[0])).toBeLessThan(0.7)
+    expect(Math.abs(sample.site[1])).toBeLessThan(0.5)
+    expect(Math.abs(sample.site[2])).toBeLessThan(1)
+    expect(Math.abs(sample.body[0])).toBeLessThan(1)
+    expect(Math.abs(sample.body[1])).toBeLessThan(1)
+    expect(Math.abs(sample.body[2])).toBeLessThan(1)
+  }
+  expect(result.reset).toBe(false)
+  expect(result.spaceZoom).toBe(1)
+})
+}
+
 test('landing dust drifts and dissipates at the landing site after touchdown', async ({ page }) => {
   await page.goto('/?p=3')
   const result = await page.evaluate(async () => {
