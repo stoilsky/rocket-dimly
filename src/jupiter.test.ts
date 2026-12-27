@@ -44,13 +44,75 @@ describe('Jupiter storms', () => {
     const storm = new JupiterStorm()
     const player = jupiterFunnelDirection(0, 0)
     storm.update(0, player, [], true)
-    const midway = storm.update(1, jupiterFunnelDirection(0, 1), [], true)
+    const funnel = storm.object.getObjectByName('jupiter-funnel')!
+    const currentPosition = () => funnel.position.clone().normalize()
+    const midway = storm.update(1, currentPosition(), [], true)
     expect(midway.lift).toBeCloseTo(1.15)
     expect(midway.spin).toBeCloseTo(Math.PI * 2)
-    expect(storm.update(2, jupiterFunnelDirection(0, 2), [], true).lift).toBe(0)
-    expect(storm.update(4, jupiterFunnelDirection(0, 4), [], true).lift).toBe(0)
-    storm.update(5, jupiterFunnelDirection(0, 5), [], true)
-    expect(storm.update(5.5, jupiterFunnelDirection(0, 5.5), [], true).lift).toBeGreaterThan(0)
+    expect(storm.update(2, currentPosition(), [], true).lift).toBe(0)
+    expect(storm.update(4, currentPosition(), [], true).lift).toBe(0)
+    storm.update(5, currentPosition(), [], true)
+    expect(storm.update(5.5, currentPosition(), [], true).lift).toBeGreaterThan(0)
+  })
+
+  it('drifts across both hemispheres without approaching the landing pad or jumping', () => {
+    const storm = new JupiterStorm()
+    const funnels = storm.object.children.filter((child) => child.name === 'jupiter-funnel')
+    const player = new Vector3(0, 1, 0)
+    const minY = [1, 1, 1]
+    const maxY = [-1, -1, -1]
+    const previous: Vector3[] = []
+    const starts = Array.from({ length: 3 }, (_, index) => jupiterFunnelDirection(index, 0))
+    for (let i = 0; i < starts.length; i++) {
+      for (let j = i + 1; j < starts.length; j++) expect(mercuryDistance(starts[i], starts[j])).toBeGreaterThan(16)
+    }
+    for (let step = 0; step <= 5500; step++) {
+      storm.update(step * 0.1, player, [], false)
+      funnels.forEach((funnel, index) => {
+        const direction = funnel.position.clone().normalize()
+        minY[index] = Math.min(minY[index], direction.y)
+        maxY[index] = Math.max(maxY[index], direction.y)
+        expect(mercuryDistance(direction, player)).toBeGreaterThanOrEqual(9.999)
+        if (previous[index]) expect(mercuryDistance(direction, previous[index])).toBeLessThan(0.17)
+        previous[index] = direction
+      })
+    }
+    for (let i = 0; i < 3; i++) {
+      expect(maxY[i]).toBeGreaterThan(0.8)
+      expect(minY[i]).toBeLessThan(-0.9)
+    }
+  })
+
+  it('occasionally guides a roaming funnel across the explorer without moving it abruptly', () => {
+    const storm = new JupiterStorm()
+    const funnels = storm.object.children.filter((child) => child.name === 'jupiter-funnel')
+    const previous: Vector3[] = []
+    let met = false
+    for (let step = 0; step <= 350; step++) {
+      const time = step * 0.1
+      const player = mercuryDirection(0, 40 + Math.sin(time * 0.3) * 3)
+      const reaction = storm.update(time, player, [], true)
+      if (time >= 15 && reaction.lift > 0) met = true
+      funnels.forEach((funnel, index) => {
+        const direction = funnel.position.clone().normalize()
+        expect(mercuryDistance(direction, new Vector3(0, 1, 0))).toBeGreaterThanOrEqual(9.999)
+        if (previous[index]) expect(mercuryDistance(direction, previous[index])).toBeLessThan(0.4)
+        previous[index] = direction
+      })
+    }
+    expect(met).toBe(true)
+  })
+
+  it('does not guide funnels into the landing-pad exclusion zone', () => {
+    const storm = new JupiterStorm()
+    const player = mercuryDirection(3, 3)
+    const funnels = storm.object.children.filter((child) => child.name === 'jupiter-funnel')
+    for (let step = 0; step <= 1000; step++) {
+      expect(storm.update(step * 0.1, player, [], true).lift).toBe(0)
+      for (const funnel of funnels) {
+        expect(mercuryDistance(funnel.position.clone().normalize(), new Vector3(0, 1, 0))).toBeGreaterThanOrEqual(9.999)
+      }
+    }
   })
 
   it('warns before striking, reacts only on impact, and avoids the pad and letters', () => {

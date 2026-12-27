@@ -112,7 +112,14 @@ export function jupiterSurfaceMaterial(): { material: THREE.MeshLambertMaterial;
 
 export function jupiterFunnelDirection(index: number, elapsed: number): THREE.Vector3 {
   const angle = index * Math.PI * 2 / 3 + elapsed * (index % 2 ? -0.035 : 0.035)
-  return mercuryDirection(Math.cos(angle) * 14, Math.sin(angle) * 14)
+  const maxY = Math.cos(12 / MERCURY_RADIUS)
+  const center = (maxY - 1) / 2
+  const amplitude = (maxY + 1) / 2
+  const startY = Math.cos([14, 32, 50][index % 3] / MERCURY_RADIUS)
+  const phase = Math.acos((startY - center) / amplitude)
+  const y = center + amplitude * Math.cos(phase + elapsed * (0.012 + index * 0.003))
+  const horizontal = Math.sqrt(Math.max(0, 1 - y * y))
+  return new THREE.Vector3(Math.cos(angle) * horizontal, y, Math.sin(angle) * horizontal)
 }
 
 export function safeJupiterStrike(direction: THREE.Vector3, letters: readonly THREE.Vector3[]): boolean {
@@ -122,6 +129,7 @@ export function safeJupiterStrike(direction: THREE.Vector3, letters: readonly TH
 export class JupiterStorm {
   readonly object = new THREE.Group()
   private readonly funnels: THREE.Group[] = []
+  private readonly funnelDirections: THREE.Vector3[] = []
   private readonly funnelTime = { value: 0 }
   private readonly dust: THREE.Mesh[][] = []
   private readonly warning: THREE.Mesh<THREE.CircleGeometry, THREE.ShaderMaterial>
@@ -140,6 +148,11 @@ export class JupiterStorm {
   private spunAt = -Infinity
   private hitAt = -Infinity
   private struck = false
+  private lastFunnelTime?: number
+  private wasExploring = false
+  private nextEncounter = Infinity
+  private encounterUntil = 0
+  private encounterIndex = -1
   onCrackle?: () => void
 
   constructor() {
@@ -322,8 +335,39 @@ export class JupiterStorm {
 
   update(elapsed: number, player: THREE.Vector3, letters: readonly THREE.Vector3[], active: boolean): { lift: number; spin: number; tingle: number } {
     this.funnelTime.value = elapsed
+    const dt = this.lastFunnelTime === undefined ? 0 : Math.max(0, Math.min(0.1, elapsed - this.lastFunnelTime))
+    this.lastFunnelTime = elapsed
+    if (active && !this.wasExploring) this.nextEncounter = elapsed + 15
+    if (!active) this.encounterIndex = -1
+    this.wasExploring = active
+    if (this.funnelDirections.length === 0) {
+      this.funnels.forEach((_, index) => this.funnelDirections.push(jupiterFunnelDirection(index, elapsed)))
+    }
+    const playerAwayFromPad = mercuryDistance(player, UP) >= 11
+    if (active && elapsed >= this.nextEncounter && playerAwayFromPad) {
+      this.encounterIndex = this.funnelDirections.reduce((closest, direction, index) =>
+        mercuryDistance(player, direction) < mercuryDistance(player, this.funnelDirections[closest]) ? index : closest, 0)
+      this.encounterUntil = elapsed + 18
+      this.nextEncounter = elapsed + 40
+    }
+    if (elapsed >= this.encounterUntil || !playerAwayFromPad) this.encounterIndex = -1
     this.funnels.forEach((funnel, index) => {
-      const direction = jupiterFunnelDirection(index, elapsed)
+      const direction = this.funnelDirections[index]
+      const approaching = active && index === this.encounterIndex
+      const target = approaching ? player : jupiterFunnelDirection(index, elapsed)
+      const angle = direction.angleTo(target)
+      if (angle > 0.000001 && dt > 0) {
+        const turn = new THREE.Quaternion().setFromUnitVectors(direction, target)
+        const fraction = Math.min(1, (approaching ? 3.2 : 1.6) * dt / (MERCURY_RADIUS * angle))
+        direction.applyQuaternion(new THREE.Quaternion().slerp(turn, fraction)).normalize()
+      }
+      const padLimit = Math.cos(10 / MERCURY_RADIUS)
+      if (direction.y > padLimit) {
+        const horizontal = Math.hypot(direction.x, direction.z)
+        const safeRadius = Math.sqrt(1 - padLimit * padLimit)
+        const bearing = horizontal > 0.000001 ? Math.atan2(direction.z, direction.x) : index * Math.PI * 2 / 3
+        direction.set(Math.cos(bearing) * safeRadius, padLimit, Math.sin(bearing) * safeRadius)
+      }
       funnel.position.copy(direction).multiplyScalar(MERCURY_RADIUS)
       funnel.quaternion.setFromUnitVectors(UP, direction)
       funnel.rotateY(elapsed * (index % 2 ? -0.6 : 0.6))
@@ -332,7 +376,10 @@ export class JupiterStorm {
         const radius = 0.35 + (i % 3) * 0.13
         particle.position.set(Math.cos(angle) * radius, 0.1 + (i % 3) * 0.08, Math.sin(angle) * radius)
       })
-      if (active && elapsed - this.spunAt >= 5 && mercuryDistance(player, direction) < 1.5) this.spunAt = elapsed
+      if (active && elapsed - this.spunAt >= 5 && mercuryDistance(player, direction) < 1.5) {
+        this.spunAt = elapsed
+        if (index === this.encounterIndex) this.encounterIndex = -1
+      }
     })
     const strike = this.warning.parent!
     if (!active) {
