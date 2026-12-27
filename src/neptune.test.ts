@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { InstancedMesh, Matrix4, Quaternion, Vector3 } from 'three'
-import { GameState } from './gameplay'
-import { MERCURY_RADIUS } from './mercury'
+import { GameState, WAVE_KNOCKDOWN_DURATION } from './gameplay'
+import { MERCURY_RADIUS, mercuryOrientation } from './mercury'
 import { neptuneCurrent, neptuneOcean, neptuneSpray, neptuneSwell, neptuneWaterRadius, NEPTUNE_WATER_DEPTH } from './neptune'
 import { PLANETS } from './planets'
 import { surfaceRadius } from './planet-surface'
@@ -70,5 +70,34 @@ describe('Neptune ocean', () => {
     spray.update(1.2, new Quaternion())
     rings.getMatrixAt(0, matrix)
     expect(new Vector3().setFromMatrixScale(matrix).length()).toBe(0)
+  })
+
+  it('knocks the explorer in the current direction once per wave and restores control automatically', () => {
+    const game = new GameState(7)
+    game.mercuryFrame.copy(mercuryOrientation(12, 9))
+    const direction = new Vector3(0, 1, 0).applyQuaternion(game.mercuryFrame)
+    const start = 6 + direction.dot(new Vector3(0.8, 0, 0.6)) * MERCURY_RADIUS * 0.18 + 0.5
+    game.orbitTime = start - 0.01
+    const expectedCurrent = neptuneCurrent(direction, start)
+    const localCurrent = expectedCurrent.clone().applyQuaternion(game.mercuryFrame.clone().invert())
+    game.update({ x: -1, y: 1, held: false }, 0.01)
+    expect(game.waveKnockdown).toBeDefined()
+    expect(game.waveKnockdown!.direction.dot(expectedCurrent.normalize())).toBeCloseTo(1)
+    expect(game.speed).toBe(0)
+    expect(game.roverX - 3).toBeCloseTo(localCurrent.x * 0.01)
+    expect(game.roverZ - 3).toBeCloseTo(localCurrent.z * 0.01)
+
+    for (let i = 0; i < WAVE_KNOCKDOWN_DURATION / 0.1 + 1; i++) game.update({ x: 1, y: 0, held: false }, 0.1)
+    expect(game.waveKnockdown).toBeUndefined()
+    expect(game.speed).toBeGreaterThan(0)
+    game.orbitTime = start + 5
+    game.update(idle, 0.01)
+    const newDirection = new Vector3(0, 1, 0).applyQuaternion(game.mercuryFrame)
+    game.orbitTime = 6 + newDirection.dot(new Vector3(0.8, 0, 0.6)) * MERCURY_RADIUS * 0.18 + 22 + 0.5
+    game.update(idle, 0.01)
+    expect(game.waveKnockdown).toBeDefined()
+    game.planet = 2
+    game.update(idle, 0.01)
+    expect(game.waveKnockdown).toBeUndefined()
   })
 })

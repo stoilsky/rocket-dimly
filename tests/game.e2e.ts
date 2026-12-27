@@ -49,6 +49,48 @@ test('Neptune renders an animated ocean and removes it on other planets', async 
   expect(errors).toEqual([])
 })
 
+test('a Neptune wave knocks the explorer down and they get up again', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()) })
+  await page.goto('/?p=8')
+  const result = await page.evaluate(async () => {
+    const worldUrl = '/src/world.ts'
+    const gameUrl = '/src/gameplay.ts'
+    const threeUrl = '/node_modules/three/build/three.module.js'
+    const { World } = await import(worldUrl)
+    const { GameState } = await import(gameUrl)
+    const { Vector3 } = await import(threeUrl)
+    const world = new World(document.createElement('div'))
+    const game = new GameState(7)
+    const direction = new Vector3(0, 1, 0).applyQuaternion(game.mercuryFrame)
+    game.orbitTime = 6 + direction.dot(new Vector3(0.8, 0, 0.6)) * 24 * 0.18 + 0.5
+    const input = { x: 1, y: 0, held: false }
+    game.update(input, 0.01)
+    const waveDirection = game.waveKnockdown.direction.clone()
+    world.update(game, 0)
+    for (let i = 0; i < 8; i++) game.update(input, 0.05)
+    world.update(game, 0.4)
+    world.render()
+    const body = world.scene.getObjectByName('astronaut-body')
+    const down = new Vector3(0, 1, 0).applyQuaternion(body.quaternion)
+      .applyAxisAngle(new Vector3(0, 1, 0), game.heading).applyQuaternion(game.mercuryFrame)
+      .dot(waveDirection)
+    for (let i = 0; i < 28; i++) game.update(input, 0.05)
+    world.update(game, 1.8)
+    world.render()
+    const upright = new Vector3(0, 1, 0).applyQuaternion(body.quaternion).y
+    const result = { down, upright, recovered: !game.waveKnockdown, speed: game.speed }
+    world.renderer.dispose()
+    return result
+  })
+  expect(result.down).toBeGreaterThan(0.99)
+  expect(result.upright).toBeCloseTo(1)
+  expect(result.recovered).toBe(true)
+  expect(result.speed).toBeGreaterThan(0)
+  expect(errors).toEqual([])
+})
+
 test('space and planetary skies render and animate behind the scene', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))

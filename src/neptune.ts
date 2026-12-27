@@ -2,6 +2,7 @@ import { Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMat
 import { basePlanetGeometry, MERCURY_RADIUS } from './mercury'
 
 export const NEPTUNE_WATER_DEPTH = 0.34
+export const NEPTUNE_IMPACT_THRESHOLD = 0.18
 const WAVE_DIRECTION = new Vector3(0.8, 0, 0.6)
 
 export function neptuneSwell(direction: Vector3, time: number): number {

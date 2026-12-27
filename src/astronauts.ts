@@ -1,8 +1,9 @@
 import * as THREE from 'three'
 import { MERCURY_RADIUS } from './mercury'
 import type { Planet } from './planets'
+import { WAVE_KNOCKDOWN_DURATION, type WaveKnockdown } from './gameplay'
 import { surfaceRadius } from './planet-surface'
-import { NEPTUNE_WATER_DEPTH } from './neptune'
+import { NEPTUNE_IMPACT_THRESHOLD, NEPTUNE_WATER_DEPTH } from './neptune'
 
 interface Astronaut {
   body: THREE.Group
@@ -12,6 +13,7 @@ interface Astronaut {
 
 function createAstronaut(): Astronaut {
   const body = new THREE.Group()
+  body.name = 'astronaut-body'
   const suit = new THREE.MeshStandardMaterial({ color: '#f5f2e9', roughness: 0.7 })
   const navy = new THREE.MeshStandardMaterial({ color: '#243a59', roughness: 0.65 })
   const red = new THREE.MeshStandardMaterial({ color: '#c83e3d', roughness: 0.65 })
@@ -71,15 +73,17 @@ export class Astronauts {
   private waterRings: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>[] = []
 
   constructor() {
-    this.object.add(this.explorer.body)
+    const visual = new THREE.Group()
+    this.object.add(visual)
+    visual.add(this.explorer.body)
     this.splash.name = 'wave-splash'
-    this.explorer.body.add(this.splash)
+    visual.add(this.splash)
     for (let i = 0; i < 2; i++) {
       const ring = new THREE.Mesh(new THREE.RingGeometry(0.48, 0.52, 48),
         new THREE.MeshBasicMaterial({ color: '#b7edf0', transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide }))
       ring.rotation.x = -Math.PI / 2
       ring.position.y = NEPTUNE_WATER_DEPTH + 0.06
-      this.explorer.body.add(ring)
+      visual.add(ring)
       this.waterRings.push(ring)
     }
     this.impactRing = new THREE.Mesh(new THREE.RingGeometry(0.7, 0.85, 48),
@@ -102,14 +106,30 @@ export class Astronauts {
     }
   }
 
-  update(elapsed: number, speed: number, heading: number, frame: THREE.Quaternion, planet: Planet, visible: boolean, waveSplash = 0): void {
+  update(elapsed: number, speed: number, heading: number, frame: THREE.Quaternion, planet: Planet, visible: boolean, waveSplash = 0, knockdown?: WaveKnockdown): void {
     const dt = Math.max(0, Math.min(0.1, elapsed - this.lastElapsed))
     this.lastElapsed = elapsed
-    const walking = visible && speed > 0.08
+    const walking = visible && !knockdown && speed > 0.08
     if (walking) this.stride += dt * Math.min(speed, 5.2) * 2.4
     this.object.visible = visible
     this.object.rotation.y = heading
     this.animate(this.explorer, walking ? Math.sin(this.stride) : 0)
+    this.explorer.body.quaternion.identity()
+    if (visible && planet.id === 'neptune' && knockdown) {
+      const fall = THREE.MathUtils.smoothstep(knockdown.elapsed, 0, 0.3)
+      const recovery = 1 - THREE.MathUtils.smoothstep(knockdown.elapsed, 0.65, WAVE_KNOCKDOWN_DURATION)
+      const angle = Math.PI / 2 * fall * recovery
+      const direction = knockdown.direction.clone().applyQuaternion(frame.clone().invert())
+        .applyAxisAngle(new THREE.Vector3(0, 1, 0), -heading)
+      const axis = new THREE.Vector3(direction.z, 0, -direction.x)
+      if (axis.lengthSq() > 0.000001) this.explorer.body.quaternion.setFromAxisAngle(axis.normalize(), angle)
+      this.explorer.body.position.y += (0.38 + NEPTUNE_WATER_DEPTH + waveSplash * 1.8) * Math.sin(angle)
+      this.explorer.arms[0].rotation.z = -0.75 * fall * recovery
+      this.explorer.arms[1].rotation.z = 0.75 * fall * recovery
+    } else {
+      this.explorer.arms[0].rotation.z = 0
+      this.explorer.arms[1].rotation.z = 0
+    }
     this.waterRings.forEach((ring, index) => {
       ring.visible = visible && planet.id === 'neptune'
       const progress = (elapsed * 0.55 + index * 0.5) % 1
@@ -120,7 +140,7 @@ export class Astronauts {
     if (!inWater) {
       this.waveActive = false
       this.impactAt = -Infinity
-    } else if (waveSplash > 0.18 && !this.waveActive) {
+    } else if (waveSplash > NEPTUNE_IMPACT_THRESHOLD && !this.waveActive) {
       this.waveActive = true
       this.impactAt = elapsed
     } else if (waveSplash < 0.08) {

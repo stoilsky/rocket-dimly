@@ -3,7 +3,7 @@ import { PLANETS, planetPosition } from './planets'
 import { Fuel } from './fuel'
 import { Quaternion, Vector3 } from 'three'
 import { MERCURY_RADIUS, mercuryDistance, mercuryOrientation } from './mercury'
-import { neptuneCurrent } from './neptune'
+import { NEPTUNE_IMPACT_THRESHOLD, neptuneCurrent, neptuneSwell } from './neptune'
 
 export type Phase = 'ready' | 'countdown' | 'takeoff' | 'space' | 'landing' | 'deploy' | 'explore'
 export type GameEvent = { type: 'number'; value: number } | { type: 'launch' | 'abort' | 'space' | 'land' | 'explore' | 'ready' | 'fuel-needed' }
@@ -14,6 +14,12 @@ export const ASTRONAUT_EXIT_DURATION = 2.5
 export const ASTRONAUT_EXIT_HEADING = Math.PI / 4
 export const DEPLOY_DURATION = 2.5
 export const DEPLOY_SEQUENCE_DURATION = ASTRONAUT_EXIT_DURATION + DEPLOY_DURATION
+export const WAVE_KNOCKDOWN_DURATION = 1.6
+
+export interface WaveKnockdown {
+  elapsed: number
+  direction: Vector3
+}
 
 function steer(heading: number, speed: number, input: Input, dt: number, maxSpeed: number): { heading: number; speed: number } {
   const magnitude = Math.min(1, Math.hypot(input.x, input.y))
@@ -47,6 +53,8 @@ export class GameState {
   arrivalDeploymentTimer: number | undefined
   leftRocket = false
   orbitTime = 0
+  waveKnockdown?: WaveKnockdown
+  private waveActive = false
   private spaceArmed = false
   private readyArmed = true
 
@@ -72,6 +80,8 @@ export class GameState {
     this.heading = heading
     this.speed = 0
     this.leftRocket = false
+    this.waveKnockdown = undefined
+    this.waveActive = false
   }
 
   cancelCountdown(): boolean {
@@ -85,6 +95,10 @@ export class GameState {
   update(input: Input, dt: number): GameEvent[] {
     this.orbitTime += dt
     const events: GameEvent[] = []
+    if (this.phase !== 'explore' || PLANETS[this.planet].id !== 'neptune') {
+      this.waveKnockdown = undefined
+      this.waveActive = false
+    }
     if (this.arrivalDeploymentTimer !== undefined) {
       if (this.phase === 'deploy' || this.phase === 'explore' || this.phase === 'ready') {
         this.arrivalDeploymentTimer += dt
@@ -198,17 +212,35 @@ export class GameState {
         events.push({ type: 'explore' })
       }
     } else {
-      const steering = steer(this.heading, this.speed, input, dt, 5.2)
-      this.heading = steering.heading
-      this.speed = steering.speed
-      let dx = Math.sin(this.heading) * this.speed * dt
-      let dz = Math.cos(this.heading) * this.speed * dt
+      if (this.waveKnockdown) {
+        this.waveKnockdown.elapsed += dt
+        if (this.waveKnockdown.elapsed >= WAVE_KNOCKDOWN_DURATION) this.waveKnockdown = undefined
+      }
+      let current = new Vector3()
       if (PLANETS[this.planet].id === 'neptune') {
         const direction = new Vector3(0, 1, 0).applyQuaternion(this.mercuryFrame)
-        const current = neptuneCurrent(direction, this.orbitTime).applyQuaternion(this.mercuryFrame.clone().invert())
-        dx += current.x * dt
-        dz += current.z * dt
+        const swell = neptuneSwell(direction, this.orbitTime)
+        const planetCurrent = neptuneCurrent(direction, this.orbitTime)
+        if (swell > NEPTUNE_IMPACT_THRESHOLD && !this.waveActive) {
+          this.waveActive = true
+          if (planetCurrent.lengthSq() > 0.000001) {
+            this.waveKnockdown = { elapsed: 0, direction: planetCurrent.clone().normalize() }
+            this.speed = 0
+          }
+        } else if (swell < 0.08) {
+          this.waveActive = false
+        }
+        current = planetCurrent.applyQuaternion(this.mercuryFrame.clone().invert())
       }
+      if (!this.waveKnockdown) {
+        const steering = steer(this.heading, this.speed, input, dt, 5.2)
+        this.heading = steering.heading
+        this.speed = steering.speed
+      }
+      let dx = Math.sin(this.heading) * this.speed * dt
+      let dz = Math.cos(this.heading) * this.speed * dt
+      dx += current.x * dt
+      dz += current.z * dt
       this.roverX += dx
       this.roverZ += dz
       const travel = Math.hypot(dx, dz)
@@ -217,7 +249,7 @@ export class GameState {
       }
       const distance = mercuryDistance(new Vector3(0, 1, 0).applyQuaternion(this.mercuryFrame), new Vector3(0, 1, 0))
       if (distance > 6) this.leftRocket = true
-      if (this.leftRocket && distance < 3.2) {
+      if (this.leftRocket && distance < 3.2 && !this.waveKnockdown) {
         this.phase = 'ready'
         this.timer = 0
         this.readyArmed = false

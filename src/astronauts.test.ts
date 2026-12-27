@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { Quaternion } from 'three'
+import { Quaternion, Vector3 } from 'three'
 import { Astronauts } from './astronauts'
+import { WAVE_KNOCKDOWN_DURATION } from './gameplay'
+import { mercuryOrientation } from './mercury'
 import { PLANETS } from './planets'
 
 describe('astronaut explorers', () => {
@@ -55,5 +57,24 @@ describe('astronaut explorers', () => {
     expect(splash.visible).toBe(true)
     astronauts.update(3.2, 0, 0, frame, PLANETS[2], true, 1)
     expect(splash.visible).toBe(false)
+  })
+
+  it('falls along the wave direction, keeps water effects upright, and stands back up', () => {
+    const astronauts = new Astronauts()
+    const body = astronauts.object.getObjectByName('astronaut-body')!
+    const splash = astronauts.object.getObjectByName('wave-splash')!
+    const frame = mercuryOrientation(12, 9)
+    const heading = 1.1
+    const direction = new Vector3(1, 0, 0).applyQuaternion(frame)
+    astronauts.update(1, 0, heading, frame, PLANETS[7], true, 0.5, { elapsed: 0.5, direction })
+    const bodyUp = new Vector3(0, 1, 0).applyQuaternion(body.quaternion)
+      .applyAxisAngle(new Vector3(0, 1, 0), heading).applyQuaternion(frame)
+    expect(bodyUp.dot(direction)).toBeGreaterThan(0.99)
+    expect(body.position.y).toBeGreaterThan(1.5)
+    expect(splash.parent).not.toBe(body)
+    astronauts.update(2, 0, heading, frame, PLANETS[7], true, 0, { elapsed: WAVE_KNOCKDOWN_DURATION, direction })
+    expect(body.quaternion.angleTo(new Quaternion())).toBeCloseTo(0)
+    astronauts.update(2.1, 0, heading, frame, PLANETS[2], true)
+    expect(body.quaternion.angleTo(new Quaternion())).toBeCloseTo(0)
   })
 })

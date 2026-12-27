@@ -4,14 +4,9 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="5548cf9a-c02f-4166-988b-de47f734e1ff" name="Changes" comment="add test for planet landing behavior based on completion status">
-      <change beforePath="$PROJECT_DIR$/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/README.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/astronauts.test.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/astronauts.test.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/astronauts.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/astronauts.ts" afterDir="false" />
+    <list default="true" id="5548cf9a-c02f-4166-988b-de47f734e1ff" name="Changes" comment="add Neptune ocean mechanics with wave splash effects and related tests">
       <change beforePath="$PROJECT_DIR$/src/gameplay.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/gameplay.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/planet-surface.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/planet-surface.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/world.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/world.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/tests/game.e2e.ts" beforeDir="false" afterPath="$PROJECT_DIR$/tests/game.e2e.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/neptune.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/neptune.ts" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -40,23 +35,23 @@
 }</component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.9630767579521629" />
-      <entry key="MS500" value="5.9616123532557035" />
-      <entry key="S2" value="15.364996826495794" />
-      <entry key="S5" value="33.85186821494481" />
-      <entry key="S10" value="57.00973985910017" />
-      <entry key="S30" value="91.32702044606438" />
-      <entry key="S60" value="111.36155624405013" />
-      <entry key="M2" value="158.7471854726288" />
-      <entry key="M5" value="296.4646219509836" />
-      <entry key="M10" value="428.2249727587808" />
-      <entry key="M15" value="496.77270957984206" />
-      <entry key="M30" value="584.7566905279843" />
-      <entry key="H1" value="638.0746444133929" />
-      <entry key="H2" value="667.5771820535601" />
-      <entry key="H4" value="690.0450452469162" />
-      <entry key="D1" value="2573.111384276704" />
-      <entry key="W1" value="8575.269132265215" />
+      <entry key="MS100" value="1.9646131229436814" />
+      <entry key="MS500" value="5.4774023580951186" />
+      <entry key="S2" value="15.787581410140593" />
+      <entry key="S5" value="25.327294200003806" />
+      <entry key="S10" value="31.366952332314007" />
+      <entry key="S30" value="49.33891157162717" />
+      <entry key="S60" value="74.67642807499304" />
+      <entry key="M2" value="122.14946923576728" />
+      <entry key="M5" value="263.68498202252647" />
+      <entry key="M10" value="424.7824627885303" />
+      <entry key="M15" value="517.1868208550112" />
+      <entry key="M30" value="643.2372265423293" />
+      <entry key="H1" value="723.3289566948343" />
+      <entry key="H2" value="768.7277703318935" />
+      <entry key="H4" value="799.7715030194157" />
+      <entry key="D1" value="2686.4576176646583" />
+      <entry key="W1" value="8691.592055174524" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
@@ -68,33 +63,33 @@
       <entry key="S60" value="0.0" />
       <entry key="M2" value="0.0" />
       <entry key="M5" value="0.0" />
-      <entry key="M10" value="2.2978577088652716E-170" />
-      <entry key="M15" value="8.082556604767022E-114" />
-      <entry key="M30" value="2.8429837503557093E-57" />
-      <entry key="H1" value="5.331975878772524E-29" />
-      <entry key="H2" value="7.323958579847623E-15" />
-      <entry key="H4" value="9.480828590672898E-8" />
-      <entry key="D1" value="0.21208406740162833" />
-      <entry key="W1" value="3.1707659680255067" />
+      <entry key="M10" value="1.6788493736762916E-170" />
+      <entry key="M15" value="6.556536581679472E-114" />
+      <entry key="M30" value="2.560573486876594E-57" />
+      <entry key="H1" value="5.060222455193677E-29" />
+      <entry key="H2" value="7.134878735637532E-15" />
+      <entry key="H4" value="9.357646891179332E-8" />
+      <entry key="D1" value="0.21162230326639575" />
+      <entry key="W1" value="3.1697788163032645" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="1.9432362774075398" />
-      <entry key="MS500" value="5.947407371607594" />
-      <entry key="S2" value="15.354290639649637" />
-      <entry key="S5" value="33.841596687461724" />
-      <entry key="S10" value="57.000794833874785" />
-      <entry key="S30" value="91.32213351491227" />
-      <entry key="S60" value="111.35855545454808" />
-      <entry key="M2" value="158.7450065953567" />
-      <entry key="M5" value="296.4628649776685" />
-      <entry key="M10" value="428.22363262518587" />
-      <entry key="M15" value="496.7716508891257" />
-      <entry key="M30" value="584.7560534400696" />
-      <entry key="H1" value="638.0742928705602" />
-      <entry key="H2" value="667.5769971088698" />
-      <entry key="H4" value="690.0449495479838" />
-      <entry key="D1" value="2573.323406540363" />
-      <entry key="W1" value="8578.439859630083" />
+      <entry key="MS100" value="1.93364607581573" />
+      <entry key="MS500" value="5.460066477246905" />
+      <entry key="S2" value="15.775209871728821" />
+      <entry key="S5" value="25.319268293279332" />
+      <entry key="S10" value="31.361936496708637" />
+      <entry key="S30" value="49.33623177848702" />
+      <entry key="S60" value="74.67438057410399" />
+      <entry key="M2" value="122.14778556546803" />
+      <entry key="M5" value="263.68345996362376" />
+      <entry key="M10" value="424.7811732729099" />
+      <entry key="M15" value="517.1857508060103" />
+      <entry key="M30" value="643.2365448961198" />
+      <entry key="H1" value="723.328568578914" />
+      <entry key="H2" value="768.7275627731933" />
+      <entry key="H4" value="799.7713948334393" />
+      <entry key="D1" value="2686.669176005305" />
+      <entry key="W1" value="8694.761795071932" />
     </decayedShown>
   </component>
   <component name="ProjectColorInfo">{
@@ -427,14 +422,21 @@
       <option name="project" value="LOCAL" />
       <updated>1798382789711</updated>
     </task>
-    <option name="localTasksCounter" value="32" />
+    <task id="LOCAL-00032" summary="add Neptune ocean mechanics with wave splash effects and related tests">
+      <option name="closed" value="true" />
+      <created>1798383222157</created>
+      <option name="number" value="00032" />
+      <option name="presentableId" value="LOCAL-00032" />
+      <option name="project" value="LOCAL" />
+      <updated>1798383222157</updated>
+    </task>
+    <option name="localTasksCounter" value="33" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
     <option name="version" value="3" />
   </component>
   <component name="VcsManagerConfiguration">
-    <MESSAGE value="add planet selection feature to start exploration on a chosen planet" />
     <MESSAGE value="enhance Mercury terrain generation with vertex color support and improve shading mechanics" />
     <MESSAGE value="add rocket landing gear functionality and enhance flame behavior during flight phases" />
     <MESSAGE value="add landing gear mechanics and implement cockpit alignment for space rocket" />
@@ -459,6 +461,7 @@
     <MESSAGE value="refactor fuel collection logic to include syllables and update related tests" />
     <MESSAGE value="add test for syllable visibility and clipping in pickups during flight" />
     <MESSAGE value="add test for planet landing behavior based on completion status" />
-    <option name="LAST_COMMIT_MESSAGE" value="add test for planet landing behavior based on completion status" />
+    <MESSAGE value="add Neptune ocean mechanics with wave splash effects and related tests" />
+    <option name="LAST_COMMIT_MESSAGE" value="add Neptune ocean mechanics with wave splash effects and related tests" />
   </component>
 </project>

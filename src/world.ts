@@ -586,7 +586,8 @@ export class World {
     this.astronauts.update(elapsed, state.phase === 'deploy' ? 3 * Math.SQRT2 / ASTRONAUT_EXIT_DURATION : state.speed,
       state.phase === 'deploy' ? ASTRONAUT_EXIT_HEADING : state.heading, mercuryFrame, PLANETS[state.planet],
       state.phase === 'explore' || state.phase === 'deploy',
-      PLANETS[state.planet].id === 'neptune' && state.phase === 'explore' ? neptuneSwell(roverDirection, state.orbitTime) : 0)
+      PLANETS[state.planet].id === 'neptune' && state.phase === 'explore' ? neptuneSwell(roverDirection, state.orbitTime) : 0,
+      state.phase === 'explore' ? state.waveKnockdown : undefined)
     this.astronauts.dust.quaternion.copy(inverseFrame)
     this.astronauts.dust.position.set(0, -terrainRadius, 0)
     const focusY = state.phase === 'takeoff' ? Math.min(8, this.rocket.position.y * 0.3) : 1
