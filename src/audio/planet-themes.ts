@@ -107,8 +107,58 @@ function mars(context: OfflineAudioContext, output: AudioNode, start: number, be
   })
 }
 
+export function jupiterHowlingWind(context: OfflineAudioContext, output: AudioNode, start: number, duration: number): void {
+  const length = Math.max(1, Math.round(duration * context.sampleRate))
+  const noise = context.createBuffer(1, length, context.sampleRate)
+  const samples = noise.getChannelData(0)
+  let brown = 0
+  for (let i = 0; i < samples.length; i++) {
+    const time = i / context.sampleRate
+    brown = brown * 0.985 + (Math.random() * 2 - 1) * 0.035
+    const gust = 0.45
+      + 0.28 * (0.5 + 0.5 * Math.sin(time * 0.33 * Math.PI * 2 + 0.4))
+      + 0.18 * (0.5 + 0.5 * Math.sin(time * 0.11 * Math.PI * 2 - 1.2))
+    samples[i] = brown * gust
+  }
+
+  const source = context.createBufferSource()
+  const lowCut = context.createBiquadFilter()
+  const howl = context.createBiquadFilter()
+  const highCut = context.createBiquadFilter()
+  const gain = context.createGain()
+  source.buffer = noise
+  source.loop = true
+  lowCut.type = 'highpass'
+  lowCut.frequency.value = 90
+  lowCut.Q.value = 0.7
+  howl.type = 'bandpass'
+  howl.frequency.setValueAtTime(220, start)
+  howl.frequency.linearRampToValueAtTime(520, start + duration * 0.27)
+  howl.frequency.linearRampToValueAtTime(330, start + duration * 0.58)
+  howl.frequency.linearRampToValueAtTime(610, start + duration)
+  howl.Q.value = 2.4
+  highCut.type = 'lowpass'
+  highCut.frequency.value = 1800
+  gain.gain.setValueAtTime(0.12, start)
+  gain.gain.linearRampToValueAtTime(0.38, start + duration * 0.25)
+  gain.gain.linearRampToValueAtTime(0.22, start + duration * 0.62)
+  gain.gain.linearRampToValueAtTime(0.12, start + duration)
+
+  source.connect(lowCut).connect(howl).connect(highCut).connect(gain).connect(output)
+  source.start(start)
+  source.stop(start + duration)
+  source.addEventListener('ended', () => {
+    source.disconnect()
+    lowCut.disconnect()
+    howl.disconnect()
+    highCut.disconnect()
+    gain.disconnect()
+  }, { once: true })
+}
+
 function jupiter(context: OfflineAudioContext, output: AudioNode, start: number, beat: number): void {
-  // Broad, stately brass-like chords and a low, unhurried fanfare.
+  // Broad, stately brass-like chords, a low fanfare, and a turbulent wind bed.
+  jupiterHowlingWind(context, output, start, beat * 32)
   const chords = [[43, 50, 55, 59], [39, 46, 55, 60], [41, 48, 53, 57], [38, 45, 54, 57],
     [43, 50, 55, 59], [40, 47, 55, 59], [41, 48, 53, 57], [38, 45, 54, 57]]
   const fanfare = [[67, 71], [72, 67], [69, 72], [69, 66], [71, 74], [76, 71], [72, 69], [66, 67]]
