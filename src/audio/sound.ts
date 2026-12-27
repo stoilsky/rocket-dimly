@@ -19,6 +19,7 @@ export class Sound {
   private master?: GainNode
   private landingSounds?: LandingSounds
   private hingeNoise?: AudioBuffer
+  private waveNoise?: AudioBuffer
   private readonly hingeMotors = new Map<Hinge, HingeMotor>()
   private voice?: HTMLAudioElement
   private voiceFinish?: () => void
@@ -136,6 +137,45 @@ export class Sound {
 
   stopHinges(): void {
     for (const hinge of this.hingeMotors.keys()) this.hinge(hinge, 0)
+  }
+
+  waveImpact(): void {
+    if (!this.context || !this.master || this.muted) return
+    const context = this.context
+    const now = context.currentTime
+    if (!this.waveNoise) {
+      this.waveNoise = context.createBuffer(1, Math.ceil(context.sampleRate * 0.7), context.sampleRate)
+      const samples = this.waveNoise.getChannelData(0)
+      for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1
+    }
+    const splash = context.createBufferSource()
+    const filter = context.createBiquadFilter()
+    const splashGain = context.createGain()
+    splash.buffer = this.waveNoise
+    filter.type = 'bandpass'
+    filter.frequency.setValueAtTime(1400, now)
+    filter.frequency.exponentialRampToValueAtTime(650, now + 0.6)
+    filter.Q.value = 0.7
+    splashGain.gain.setValueAtTime(0.0001, now)
+    splashGain.gain.exponentialRampToValueAtTime(0.14, now + 0.04)
+    splashGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.65)
+    splash.connect(filter).connect(splashGain).connect(this.master)
+    splash.addEventListener('ended', () => { splash.disconnect(); filter.disconnect(); splashGain.disconnect() }, { once: true })
+    splash.start(now)
+    splash.stop(now + 0.7)
+
+    const thud = context.createOscillator()
+    const thudGain = context.createGain()
+    thud.type = 'sine'
+    thud.frequency.setValueAtTime(125, now + 0.08)
+    thud.frequency.exponentialRampToValueAtTime(55, now + 0.32)
+    thudGain.gain.setValueAtTime(0.0001, now + 0.08)
+    thudGain.gain.exponentialRampToValueAtTime(0.055, now + 0.11)
+    thudGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.4)
+    thud.connect(thudGain).connect(this.master)
+    thud.addEventListener('ended', () => { thud.disconnect(); thudGain.disconnect() }, { once: true })
+    thud.start(now + 0.08)
+    thud.stop(now + 0.4)
   }
 
   private hinge(hinge: Hinge, speed: number): void {

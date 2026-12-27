@@ -1,5 +1,84 @@
 import { expect, test } from '@playwright/test'
 
+test('Neptune wave impacts play once in the game loop', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.goto('/?p=8')
+  await page.evaluate(async () => {
+    const soundUrl = '/src/audio/sound.ts'
+    const { Sound } = await import(soundUrl)
+    const unlock = Sound.prototype.unlock
+    const impact = Sound.prototype.waveImpact
+    Reflect.set(window, 'waveImpacts', 0)
+    Reflect.set(window, 'waveAudioReady', false)
+    Sound.prototype.unlock = async function () {
+      await unlock.call(this)
+      Reflect.set(window, 'waveAudioReady', true)
+    }
+    Sound.prototype.waveImpact = function () {
+      Reflect.set(window, 'waveImpacts', Reflect.get(window, 'waveImpacts') + 1)
+      return impact.call(this)
+    }
+  })
+  await page.keyboard.press('Shift')
+  await expect.poll(() => page.evaluate(() => Reflect.get(window, 'waveAudioReady'))).toBe(true)
+  await page.evaluate(async () => {
+    const gameUrl = '/src/gameplay.ts'
+    const threeUrl = '/node_modules/three/build/three.module.js'
+    const { GameState } = await import(gameUrl)
+    const { Vector3 } = await import(threeUrl)
+    const update = GameState.prototype.update
+    let triggered = false
+    GameState.prototype.update = function (input: unknown, dt: number) {
+      if (!triggered && this.phase === 'explore') {
+        const direction = new Vector3(0, 1, 0).applyQuaternion(this.mercuryFrame)
+        this.orbitTime = 6 + direction.dot(new Vector3(0.8, 0, 0.6)) * 24 * 0.18 + 0.5
+        triggered = true
+      }
+      return update.call(this, input, dt)
+    }
+  })
+  await expect.poll(() => page.evaluate(() => Reflect.get(window, 'waveImpacts'))).toBe(1)
+  await page.waitForTimeout(500)
+  expect(await page.evaluate(() => Reflect.get(window, 'waveImpacts'))).toBe(1)
+  expect(errors).toEqual([])
+})
+
+test('wave impact audio is audible, brief, unclipped and respects mute', async ({ page }) => {
+  await page.goto('/')
+  const result = await page.evaluate(async () => {
+    const soundUrl = '/src/audio/sound.ts'
+    const planetsUrl = '/src/planets.ts'
+    const { Sound } = await import(soundUrl)
+    const { PLANETS } = await import(planetsUrl)
+    const render = async (muted: boolean) => {
+      const context = new OfflineAudioContext(1, 48000, 48000)
+      const output = context.createGain()
+      output.connect(context.destination)
+      const sound = new Sound(PLANETS[7])
+      Reflect.set(sound, 'context', context)
+      Reflect.set(sound, 'master', output)
+      if (muted) sound.toggleMute()
+      sound.waveImpact()
+      const samples = (await context.startRendering()).getChannelData(0)
+      let sum = 0
+      let peak = 0
+      let tail = 0
+      for (let i = 0; i < samples.length; i++) {
+        peak = Math.max(peak, Math.abs(samples[i]))
+        if (i < 24000) sum += samples[i] ** 2
+        if (i >= 36000) tail = Math.max(tail, Math.abs(samples[i]))
+      }
+      return { rms: Math.sqrt(sum / 24000), peak, tail }
+    }
+    return { audible: await render(false), muted: await render(true) }
+  })
+  expect(result.audible.rms).toBeGreaterThan(0.005)
+  expect(result.audible.peak).toBeLessThan(0.25)
+  expect(result.audible.tail).toBeLessThan(0.0001)
+  expect(result.muted.peak).toBe(0)
+})
+
 test('moving rocket hinges play audio in the game loop', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))

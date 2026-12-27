@@ -80,21 +80,23 @@ describe('Neptune ocean', () => {
     game.orbitTime = start - 0.01
     const expectedCurrent = neptuneCurrent(direction, start)
     const localCurrent = expectedCurrent.clone().applyQuaternion(game.mercuryFrame.clone().invert())
-    game.update({ x: -1, y: 1, held: false }, 0.01)
+    expect(game.update({ x: -1, y: 1, held: false }, 0.01)).toEqual([{ type: 'wave-impact' }])
     expect(game.waveKnockdown).toBeDefined()
     expect(game.waveKnockdown!.direction.dot(expectedCurrent.normalize())).toBeCloseTo(1)
     expect(game.speed).toBe(0)
     expect(game.roverX - 3).toBeCloseTo(localCurrent.x * 0.01)
     expect(game.roverZ - 3).toBeCloseTo(localCurrent.z * 0.01)
 
-    for (let i = 0; i < WAVE_KNOCKDOWN_DURATION / 0.1 + 1; i++) game.update({ x: 1, y: 0, held: false }, 0.1)
+    for (let i = 0; i < WAVE_KNOCKDOWN_DURATION / 0.1 + 1; i++) {
+      expect(game.update({ x: 1, y: 0, held: false }, 0.1)).not.toContainEqual({ type: 'wave-impact' })
+    }
     expect(game.waveKnockdown).toBeUndefined()
     expect(game.speed).toBeGreaterThan(0)
     game.orbitTime = start + 5
-    game.update(idle, 0.01)
+    expect(game.update(idle, 0.01)).not.toContainEqual({ type: 'wave-impact' })
     const newDirection = new Vector3(0, 1, 0).applyQuaternion(game.mercuryFrame)
     game.orbitTime = 6 + newDirection.dot(new Vector3(0.8, 0, 0.6)) * MERCURY_RADIUS * 0.18 + 22 + 0.5
-    game.update(idle, 0.01)
+    expect(game.update(idle, 0.01)).toContainEqual({ type: 'wave-impact' })
     expect(game.waveKnockdown).toBeDefined()
     game.planet = 2
     game.update(idle, 0.01)

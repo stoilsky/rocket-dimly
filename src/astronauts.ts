@@ -90,9 +90,9 @@ export class Astronauts {
       new THREE.MeshBasicMaterial({ color: '#d3fcff', transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide }))
     this.impactRing.rotation.x = -Math.PI / 2
     this.splash.add(this.impactRing)
-    const dropletGeometry = new THREE.SphereGeometry(0.085, 8, 6)
+    const dropletGeometry = new THREE.SphereGeometry(0.1, 8, 6)
     const dropletMaterial = new THREE.MeshBasicMaterial({ color: '#d3faff', transparent: true, opacity: 0.9, depthWrite: false })
-    for (let i = 0; i < 56; i++) {
+    for (let i = 0; i < 70; i++) {
       const droplet = new THREE.Mesh(dropletGeometry, dropletMaterial)
       this.splash.add(droplet)
       this.droplets.push(droplet)
@@ -151,7 +151,7 @@ export class Astronauts {
     if (this.splash.visible) {
       const waterLevel = NEPTUNE_WATER_DEPTH + waveSplash * 1.8
       this.impactRing.position.y = waterLevel + 0.08
-      this.impactRing.scale.setScalar(1 + impactAge * 1.8)
+      this.impactRing.scale.setScalar(1 + impactAge * 2)
       this.impactRing.material.opacity = 0.85 * (1 - impactAge / 1.5)
       this.droplets.forEach((droplet, index) => {
         const angle = index * 2.399963

@@ -6,7 +6,7 @@ import { MERCURY_RADIUS, mercuryDistance, mercuryOrientation } from './mercury'
 import { NEPTUNE_IMPACT_THRESHOLD, neptuneCurrent, neptuneSwell } from './neptune'
 
 export type Phase = 'ready' | 'countdown' | 'takeoff' | 'space' | 'landing' | 'deploy' | 'explore'
-export type GameEvent = { type: 'number'; value: number } | { type: 'launch' | 'abort' | 'space' | 'land' | 'explore' | 'ready' | 'fuel-needed' }
+export type GameEvent = { type: 'number'; value: number } | { type: 'launch' | 'abort' | 'space' | 'land' | 'explore' | 'ready' | 'fuel-needed' | 'wave-impact' }
 export const COUNTDOWN_DURATION = 9
 export const TAKEOFF_DURATION = 4.5
 export const LANDING_DURATION = 3.2
@@ -226,6 +226,7 @@ export class GameState {
           if (planetCurrent.lengthSq() > 0.000001) {
             this.waveKnockdown = { elapsed: 0, direction: planetCurrent.clone().normalize() }
             this.speed = 0
+            events.push({ type: 'wave-impact' })
           }
         } else if (swell < 0.08) {
           this.waveActive = false

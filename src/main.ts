@@ -147,6 +147,9 @@ function handleEvent(event: GameEvent): void {
       fuelHud.classList.add('hint')
       lastHint = elapsed
       break
+    case 'wave-impact':
+      if (!document.hidden) sound.waveImpact()
+      break
   }
 }
 
