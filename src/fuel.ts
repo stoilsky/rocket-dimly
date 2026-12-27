@@ -1,4 +1,18 @@
 import { ALPHABET, PLANET_FUEL_LETTERS, PLANETS } from './planets'
+import { isSyllable, PLANET_SYLLABLES } from './syllables'
+
+function leastCollected(values: readonly string[], counts: Record<string, number>, amount: number, random: () => number): string[] {
+  const remaining = [...values]
+  const selected: string[] = []
+  while (selected.length < amount && remaining.length > 0) {
+    const least = Math.min(...remaining.map((value) => counts[value] ?? 0))
+    const choices = remaining.filter((value) => (counts[value] ?? 0) === least)
+    const choice = choices[Math.floor(random() * choices.length)]
+    selected.push(choice!)
+    remaining.splice(remaining.indexOf(choice!), 1)
+  }
+  return selected
+}
 
 export class Fuel {
   launched = false
@@ -15,25 +29,30 @@ export class Fuel {
 
   arrive(planet: number, random = Math.random): void {
     this.activePlanet = planet
+    const syllables = PLANET_SYLLABLES[PLANETS[planet]!.id].map(({ syllable }) => syllable)
     if (this.visited[planet]) {
-      const least = Math.min(...ALPHABET.map((letter) => this.counts[letter] ?? 0))
-      const choices = ALPHABET.filter((letter) => (this.counts[letter] ?? 0) === least)
-      this.required = [choices[Math.floor(random() * choices.length)]]
+      this.required = [
+        ...leastCollected(ALPHABET, this.counts, 1, random),
+        ...leastCollected(syllables, this.counts, 1, random),
+      ]
     } else {
-      this.required = [...PLANET_FUEL_LETTERS[planet]]
+      this.required = [
+        ...PLANET_FUEL_LETTERS[planet]!,
+        ...leastCollected(syllables, this.counts, 2, random),
+      ]
     }
     this.visited[planet] = true
     this.filled = this.required.map(() => false)
   }
 
-  collect(index: number): { letter: string; repeated: boolean; full: boolean } | undefined {
-    const letter = this.required[index]
-    if (!letter || this.filled[index]) return undefined
-    const repeated = (this.counts[letter] ?? 0) > 0
-    this.counts[letter] = (this.counts[letter] ?? 0) + 1
+  collect(index: number): { value: string; type: 'letter' | 'syllable'; repeated: boolean; full: boolean } | undefined {
+    const value = this.required[index]
+    if (!value || this.filled[index]) return undefined
+    const repeated = (this.counts[value] ?? 0) > 0
+    this.counts[value] = (this.counts[value] ?? 0) + 1
     this.filled[index] = true
     if (this.full && this.activePlanet >= 0) this.completed[this.activePlanet] = true
-    return { letter, repeated, full: this.full }
+    return { value, type: isSyllable(value) ? 'syllable' : 'letter', repeated, full: this.full }
   }
 
   depart(): void {

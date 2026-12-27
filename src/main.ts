@@ -35,7 +35,7 @@ app.innerHTML = `
     <div class="keyboard-hint">или задръж интервал</div>
   </div>
   <div id="flight-hint" class="flight-hint" hidden>ДВИЖИ С ДЖОЙСТИКА <span>✦</span> ОТКРИЙ ПЛАНЕТА</div>
-  <div id="explore-hint" class="explore-hint" hidden><span>✦</span> Открий буквите · Върни се при ракетата</div>
+  <div id="explore-hint" class="explore-hint" hidden><span>✦</span> Открий буквите и сричките · Върни се при ракетата</div>
 `
 
 function element<T extends HTMLElement>(selector: string): T {
@@ -167,7 +167,7 @@ function updateUI(): void {
     fuelSegments.replaceChildren(...game.fuel.required.map((letter) => {
       const segment = document.createElement('span')
       segment.className = 'fuel-segment'
-      segment.textContent = letter
+      segment.textContent = letter.toUpperCase()
       return segment
     }))
   }
@@ -224,9 +224,9 @@ function frame(now: number): void {
   if (index !== undefined) {
     const result = game.fuel.collect(index)
     if (result) {
-      letterValue.textContent = result.letter
+      letterValue.textContent = result.value.toUpperCase()
       popupUntil = elapsed + 2.4
-      sound.collectFuel(result.letter, game.fuel.filled.filter(Boolean).length - 1, result.repeated, result.full)
+      sound.collectFuel(result.value, game.fuel.filled.filter(Boolean).length - 1, result.repeated, result.full, result.type)
       const pad = navigator.getGamepads?.().find((item) => item?.connected)
       if (pad?.vibrationActuator) void pad.vibrationActuator.playEffect('dual-rumble', { duration: 100, strongMagnitude: 0.12, weakMagnitude: 0.2 }).catch((error: unknown) => console.warn('Controller rumble unavailable:', error))
       lastActivity = elapsed

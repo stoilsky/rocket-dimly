@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { ASTRONAUT_EXIT_DURATION, ASTRONAUT_EXIT_HEADING, DEPLOY_SEQUENCE_DURATION, GameState } from './gameplay'
 import { Fuel } from './fuel'
 import { ALPHABET, ORBIT_RADII, PLANETS, PLANET_FUEL_LETTERS, planetPosition } from './planets'
+import { PLANET_SYLLABLES } from './syllables'
 import { mercuryOrientation } from './mercury'
 
 const idle = { x: 0, y: 0, held: false }
@@ -23,7 +24,7 @@ describe('new game', () => {
       expect([game.roverX, game.roverZ]).toEqual([3, 3])
       expect(game.fuel.launched).toBe(true)
       expect(game.fuel.visited[index]).toBe(true)
-      expect(game.fuel.required).toHaveLength(PLANET_FUEL_LETTERS[index].length)
+      expect(game.fuel.required).toHaveLength(PLANET_FUEL_LETTERS[index].length + 2)
       expect(game.mercuryFrame.angleTo(mercuryOrientation(3, 3))).toBeCloseTo(0)
     })
   })
@@ -53,7 +54,8 @@ describe('new game', () => {
     game.update({ x: 1, y: 0, held: false }, 0.01)
     expect(game.phase).toBe('landing')
     expect(game.planet).toBe(2)
-    expect(game.fuel.required).toEqual(PLANET_FUEL_LETTERS[2])
+    expect(game.fuel.required.slice(0, 3)).toEqual(PLANET_FUEL_LETTERS[2])
+    expect(game.fuel.required).toHaveLength(5)
   })
 })
 
@@ -62,6 +64,13 @@ describe('voice assets', () => {
     const assets = import.meta.glob('../public/audio/bg/letters/*.mp3')
     for (const letter of ALPHABET) {
       expect(Object.keys(assets).some((path) => path.endsWith(`/${letter.toLowerCase()}.mp3`))).toBe(true)
+    }
+  })
+
+  it('has a pre-recorded syllable for every configured syllable', () => {
+    const assets = import.meta.glob('../public/audio/bg/syllables/*.mp3')
+    for (const { syllable } of Object.values(PLANET_SYLLABLES).flat()) {
+      expect(Object.keys(assets).some((path) => path.endsWith(`/${syllable}.mp3`))).toBe(true)
     }
   })
 })
@@ -99,24 +108,23 @@ describe('launch', () => {
   })
 
   describe('rocket fuel', () => {
-    it('marks a planet complete only after collecting its letters and keeps it complete on revisits', () => {
+    it('marks a planet complete only after collecting all fuel and keeps it complete on revisits', () => {
       const fuel = new Fuel()
       expect(fuel.completed.every((value) => !value)).toBe(true)
       fuel.arrive(3)
-      fuel.collect(0)
-      fuel.collect(1)
       expect(fuel.visited[3]).toBe(true)
+      expect(fuel.required).toHaveLength(5)
+      fuel.required.slice(0, -1).forEach((_, index) => fuel.collect(index))
       expect(fuel.completed[3]).toBe(false)
-      fuel.collect(2)
+      fuel.collect(fuel.required.length - 1)
       expect(fuel.completed[3]).toBe(true)
       fuel.depart()
       fuel.arrive(2, () => 0)
-      expect(fuel.required).toEqual(PLANET_FUEL_LETTERS[2])
+      expect(fuel.required.slice(0, 3)).toEqual(PLANET_FUEL_LETTERS[2])
       expect(fuel.completed[2]).toBe(false)
-      fuel.collect(0)
+      fuel.required.slice(0, -1).forEach((_, index) => fuel.collect(index))
       expect(fuel.completed[2]).toBe(false)
-      fuel.collect(1)
-      fuel.collect(2)
+      fuel.collect(fuel.required.length - 1)
       expect(fuel.completed[2]).toBe(true)
       fuel.depart()
       fuel.arrive(3, () => 0)
@@ -130,9 +138,10 @@ describe('launch', () => {
       game.fuel.depart()
       game.fuel.arrive(3)
       game.fuel.required = ['А', 'А', 'Б']
-      expect(game.fuel.collect(0)).toEqual({ letter: 'А', repeated: false, full: false })
+      game.fuel.filled = [false, false, false]
+      expect(game.fuel.collect(0)).toEqual({ value: 'А', type: 'letter', repeated: false, full: false })
       expect(game.fuel.canLaunch(3)).toBe(false)
-      expect(game.fuel.collect(1)).toEqual({ letter: 'А', repeated: true, full: false })
+      expect(game.fuel.collect(1)).toEqual({ value: 'А', type: 'letter', repeated: true, full: false })
       expect(game.fuel.collect(1)).toBeUndefined()
       expect(game.fuel.canLaunch(3)).toBe(false)
       game.fuel.collect(2)
@@ -142,7 +151,7 @@ describe('launch', () => {
       expect(game.fuel.required).toEqual([])
     })
 
-    it('uses one least-collected letter on every revisit, including Earth', () => {
+    it('uses the least-collected letter and local syllable on every revisit', () => {
       const fuel = new Fuel()
       fuel.depart()
       fuel.arrive(2)
@@ -153,12 +162,15 @@ describe('launch', () => {
       for (const letter of ALPHABET) fuel.counts[letter] = 2
       fuel.counts['Я'] = 0
       fuel.arrive(2, () => 0)
-      expect(fuel.required).toEqual(['Я'])
-      expect(fuel.filled).toEqual([false])
+      expect(fuel.required).toEqual(['Я', PLANET_SYLLABLES.earth[0]!.syllable])
+      expect(fuel.filled).toEqual([false, false])
       fuel.collect(0)
+      expect(fuel.collect(1)).toEqual({
+        value: PLANET_SYLLABLES.earth[0]!.syllable, type: 'syllable', repeated: false, full: true,
+      })
       fuel.depart()
       fuel.arrive(2, () => 0)
-      expect(fuel.required).toEqual(['Я'])
+      expect(fuel.required).toEqual(['Я', PLANET_SYLLABLES.earth[1]!.syllable])
     })
 
     it('keeps partial fuel and lets a reboarded player return to the rover', () => {
@@ -171,7 +183,7 @@ describe('launch', () => {
       game.update(idle, 0.1)
       game.update({ ...idle, x: 1 }, 0.1)
       expect(game.phase).toBe('explore')
-      expect(game.fuel.filled).toEqual([false, true, false])
+      expect(game.fuel.filled).toEqual([false, true, false, false, false])
     })
   })
 })

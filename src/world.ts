@@ -12,7 +12,7 @@ import { COCKPIT_ANGLE, createRocket, legDeployment, NOZZLE_EXIT, ROCKET_HEIGHT,
 import { spacePlanet, spaceRing } from './space-planets'
 import { createSun, type SunModel } from './sun'
 
-interface Letter { character: string; index: number; x: number; z: number; object: THREE.Group; collected: boolean }
+interface Collectable { value: string; index: number; x: number; z: number; object: THREE.Group; collected: boolean }
 
 const SPACE_SCALE = 50
 const SPACE_PLANET_RADII = [1.7, 2.3, 2.4, 1.9, 4.8, 4.1, 3.1, 3]
@@ -187,7 +187,7 @@ export class World {
   private exhaustCloud = createExhaustCloud()
   private exhaust = this.exhaustCloud.group
   private landingDust = false
-  private letters: Letter[] = []
+  private collectables: Collectable[] = []
   private fuelKey = ''
   private guide = label('✦')
   private guideTail = [label('✦'), label('✦')]
@@ -376,7 +376,7 @@ export class World {
     this.scene.remove(this.environment)
     this.environment = new THREE.Group()
     this.scene.add(this.environment)
-    this.letters = []
+    this.collectables = []
     const planet = PLANETS[index]
     this.planetSky?.dispose()
     this.planetSky = new PlanetSky(planet)
@@ -412,15 +412,15 @@ export class World {
   }
 
   private buildFuel(state: GameState): void {
-    for (const item of this.letters) { this.environment.remove(item.object); disposeObject(item.object) }
-    this.letters = []
+    for (const item of this.collectables) { this.environment.remove(item.object); disposeObject(item.object) }
+    this.collectables = []
     state.fuel.required.forEach((character, i) => {
       const { x, z } = letterPosition(i, state.fuel.required.length, state.planet)
       const group = new THREE.Group()
       const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.1, 0.45, 24), material('#f4d28a'))
       pedestal.position.y = 0.25
       pedestal.castShadow = true
-      const sprite = label(character)
+      const sprite = label(character.toUpperCase())
       sprite.position.y = 2.1
       sprite.scale.set(3.2, 3.2, 1)
       const glow = new THREE.Mesh(new THREE.SphereGeometry(1.25, 16, 12), new THREE.MeshBasicMaterial({ color: '#ffe99a', transparent: true, opacity: 0.18, depthWrite: false }))
@@ -431,7 +431,7 @@ export class World {
       group.visible = !collected
       this.placeOnSurface(group)
       this.environment.add(group)
-      this.letters.push({ character, index: i, x, z, object: group, collected })
+      this.collectables.push({ value: character, index: i, x, z, object: group, collected })
     })
   }
 
@@ -574,9 +574,9 @@ export class World {
     const focusY = state.phase === 'takeoff' ? Math.min(8, this.rocket.position.y * 0.3) : 1
     this.camera.position.set(24, focusY + 27, 24)
     this.camera.lookAt(0, focusY, 0)
-    const distanceToLetter = (item: Letter): number => mercuryDistance(roverDirection, mercuryDirection(item.x, item.z))
-    const nearest = this.letters.filter((item) => !item.collected).sort((a, b) =>
-      distanceToLetter(a) - distanceToLetter(b))[0]
+    const distanceToCollectable = (item: Collectable): number => mercuryDistance(roverDirection, mercuryDirection(item.x, item.z))
+    const nearest = this.collectables.filter((item) => !item.collected).sort((a, b) =>
+      distanceToCollectable(a) - distanceToCollectable(b))[0]
     const returningToRocket = !nearest && state.fuel.full
     this.guide.visible = (!!nearest || returningToRocket) && state.phase === 'explore'
     this.guideTail.forEach((star) => { star.visible = this.guide.visible })
@@ -612,12 +612,12 @@ export class World {
       if (progress === 1) { this.scene.remove(effect.object); effect.object.material.map?.dispose(); effect.object.material.dispose() }
     }
     this.effects = this.effects.filter((effect) => elapsed - effect.time < 0.8)
-    for (const item of this.letters) {
+    for (const item of this.collectables) {
       item.object.children[1].position.y = 2.1 + Math.sin(elapsed * 2 + item.x) * 0.16
-      if (state.phase === 'explore' && !item.collected && distanceToLetter(item) < 1.8) {
+      if (state.phase === 'explore' && !item.collected && distanceToCollectable(item) < 1.8) {
         item.collected = true
         item.object.visible = false
-        const flying = label(item.character)
+        const flying = label(item.value.toUpperCase())
         const start = new THREE.Vector3(item.x, 2.1, item.z)
         this.scene.add(flying)
         this.effects.push({ object: flying, start, time: elapsed })

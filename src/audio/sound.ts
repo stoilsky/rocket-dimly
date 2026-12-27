@@ -4,6 +4,7 @@ import { LandingSounds } from './landing-sounds'
 import { HingeSounds, type Hinge } from './hinge-sounds'
 import { renderPlanetTheme, type AudioTheme } from './planet-themes'
 import type { RocketHinges } from '../rocket'
+import { isSyllable } from '../syllables'
 
 interface HingeMotor {
   motor: OscillatorNode
@@ -279,7 +280,11 @@ export class Sound {
     return new Promise((resolve) => this.speak(path, resolve))
   }
 
-  collectFuel(letter: string, step: number, repeated: boolean, full: boolean): void {
+  private fuelRecording(value: string, type: 'letter' | 'syllable'): string {
+    return `${type === 'syllable' ? 'syllables' : 'letters'}/${value.toLowerCase()}`
+  }
+
+  collectFuel(value: string, step: number, repeated: boolean, full: boolean, type: 'letter' | 'syllable' = isSyllable(value) ? 'syllable' : 'letter'): void {
     this.queueFuel(async (valid) => {
       if (!valid()) return
       const notes = [523.25, 587.33, 659.25, 783.99, 880]
@@ -287,7 +292,7 @@ export class Sound {
       if (repeated) this.tone(880, 0.12, 0.2, 0.025)
       await this.wait(0.22)
       if (!valid()) return
-      await this.fuelVoice(`letters/${letter.toLowerCase()}`)
+      await this.fuelVoice(this.fuelRecording(value, type))
       if (!valid()) return
       this.tone(330, 0, 0.16, 0.025)
       this.tone(245, 0.1, 0.22, 0.025)
@@ -300,7 +305,7 @@ export class Sound {
     })
   }
 
-  hintFuel(letter: string, boing: boolean): void {
+  hintFuel(value: string, boing: boolean): void {
     this.queueFuel(async (valid) => {
       if (!valid()) return
       if (boing) {
@@ -308,7 +313,7 @@ export class Sound {
         this.tone(247, 0.16, 0.24)
         await this.wait(0.4)
       }
-      if (valid()) await this.fuelVoice(`letters/${letter.toLowerCase()}`)
+      if (valid()) await this.fuelVoice(this.fuelRecording(value, isSyllable(value) ? 'syllable' : 'letter'))
     })
   }
 

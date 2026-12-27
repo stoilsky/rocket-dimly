@@ -4,8 +4,14 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="5548cf9a-c02f-4166-988b-de47f734e1ff" name="Changes" comment="refactor fuel surprise logic and remove related visual effects">
+    <list default="true" id="5548cf9a-c02f-4166-988b-de47f734e1ff" name="Changes" comment="add cargo hatch model with interior and edge geometry">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/audio/sound.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/audio/sound.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/fuel.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/fuel.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/gameplay.test.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/gameplay.test.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/main.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/world.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/world.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/game.e2e.ts" beforeDir="false" afterPath="$PROJECT_DIR$/tests/game.e2e.ts" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -376,14 +382,21 @@
       <option name="project" value="LOCAL" />
       <updated>1798282645567</updated>
     </task>
-    <option name="localTasksCounter" value="27" />
+    <task id="LOCAL-00027" summary="add cargo hatch model with interior and edge geometry">
+      <option name="closed" value="true" />
+      <created>1798315274611</created>
+      <option name="number" value="00027" />
+      <option name="presentableId" value="LOCAL-00027" />
+      <option name="project" value="LOCAL" />
+      <updated>1798315274611</updated>
+    </task>
+    <option name="localTasksCounter" value="28" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
     <option name="version" value="3" />
   </component>
   <component name="VcsManagerConfiguration">
-    <MESSAGE value="refactor fuel management and game state initialization; remove save functionality" />
     <MESSAGE value="refactor audio theme rendering and improve music preview functionality" />
     <MESSAGE value="add fuel HUD functionality with collection mechanics and visual updates" />
     <MESSAGE value="add Mercury terrain generation and rover mechanics with corresponding tests" />
@@ -408,6 +421,7 @@
     <MESSAGE value="add Earth terrain features including hilly terrain, lake surfaces, and tree fields" />
     <MESSAGE value="refactor fuel surprise logic and update related test cases" />
     <MESSAGE value="refactor fuel surprise logic and remove related visual effects" />
-    <option name="LAST_COMMIT_MESSAGE" value="refactor fuel surprise logic and remove related visual effects" />
+    <MESSAGE value="add cargo hatch model with interior and edge geometry" />
+    <option name="LAST_COMMIT_MESSAGE" value="add cargo hatch model with interior and edge geometry" />
   </component>
 </project>

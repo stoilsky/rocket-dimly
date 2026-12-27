@@ -488,7 +488,7 @@ test('fuel HUD fills by collection count and resets on arrival', async ({ page }
     game.fuel.arrive(4)
   })
   await expect(tube).toHaveAttribute('aria-valuenow', '0')
-  await expect(segments).toHaveCount(3)
+  await expect(segments).toHaveCount(5)
   await expect(page.locator('.fuel-segment.filled')).toHaveCount(0)
   await expect(page.locator('.fuel-flame')).toBeHidden()
   await page.evaluate(() => {
@@ -497,16 +497,22 @@ test('fuel HUD fills by collection count and resets on arrival', async ({ page }
     game.planet = 4
     game.fuel.arrive(4, () => 0)
   })
-  await expect(segments).toHaveCount(1)
+  await expect(segments).toHaveCount(2)
   await page.evaluate(() => {
     const game = Reflect.get(window, 'hudTestGame') as import('../src/gameplay').GameState
     game.fuel.collect(0)
+  })
+  await expect(tube).toHaveAttribute('aria-valuenow', '50')
+  await page.evaluate(() => {
+    const game = Reflect.get(window, 'hudTestGame') as import('../src/gameplay').GameState
+    game.fuel.collect(1)
   })
   await expect(tube).toHaveAttribute('aria-valuenow', '100')
   await expect(page.locator('.fuel-flame')).toBeVisible()
 })
 
 test('rapid fuel collections play recorded names sequentially', async ({ page }) => {
+  await page.route('**/src/main.ts', (route) => route.abort())
   await page.goto('/')
   const result = await page.evaluate(async () => {
     const soundUrl = '/src/audio/sound.ts'
@@ -535,14 +541,15 @@ test('rapid fuel collections play recorded names sequentially', async ({ page })
       const sound = new Sound(PLANETS[0])
       sound.collectFuel('А', 0, false, false)
       sound.collectFuel('Б', 1, false, false)
-      await new Promise((resolve) => setTimeout(resolve, 1800))
+      sound.collectFuel('ба', 2, false, false, 'syllable')
+      await new Promise((resolve) => setTimeout(resolve, 2400))
       return { maximum, played }
     } finally {
       window.Audio = OriginalAudio
     }
   })
   expect(result.maximum).toBe(1)
-  expect(result.played.map((path) => path.split('/').pop())).toEqual(['а.mp3', 'б.mp3'])
+  expect(result.played.map((path) => path.split('/').pop())).toEqual(['а.mp3', 'б.mp3', 'ба.mp3'])
 })
 
 test('the full orbiting solar system stays in view on wide and narrow screens', async ({ page }) => {
@@ -675,8 +682,7 @@ test('completed planets display a 2D flag centered on the orb', async ({ page })
     game.fuel.collect(0)
     world.update(game, 1)
     const partial = world.spaceFlags[3].visible
-    game.fuel.collect(1)
-    game.fuel.collect(2)
+    game.fuel.required.slice(1).forEach((_, index) => game.fuel.collect(index + 1))
     game.fuel.depart()
     game.orbitTime = 20
     world.update(game, 2)
@@ -777,7 +783,7 @@ test('a gamepad can fly to Mars, land, deploy the rover and launch again', async
   })
   await expect(page.locator('#status-title')).toHaveText('Започни изтрелване', { timeout: 8000 })
   await page.keyboard.press('KeyF')
-  await expect(page.locator('.fuel-segment.filled')).toHaveCount(3)
+  await expect(page.locator('.fuel-segment.filled')).toHaveCount(5)
   await page.evaluate(() => { window.testControls.held = true })
   await expect(page.locator('#status-title')).toHaveText('Изтрелване!', { timeout: 20000 })
   await page.evaluate(() => { window.testControls.held = false })
