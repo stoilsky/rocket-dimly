@@ -4,6 +4,46 @@ declare global {
   interface Window { testControls: { x: number; y: number; held: boolean } }
 }
 
+test('Uranus snow and footprints follow exploration and are removed on other planets', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()) })
+  await page.goto('/?p=7')
+  const result = await page.evaluate(async () => {
+    const worldUrl = '/src/world.ts'
+    const gameUrl = '/src/gameplay.ts'
+    const { World } = await import(worldUrl)
+    const { GameState } = await import(gameUrl)
+    const world = new World(document.createElement('div'))
+    const game = new GameState(6)
+    let sounds = 0
+    world.onSnowStep = () => { sounds++ }
+    world.update(game, 0)
+    const snow = world.scene.getObjectByName('uranus-snowfall')
+    for (let i = 1; i <= 50; i++) {
+      game.update({ x: 1, y: 0, held: false }, 0.05)
+      world.update(game, i * 0.05)
+    }
+    world.render()
+    const tracks = world.scene.getObjectByName('uranus-footprints')
+    const count = tracks.children.reduce((sum: number, batch: { count: number }) => sum + batch.count, 0)
+    game.speed = 0
+    world.update(game, 5)
+    const retained = tracks.children.reduce((sum: number, batch: { count: number }) => sum + batch.count, 0)
+    game.planet = 2
+    world.update(game, 5.1)
+    const removed = !world.scene.getObjectByName('uranus-snowfall') && !world.scene.getObjectByName('uranus-footprints')
+    world.renderer.dispose()
+    return { hasSnow: !!snow, count, retained, sounds, removed }
+  })
+  expect(result.hasSnow).toBe(true)
+  expect(result.count).toBeGreaterThan(2)
+  expect(result.retained).toBe(result.count)
+  expect(result.sounds).toBe(result.count)
+  expect(result.removed).toBe(true)
+  expect(errors).toEqual([])
+})
+
 test('Neptune renders an animated ocean and removes it on other planets', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))

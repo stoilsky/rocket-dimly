@@ -20,6 +20,7 @@ export class Sound {
   private landingSounds?: LandingSounds
   private hingeNoise?: AudioBuffer
   private waveNoise?: AudioBuffer
+  private snowNoise?: AudioBuffer
   private readonly hingeMotors = new Map<Hinge, HingeMotor>()
   private voice?: HTMLAudioElement
   private voiceFinish?: () => void
@@ -137,6 +138,32 @@ export class Sound {
 
   stopHinges(): void {
     for (const hinge of this.hingeMotors.keys()) this.hinge(hinge, 0)
+  }
+
+  snowStep(): void {
+    if (!this.context || !this.master || this.muted) return
+    const context = this.context
+    const now = context.currentTime
+    if (!this.snowNoise) {
+      this.snowNoise = context.createBuffer(1, Math.ceil(context.sampleRate * 0.18), context.sampleRate)
+      const samples = this.snowNoise.getChannelData(0)
+      for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1
+    }
+    const source = context.createBufferSource()
+    const filter = context.createBiquadFilter()
+    const gain = context.createGain()
+    source.buffer = this.snowNoise
+    source.playbackRate.value = 0.9 + Math.random() * 0.2
+    filter.type = 'bandpass'
+    filter.frequency.value = 800 + Math.random() * 300
+    filter.Q.value = 0.7
+    gain.gain.setValueAtTime(0.0001, now)
+    gain.gain.exponentialRampToValueAtTime(0.035, now + 0.025)
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.17)
+    source.connect(filter).connect(gain).connect(this.master)
+    source.addEventListener('ended', () => { source.disconnect(); filter.disconnect(); gain.disconnect() }, { once: true })
+    source.start(now)
+    source.stop(now + 0.18)
   }
 
   waveImpact(): void {

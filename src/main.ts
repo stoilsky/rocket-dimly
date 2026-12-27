@@ -53,6 +53,7 @@ if (planetParameter !== null && startPlanet === undefined) console.warn(`Invalid
 const game = new GameState(startPlanet, parameters.get('ready') === 'true')
 const sound = new Sound(PLANETS[game.planet])
 const world = new World(element('#view'))
+world.onSnowStep = () => { if (!document.hidden) sound.snowStep() }
 const status = element('#status')
 const title = element('#status-title')
 const eyebrow = element('#status-eyebrow')

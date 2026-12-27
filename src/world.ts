@@ -12,6 +12,7 @@ import { COCKPIT_ANGLE, createRocket, legDeployment, NOZZLE_EXIT, ROCKET_HEIGHT,
 import { spacePlanet, spaceRing } from './space-planets'
 import { createSun, type SunModel } from './sun'
 import { neptuneOcean, neptuneSpray, neptuneSwell } from './neptune'
+import { UranusTracks, uranusSnowfall } from './uranus-snow'
 
 interface Collectable { value: string; index: number; x: number; z: number; object: THREE.Group; collected: boolean }
 
@@ -96,7 +97,7 @@ function createExhaustCloud(): {
 
 function disposeObject(root: THREE.Object3D): void {
   root.traverse((object) => {
-    if (object instanceof THREE.Mesh) {
+    if (object instanceof THREE.Mesh || object instanceof THREE.Points) {
       object.geometry.dispose()
       const materials = Array.isArray(object.material) ? object.material : [object.material]
       materials.forEach((item) => item.dispose())
@@ -208,6 +209,9 @@ export class World {
   private planetSky?: PlanetSky
   private ocean?: ReturnType<typeof neptuneOcean>
   private oceanSpray?: ReturnType<typeof neptuneSpray>
+  private snowfall?: ReturnType<typeof uranusSnowfall>
+  private tracks?: UranusTracks
+  onSnowStep?: () => void
   private spaceRocket = new THREE.Group()
   private spaceRocketBody!: THREE.Group
   private spaceSun?: SunModel
@@ -379,6 +383,13 @@ export class World {
     this.planetIndex = index
     this.ocean = undefined
     this.oceanSpray = undefined
+    this.tracks?.dispose()
+    this.tracks = undefined
+    if (this.snowfall) {
+      this.scene.remove(this.snowfall.object)
+      disposeObject(this.snowfall.object)
+      this.snowfall = undefined
+    }
     this.astronauts.clearDust()
     this.landingDust = false
     this.exhaustCloud.clear()
@@ -412,7 +423,12 @@ export class World {
     if (planet.id === 'venus') this.environment.add(venusRockField())
     if (planet.id === 'earth') this.environment.add(earthLakeSurface(), ...earthTreeField(planet))
     if (planet.id === 'mars') this.environment.add(marsRockField(planet))
-    if (planet.id === 'uranus') this.environment.add(uranusIceField())
+    if (planet.id === 'uranus') {
+      this.tracks = new UranusTracks(surface.geometry)
+      this.snowfall = uranusSnowfall()
+      this.scene.add(this.snowfall.object)
+      this.environment.add(uranusIceField(), this.tracks.object)
+    }
     if (planet.id === 'neptune') {
       this.ocean = neptuneOcean()
       this.oceanSpray = neptuneSpray()
@@ -516,6 +532,7 @@ export class World {
     }
     this.setPlanet(state.planet)
     this.planetSky?.update(elapsed)
+    this.snowfall?.update(elapsed, this.renderer.getPixelRatio())
     this.ocean?.update(state.orbitTime)
     const fuelKey = `${state.planet}:${state.fuel.required.join(',')}:${state.fuel.filled.map(Number).join('')}`
     if (this.fuelKey !== fuelKey) {
@@ -588,7 +605,12 @@ export class World {
       state.phase === 'deploy' ? ASTRONAUT_EXIT_HEADING : state.heading, mercuryFrame, PLANETS[state.planet],
       state.phase === 'explore' || state.phase === 'deploy',
       PLANETS[state.planet].id === 'neptune' && state.phase === 'explore' ? neptuneSwell(roverDirection, state.orbitTime) : 0,
-      state.phase === 'explore' ? state.waveKnockdown : undefined)
+      state.phase === 'explore' ? state.waveKnockdown : undefined,
+      (side) => {
+        if (this.tracks?.step(mercuryFrame, state.phase === 'deploy' ? ASTRONAUT_EXIT_HEADING : state.heading, side)) {
+          this.onSnowStep?.()
+        }
+      })
     this.astronauts.dust.quaternion.copy(inverseFrame)
     this.astronauts.dust.position.set(0, -terrainRadius, 0)
     const focusY = state.phase === 'takeoff' ? Math.min(8, this.rocket.position.y * 0.3) : 1

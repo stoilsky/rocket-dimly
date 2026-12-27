@@ -106,11 +106,16 @@ export class Astronauts {
     }
   }
 
-  update(elapsed: number, speed: number, heading: number, frame: THREE.Quaternion, planet: Planet, visible: boolean, waveSplash = 0, knockdown?: WaveKnockdown): void {
+  update(elapsed: number, speed: number, heading: number, frame: THREE.Quaternion, planet: Planet, visible: boolean, waveSplash = 0, knockdown?: WaveKnockdown, onStep?: (side: number) => void): void {
     const dt = Math.max(0, Math.min(0.1, elapsed - this.lastElapsed))
     this.lastElapsed = elapsed
     const walking = visible && !knockdown && speed > 0.08
-    if (walking) this.stride += dt * Math.min(speed, 5.2) * 2.4
+    if (walking) {
+      const previousStep = Math.floor((this.stride + Math.PI / 2) / Math.PI)
+      this.stride += dt * Math.min(speed, 5.2) * 2.4
+      const currentStep = Math.floor((this.stride + Math.PI / 2) / Math.PI)
+      for (let step = previousStep + 1; step <= currentStep; step++) onStep?.(step % 2 === 1 ? 1 : -1)
+    }
     this.object.visible = visible
     this.object.rotation.y = heading
     this.animate(this.explorer, walking ? Math.sin(this.stride) : 0)
