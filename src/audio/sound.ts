@@ -23,6 +23,7 @@ export class Sound {
   private waveNoise?: AudioBuffer
   private snowNoise?: AudioBuffer
   private asteroidVoice?: { oscillator: OscillatorNode; gain: GainNode }
+  private asteroidSpeechTimer?: number
   private readonly hingeMotors = new Map<Hinge, HingeMotor>()
   private voice?: HTMLAudioElement
   private voiceFinish?: () => void
@@ -267,6 +268,24 @@ export class Sound {
   asteroidBoom(): void {
     if (!this.context || !this.master || this.muted) return
     const now = this.context.currentTime
+    const impact = this.context.createBufferSource()
+    const impactFilter = this.context.createBiquadFilter()
+    const impactGain = this.context.createGain()
+    const impactNoise = this.context.createBuffer(1, Math.ceil(this.context.sampleRate * 0.28), this.context.sampleRate)
+    const impactSamples = impactNoise.getChannelData(0)
+    for (let i = 0; i < impactSamples.length; i++) impactSamples[i] = Math.random() * 2 - 1
+    impact.buffer = impactNoise
+    impactFilter.type = 'lowpass'
+    impactFilter.frequency.setValueAtTime(2200, now)
+    impactFilter.frequency.exponentialRampToValueAtTime(260, now + 0.24)
+    impactGain.gain.setValueAtTime(0.0001, now)
+    impactGain.gain.exponentialRampToValueAtTime(0.11, now + 0.012)
+    impactGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.25)
+    impact.connect(impactFilter).connect(impactGain).connect(this.master)
+    impact.addEventListener('ended', () => { impact.disconnect(); impactFilter.disconnect(); impactGain.disconnect() }, { once: true })
+    impact.start(now)
+    impact.stop(now + 0.28)
+
     const oscillator = this.context.createOscillator()
     const gain = this.context.createGain()
     oscillator.type = 'sine'
@@ -279,6 +298,12 @@ export class Sound {
     oscillator.addEventListener('ended', () => { oscillator.disconnect(); gain.disconnect() }, { once: true })
     oscillator.start(now)
     oscillator.stop(now + IMPACT.boomDuration)
+
+    this.cancelAsteroidSpeech()
+    this.asteroidSpeechTimer = window.setTimeout(() => {
+      this.asteroidSpeechTimer = undefined
+      this.speak('phrases/meteoriten-udar')
+    }, 1400)
   }
 
   private hinge(hinge: Hinge, speed: number): void {
@@ -341,12 +366,19 @@ export class Sound {
   }
 
   stopVoice(): void {
+    this.cancelAsteroidSpeech()
     this.voice?.pause()
     this.voice = undefined
     const finish = this.voiceFinish
     this.voiceFinish = undefined
     this.duckMusic(false)
     finish?.()
+  }
+
+  cancelAsteroidSpeech(): void {
+    if (this.asteroidSpeechTimer === undefined) return
+    window.clearTimeout(this.asteroidSpeechTimer)
+    this.asteroidSpeechTimer = undefined
   }
 
   speak(path: string, done?: () => void): void {

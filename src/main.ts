@@ -124,6 +124,7 @@ document.addEventListener('visibilitychange', () => {
     suspendCountdown()
     sound.stopHinges()
     sound.stopAsteroidWhistle()
+    sound.cancelAsteroidSpeech()
   }
 })
 

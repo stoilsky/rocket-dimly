@@ -79,6 +79,37 @@ test('wave impact audio is audible, brief, unclipped and respects mute', async (
   expect(result.muted.peak).toBe(0)
 })
 
+test('Mercury asteroid impacts have a punch and announce the strike afterward', async ({ page }) => {
+  await page.goto('/')
+  const result = await page.evaluate(async () => {
+    const { Sound } = await import('/src/audio/sound.ts')
+    const { PLANETS } = await import('/src/planets.ts')
+    const context = new OfflineAudioContext(1, 48000, 48000)
+    const output = context.createGain()
+    output.connect(context.destination)
+    const sound = new Sound(PLANETS[0])
+    Reflect.set(sound, 'context', context)
+    Reflect.set(sound, 'master', output)
+    let speech = ''
+    Reflect.set(sound, 'speak', (path: string) => { speech = path })
+    sound.asteroidBoom()
+    const rendered = context.startRendering()
+    await new Promise((resolve) => setTimeout(resolve, 1600))
+    const samples = (await rendered).getChannelData(0)
+    let peak = 0
+    let sum = 0
+    for (let i = 0; i < samples.length; i++) {
+      peak = Math.max(peak, Math.abs(samples[i]))
+      sum += samples[i] ** 2
+    }
+    return { speech, peak, rms: Math.sqrt(sum / samples.length) }
+  })
+  expect(result.speech).toBe('phrases/meteoriten-udar')
+  expect(result.rms).toBeGreaterThan(0.005)
+  expect(result.peak).toBeLessThan(0.5)
+  expect((await page.request.get('/audio/bg/phrases/meteoriten-udar.mp3')).ok()).toBe(true)
+})
+
 test('moving rocket hinges play audio in the game loop', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
