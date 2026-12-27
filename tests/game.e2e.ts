@@ -322,6 +322,62 @@ test('ready links start at the rocket with enough fuel to begin the countdown', 
   await expect(page.locator('#flight-hint')).toBeVisible()
 })
 
+test('pickup and flying labels fit every syllable without clipping', async ({ page }) => {
+  await page.goto('/')
+  const result = await page.evaluate(async () => {
+    const worldUrl = '/src/world.ts'
+    const gameUrl = '/src/gameplay.ts'
+    const syllablesUrl = '/src/syllables.ts'
+    const mercuryUrl = '/src/mercury.ts'
+    const surfaceUrl = '/src/planet-surface.ts'
+    const { World } = await import(worldUrl)
+    const { GameState } = await import(gameUrl)
+    const { PLANET_SYLLABLES } = await import(syllablesUrl)
+    const { mercuryOrientation } = await import(mercuryUrl)
+    const { letterPosition } = await import(surfaceUrl)
+    const world = new World(document.createElement('div'))
+    const game = new GameState(3)
+    game.phase = 'ready'
+    game.fuel.required = Object.values(PLANET_SYLLABLES)
+      .flatMap((items: { syllable: string }[]) => items.map(({ syllable }) => syllable))
+    game.fuel.filled = game.fuel.required.map(() => false)
+    world.update(game, 0)
+    const inspect = (canvas: HTMLCanvasElement) => {
+      const pixels = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data
+      let visible = 0
+      let edge = 0
+      for (let y = 0; y < canvas.height; y++) {
+        for (let x = 0; x < canvas.width; x++) {
+          if (pixels[(y * canvas.width + x) * 4 + 3] === 0) continue
+          visible++
+          if (x < 2 || y < 2 || x >= canvas.width - 2 || y >= canvas.height - 2) edge++
+        }
+      }
+      return { visible, edge }
+    }
+    const pickups = Reflect.get(world, 'collectables').map((item: { value: string; object: { children: { material: { map: { image: HTMLCanvasElement } } }[] } }) => ({
+      value: item.value,
+      ...inspect(item.object.children[1].material.map.image),
+    }))
+    const first = letterPosition(0, game.fuel.required.length, game.planet)
+    game.phase = 'explore'
+    game.mercuryFrame.copy(mercuryOrientation(first.x, first.z))
+    const collected = world.update(game, 1)
+    const effects = Reflect.get(world, 'effects')
+    const flying = inspect(effects[effects.length - 1].object.material.map.image)
+    world.renderer.dispose()
+    return { pickups, collected, flying }
+  })
+  expect(result.pickups).toHaveLength(32)
+  for (const pickup of result.pickups) {
+    expect(pickup.visible, pickup.value).toBeGreaterThan(0)
+    expect(pickup.edge, pickup.value).toBe(0)
+  }
+  expect(result.collected).toBe(0)
+  expect(result.flying.visible).toBeGreaterThan(0)
+  expect(result.flying.edge).toBe(0)
+})
+
 test('every planet rolls around the centered rover and its fuel remains collectible', async ({ page }) => {
   await page.goto('/')
   const result = await page.evaluate(async () => {

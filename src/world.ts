@@ -118,8 +118,13 @@ function label(text: string): THREE.Sprite {
   context.font = 'bold 190px system-ui, sans-serif'
   context.textAlign = 'center'
   context.textBaseline = 'middle'
-  context.strokeText(text, 128, 132)
-  context.fillText(text, 128, 132)
+  const metrics = context.measureText(text)
+  const halfWidth = Math.max(metrics.actualBoundingBoxLeft, metrics.actualBoundingBoxRight) + context.lineWidth / 2
+  const scale = Math.min(1, (canvas.width / 2 - 8) / halfWidth)
+  context.translate(128, 132)
+  context.scale(scale, scale)
+  context.strokeText(text, 0, 0)
+  context.fillText(text, 0, 0)
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(canvas), transparent: true }))
   sprite.scale.set(2.4, 2.4, 1)
   return sprite
