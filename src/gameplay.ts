@@ -16,6 +16,7 @@ export const ASTRONAUT_EXIT_HEADING = Math.PI / 4
 export const DEPLOY_DURATION = 2.5
 export const DEPLOY_SEQUENCE_DURATION = ASTRONAUT_EXIT_DURATION + DEPLOY_DURATION
 export const WAVE_KNOCKDOWN_DURATION = 1.6
+export const MAX_PLAYER_DISTANCE = 12
 
 export interface WaveKnockdown {
   elapsed: number
@@ -83,6 +84,7 @@ export class GameState {
   orbitTime = 0
   waveKnockdown?: WaveKnockdown
   impactKnockdown?: ImpactKnockdown
+  secondPlayer?: GameState
   private readonly impactMotion: ImpactKnockdown = {
     elapsed: 0, direction: new Vector3(), startFrame: new Quaternion(), rotation: new Quaternion(),
   }
@@ -140,7 +142,64 @@ export class GameState {
     this.speed = 0
   }
 
-  update(input: Input, dt: number): GameEvent[] {
+  updatePlayers(input: Input, secondInput: Input | undefined, dt: number): GameEvent[] {
+    const firstFrame = this.mercuryFrame.clone()
+    const secondFrame = this.secondPlayer?.mercuryFrame.clone()
+    const events = this.update(input, dt)
+    if (this.phase !== 'explore' || !secondInput) {
+      this.secondPlayer = undefined
+      return events
+    }
+    if (!this.secondPlayer) {
+      const player = new GameState()
+      player.phase = 'explore'
+      player.planet = this.planet
+      player.mercuryFrame.copy(this.mercuryFrame).multiply(
+        new Quaternion().setFromAxisAngle(new Vector3(0, 0, -1), 2.4 / MERCURY_RADIUS),
+      )
+      player.heading = this.heading
+      this.secondPlayer = player
+      return events
+    }
+    const player = this.secondPlayer
+    player.planet = this.planet
+    player.orbitTime = this.orbitTime - dt
+    const magnitude = Math.hypot(secondInput.x, secondInput.y)
+    const direction = new Vector3(
+      (secondInput.x + secondInput.y) / Math.SQRT2, 0,
+      (secondInput.y - secondInput.x) / Math.SQRT2,
+    ).applyQuaternion(this.mercuryFrame).applyQuaternion(player.mercuryFrame.clone().invert())
+    direction.y = 0
+    if (direction.lengthSq() > 0) direction.normalize().multiplyScalar(magnitude)
+    const alignedInput = {
+      ...secondInput,
+      x: (direction.x - direction.z) / Math.SQRT2,
+      y: (direction.x + direction.z) / Math.SQRT2,
+    }
+    events.push(...player.update(alignedInput, dt, false))
+    if (secondFrame) {
+      const up = new Vector3(0, 1, 0)
+      const firstDirection = up.clone().applyQuaternion(this.mercuryFrame)
+      const secondDirection = up.clone().applyQuaternion(player.mercuryFrame)
+      const distance = mercuryDistance(firstDirection, secondDirection)
+      if (distance > MAX_PLAYER_DISTANCE) {
+        const oldFirst = up.clone().applyQuaternion(firstFrame)
+        const oldSecond = up.clone().applyQuaternion(secondFrame)
+        const oldDistance = mercuryDistance(oldFirst, oldSecond)
+        const firstOutward = Math.max(0, mercuryDistance(firstDirection, oldSecond) - oldDistance)
+        const secondOutward = Math.max(0, mercuryDistance(oldFirst, secondDirection) - oldDistance)
+        // Remove only the outward part of each player's movement, preserving motion along the limit.
+        const weight = firstOutward + secondOutward > 0 ? firstOutward / (firstOutward + secondOutward) : 0.5
+        const axis = new Vector3().crossVectors(firstDirection, secondDirection).normalize()
+        const excess = (distance - MAX_PLAYER_DISTANCE) / MERCURY_RADIUS
+        this.mercuryFrame.premultiply(new Quaternion().setFromAxisAngle(axis, excess * weight)).normalize()
+        player.mercuryFrame.premultiply(new Quaternion().setFromAxisAngle(axis, -excess * (1 - weight))).normalize()
+      }
+    }
+    return events
+  }
+
+  update(input: Input, dt: number, allowReturn = true): GameEvent[] {
     this.orbitTime += dt
     const events: GameEvent[] = []
     if (this.phase !== 'explore' || PLANETS[this.planet].id !== 'neptune') {
@@ -308,7 +367,7 @@ export class GameState {
       }
       const distance = mercuryDistance(new Vector3(0, 1, 0).applyQuaternion(this.mercuryFrame), new Vector3(0, 1, 0))
       if (distance > 6) this.leftRocket = true
-      if (this.leftRocket && distance < 3.2 && !this.waveKnockdown) {
+      if (allowReturn && this.leftRocket && distance < 3.2 && !this.waveKnockdown) {
         this.phase = 'ready'
         this.timer = 0
         this.readyArmed = false

@@ -145,8 +145,8 @@ export class JupiterStorm {
   private strikeDirection?: THREE.Vector3
   private strikeAt = Infinity
   private nextStrike = 0
-  private spunAt = -Infinity
-  private hitAt = -Infinity
+  private spunAt = [-Infinity, -Infinity]
+  private hitAt = [-Infinity, -Infinity]
   private struck = false
   private lastFunnelTime?: number
   private wasExploring = false
@@ -333,7 +333,22 @@ export class JupiterStorm {
     })
   }
 
-  update(elapsed: number, player: THREE.Vector3, letters: readonly THREE.Vector3[], active: boolean): { lift: number; spin: number; tingle: number } {
+  effect(elapsed: number, index: number): { lift: number; spin: number; tingle: number } {
+    const spinAge = elapsed - this.spunAt[index]
+    const hitAge = elapsed - this.hitAt[index]
+    return {
+      lift: spinAge >= 0 && spinAge < 2 ? Math.sin(Math.PI * spinAge / 2) * 1.15 : 0,
+      spin: spinAge >= 0 && spinAge < 2 ? spinAge * Math.PI * 2 : 0,
+      tingle: hitAge >= 0 && hitAge < 0.8 ? Math.sin(Math.PI * hitAge / 0.8) : 0,
+    }
+  }
+
+  update(elapsed: number, player: THREE.Vector3, letters: readonly THREE.Vector3[], active: boolean, secondPlayer?: THREE.Vector3): { lift: number; spin: number; tingle: number } {
+    const players = secondPlayer ? [player, secondPlayer] : [player]
+    if (!secondPlayer) {
+      this.spunAt[1] = -Infinity
+      this.hitAt[1] = -Infinity
+    }
     this.funnelTime.value = elapsed
     const dt = this.lastFunnelTime === undefined ? 0 : Math.max(0, Math.min(0.1, elapsed - this.lastFunnelTime))
     this.lastFunnelTime = elapsed
@@ -376,10 +391,12 @@ export class JupiterStorm {
         const radius = 0.35 + (i % 3) * 0.13
         particle.position.set(Math.cos(angle) * radius, 0.1 + (i % 3) * 0.08, Math.sin(angle) * radius)
       })
-      if (active && elapsed - this.spunAt >= 5 && mercuryDistance(player, direction) < 1.5) {
-        this.spunAt = elapsed
-        if (index === this.encounterIndex) this.encounterIndex = -1
-      }
+      players.forEach((explorer, playerIndex) => {
+        if (active && elapsed - this.spunAt[playerIndex] >= 5 && mercuryDistance(explorer, direction) < 1.5) {
+          this.spunAt[playerIndex] = elapsed
+          if (index === this.encounterIndex) this.encounterIndex = -1
+        }
+      })
     })
     const strike = this.warning.parent!
     if (!active) {
@@ -409,7 +426,9 @@ export class JupiterStorm {
         this.struck = true
         this.reshapeBolt()
         this.onCrackle?.()
-        if (mercuryDistance(player, this.strikeDirection) < 1.7) this.hitAt = elapsed
+        players.forEach((explorer, index) => {
+          if (mercuryDistance(explorer, this.strikeDirection!) < 1.7) this.hitAt[index] = elapsed
+        })
       }
       const impactAge = Math.max(0, age)
       const flicker = 0.55 + 0.45 * Math.pow(Math.sin(impactAge * Math.PI * 10), 2)
@@ -432,12 +451,6 @@ export class JupiterStorm {
         this.nextStrike = elapsed + 7
       }
     }
-    const spinAge = elapsed - this.spunAt
-    const hitAge = elapsed - this.hitAt
-    return {
-      lift: spinAge >= 0 && spinAge < 2 ? Math.sin(Math.PI * spinAge / 2) * 1.15 : 0,
-      spin: spinAge >= 0 && spinAge < 2 ? spinAge * Math.PI * 2 : 0,
-      tingle: hitAge >= 0 && hitAge < 0.8 ? Math.sin(Math.PI * hitAge / 0.8) : 0,
-    }
+    return this.effect(elapsed, 0)
   }
 }

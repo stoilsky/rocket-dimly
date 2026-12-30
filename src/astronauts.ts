@@ -13,7 +13,7 @@ interface Astronaut {
   suit: THREE.MeshStandardMaterial
 }
 
-function createAstronaut(): Astronaut {
+function createAstronaut(helmetColor?: string): Astronaut {
   const body = new THREE.Group()
   body.name = 'astronaut-body'
   const suit = new THREE.MeshStandardMaterial({ color: '#f5f2e9', roughness: 0.7 })
@@ -34,7 +34,7 @@ function createAstronaut(): Astronaut {
   add(body, new THREE.BoxGeometry(0.52, 0.57, 0.25), navy, 0, 1, -0.31)
   add(body, new THREE.BoxGeometry(0.34, 0.22, 0.08), silver, 0, 1.03, 0.24)
   add(body, new THREE.BoxGeometry(0.65, 0.08, 0.44), red, 0, 0.68, 0)
-  add(body, new THREE.SphereGeometry(0.45, 24, 16), suit, 0, 1.65, 0)
+  add(body, new THREE.SphereGeometry(0.45, 24, 16), helmetColor ? new THREE.MeshStandardMaterial({ color: helmetColor, roughness: 0.7 }) : suit, 0, 1.65, 0)
   add(body, new THREE.SphereGeometry(0.457, 32, 24, Math.PI * 0.17, Math.PI * 0.66, Math.PI * 0.22, Math.PI * 0.62), gold, 0, 1.65, 0)
 
   const arms: THREE.Group[] = []
@@ -62,7 +62,7 @@ function createAstronaut(): Astronaut {
 export class Astronauts {
   readonly object = new THREE.Group()
   readonly dust = new THREE.Group()
-  private explorer = createAstronaut()
+  private explorer: Astronaut
   private puffs: { mesh: THREE.Mesh<THREE.IcosahedronGeometry, THREE.MeshBasicMaterial>; born: number; position: THREE.Vector3 }[] = []
   private nextPuff = 0
   private lastElapsed = 0
@@ -78,7 +78,8 @@ export class Astronauts {
   private readonly impactInverse = new THREE.Quaternion()
   private readonly up = new THREE.Vector3(0, 1, 0)
 
-  constructor() {
+  constructor(helmetColor?: string) {
+    this.explorer = createAstronaut(helmetColor)
     const visual = new THREE.Group()
     this.object.add(visual)
     visual.add(this.explorer.body)

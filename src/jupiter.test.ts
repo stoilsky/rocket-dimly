@@ -55,6 +55,20 @@ describe('Jupiter storms', () => {
     expect(storm.update(5.5, currentPosition(), [], true).lift).toBeGreaterThan(0)
   })
 
+  it('applies funnel and lightning reactions independently to the second explorer', () => {
+    const storm = new JupiterStorm()
+    const second = jupiterFunnelDirection(0, 0)
+    storm.update(0, new Vector3(0, 1, 0), [], true, second)
+    expect(storm.effect(1, 1).lift).toBeCloseTo(1.15)
+    expect(storm.effect(1, 0).lift).toBe(0)
+
+    const lightning = new JupiterStorm()
+    const target = mercuryDirection(-12, 0)
+    lightning.update(0, target, [], true, target)
+    lightning.update(1, target, [], true, target)
+    expect(lightning.effect(1.4, 1).tingle).toBeCloseTo(1)
+  })
+
   it('drifts across both hemispheres without approaching the landing pad or jumping', () => {
     const storm = new JupiterStorm()
     const funnels = storm.object.children.filter((child) => child.name === 'jupiter-funnel')

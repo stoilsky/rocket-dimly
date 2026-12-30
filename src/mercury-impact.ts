@@ -57,6 +57,7 @@ export class MercuryImpactEvent {
   private readonly pebbles: THREE.Mesh[] = []
   private readonly target = new THREE.Vector3()
   private readonly player = new THREE.Vector3()
+  private readonly secondPlayer = new THREE.Vector3()
   private readonly predictedPlayer = new THREE.Vector3()
   private readonly tangent = new THREE.Vector3()
   private readonly side = new THREE.Vector3()
@@ -239,9 +240,12 @@ export class MercuryImpactEvent {
     }
     this.age += dt
     this.player.copy(UP).applyQuaternion(state.mercuryFrame)
+    const second = state.secondPlayer
+    if (second) this.secondPlayer.copy(UP).applyQuaternion(second.mercuryFrame)
     if (this.phase === 'fall') {
       const distance = mercuryDistance(this.target, this.player)
-      if (distance < IMPACT.playerSafety || !this.safe(this.target, IMPACT.rocketSafety)) {
+      const secondDistance = second ? mercuryDistance(this.target, this.secondPlayer) : Infinity
+      if (Math.min(distance, secondDistance) < IMPACT.playerSafety || !this.safe(this.target, IMPACT.rocketSafety)) {
         this.onCancel?.()
         this.phase = 'idle'
         this.next = this.activeTime + IMPACT.intervalMin
@@ -257,7 +261,7 @@ export class MercuryImpactEvent {
         .addScaledVector(this.tangent, height * IMPACT.flightLateral)
       this.temp2.copy(rock.position).normalize()
       if (height < IMPACT.characterHeight + this.rockScale + 1 &&
-        mercuryDistance(this.temp2, this.player) < IMPACT.playerSafety + this.rockScale) {
+        Math.min(mercuryDistance(this.temp2, this.player), second ? mercuryDistance(this.temp2, this.secondPlayer) : Infinity) < IMPACT.playerSafety + this.rockScale) {
         this.onCancel?.()
         this.phase = 'idle'
         this.next = this.activeTime + IMPACT.intervalMin
@@ -282,7 +286,9 @@ export class MercuryImpactEvent {
       }
       if (progress === 1) {
         this.pickups = pickups
-        if (distance < IMPACT.distanceMin || distance > IMPACT.distanceMax || !this.trajectorySafe(this.player, this.target)) {
+        if (distance < IMPACT.distanceMin || distance > IMPACT.distanceMax || !this.trajectorySafe(this.player, this.target) ||
+          (second && secondDistance <= IMPACT.distanceMax &&
+            (secondDistance < IMPACT.distanceMin || !this.trajectorySafe(this.secondPlayer, this.target)))) {
           this.onCancel?.()
           this.phase = 'idle'
           this.next = this.activeTime + IMPACT.intervalMin
@@ -291,6 +297,7 @@ export class MercuryImpactEvent {
         }
         this.knockDistance = IMPACT.knockbackDistance
         state.knockBack(this.target, this.knockDistance)
+        if (second && secondDistance <= IMPACT.distanceMax) second.knockBack(this.target, this.knockDistance)
         this.terrain.add(this.target)
         this.phase = 'aftermath'
         this.age = 0

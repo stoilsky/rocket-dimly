@@ -195,6 +195,9 @@ export class World {
   private miningStartedAt = 0
   private astronauts = new Astronauts()
   private rover = this.astronauts.object
+  private secondAstronaut = new Astronauts('#c83e3d')
+  private secondRover = new THREE.Group()
+  lastCollector = 0
   private flame = this.rocketModel.flame
   private exhaustCloud = createExhaustCloud()
   private exhaust = this.exhaustCloud.group
@@ -256,7 +259,8 @@ export class World {
     sun.shadow.camera.bottom = -25
     this.scene.add(sun)
     this.rocketGlow.position.set(0, 3, 0)
-    this.scene.add(this.environment, this.rocket, this.rover, this.astronauts.dust, this.exhaust, this.guide, ...this.guideTail, this.rocketGlow)
+    this.secondRover.add(this.secondAstronaut.object)
+    this.scene.add(this.environment, this.rocket, this.rover, this.astronauts.dust, this.secondRover, this.secondAstronaut.dust, this.exhaust, this.guide, ...this.guideTail, this.rocketGlow)
     this.guide.scale.set(1.3, 1.3, 1)
     this.buildSpace()
     this.resize()
@@ -413,6 +417,7 @@ export class World {
       this.snowfall = undefined
     }
     this.astronauts.clearDust()
+    this.secondAstronaut.clearDust()
     this.landingDust = false
     this.exhaustCloud.clear()
     disposeObject(this.environment)
@@ -526,6 +531,7 @@ export class World {
   pulseGuide(elapsed: number): void { this.guidePulseUntil = elapsed + 1.5 }
 
   update(state: GameState, elapsed: number): number | undefined {
+    this.lastCollector = 0
     if (this.miningPlanetIndex !== state.planet) {
       this.miningPlanetIndex = state.planet
       this.miningStartedAt = elapsed + (state.phase === 'landing' ? LANDING_DURATION + DEPLOY_SEQUENCE_DURATION : 0)
@@ -602,9 +608,11 @@ export class World {
     const inverseFrame = mercuryFrame.clone().invert()
     this.oceanSpray?.update(state.orbitTime, mercuryFrame)
     const roverDirection = new THREE.Vector3(0, 1, 0).applyQuaternion(mercuryFrame)
+    const second = state.phase === 'explore' ? state.secondPlayer : undefined
+    const secondDirection = second ? new THREE.Vector3(0, 1, 0).applyQuaternion(second.mercuryFrame) : undefined
     if (this.jupiterSurfaceTime) this.jupiterSurfaceTime.value = elapsed
     const storm = this.jupiterStorm?.update(elapsed, roverDirection,
-      this.collectables.map((item) => mercuryDirection(item.x, item.z)), state.phase === 'explore')
+      this.collectables.map((item) => mercuryDirection(item.x, item.z)), state.phase === 'explore', secondDirection)
     this.rocketDistance = mercuryDistance(roverDirection, new THREE.Vector3(0, 1, 0))
     const terrainRadius = this.surfaceHeight(roverDirection)
     const mercuryPoint = (direction: THREE.Vector3, height: number): THREE.Vector3 =>
@@ -672,9 +680,37 @@ export class World {
       }, storm, state.impactKnockdown, (direction) => this.surfaceHeight(direction))
     this.astronauts.dust.quaternion.copy(inverseFrame)
     this.astronauts.dust.position.set(0, -terrainRadius, 0)
+    this.secondRover.visible = !!second
+    if (second && secondDirection) {
+      this.secondRover.position.copy(mercuryPoint(secondDirection, 0))
+      this.secondRover.quaternion.copy(inverseFrame).multiply(second.mercuryFrame)
+      this.secondAstronaut.update(elapsed, second.speed, second.heading, second.mercuryFrame, PLANETS[state.planet], true,
+        PLANETS[state.planet].id === 'neptune' ? neptuneSwell(secondDirection, state.orbitTime) : 0, second.waveKnockdown,
+        (side) => { if (this.tracks?.step(second.mercuryFrame, second.heading, side)) this.onSnowStep?.() },
+        this.jupiterStorm?.effect(elapsed, 1), second.impactKnockdown, (direction) => this.surfaceHeight(direction))
+      this.secondAstronaut.dust.quaternion.copy(inverseFrame)
+      this.secondAstronaut.dust.position.set(0, -terrainRadius, 0)
+    } else {
+      this.secondAstronaut.dust.visible = false
+      this.secondAstronaut.clearDust()
+    }
     const focusY = state.phase === 'takeoff' ? Math.min(8, this.rocket.position.y * 0.3) : 1
-    this.camera.position.set(24, focusY + 27, 24)
-    this.camera.lookAt(0, focusY, 0)
+    const focus = second ? this.secondRover.position.clone().multiplyScalar(0.5).add(new THREE.Vector3(0, focusY, 0)) : new THREE.Vector3(0, focusY, 0)
+    this.camera.position.copy(focus).add(new THREE.Vector3(24, 27, 24))
+    this.camera.lookAt(focus)
+    if (second) {
+      const cameraInverse = this.camera.quaternion.clone().invert()
+      const feet = [new THREE.Vector3(), this.secondRover.position]
+      const heads = [new THREE.Vector3(0, 2.2, 0),
+        new THREE.Vector3(0, 2.2, 0).applyQuaternion(this.secondRover.quaternion).add(this.secondRover.position)]
+      const points = [...feet, ...heads].map((point) => point.clone().sub(focus).applyQuaternion(cameraInverse))
+      const halfWidth = Math.max(...points.map((point) => Math.abs(point.x))) + 2
+      const halfHeight = Math.max(...points.map((point) => Math.abs(point.y))) + 2
+      this.camera.zoom = Math.min(1, this.camera.right / halfWidth, this.camera.top / halfHeight)
+    } else {
+      this.camera.zoom = 1
+    }
+    this.camera.updateProjectionMatrix()
     const shake = this.mercuryImpact?.shake ?? 0
     if (shake > 0) {
       this.camera.position.x += Math.sin(elapsed * 53) * shake * 0.18
@@ -726,7 +762,9 @@ export class World {
     this.effects = this.effects.filter((effect) => elapsed - effect.time < 0.8)
     for (const item of this.collectables) {
       item.object.children[1].position.y = 2.1 + Math.sin(elapsed * 2 + item.x) * 0.16
-      if (state.phase === 'explore' && !item.collected && distanceToCollectable(item) < 1.8) {
+      const secondDistance = secondDirection ? mercuryDistance(secondDirection, mercuryDirection(item.x, item.z)) : Infinity
+      if (state.phase === 'explore' && !item.collected && Math.min(distanceToCollectable(item), secondDistance) < 1.8) {
+        this.lastCollector = secondDistance < distanceToCollectable(item) ? 1 : 0
         item.collected = true
         item.object.visible = false
         const flying = label(item.value.toUpperCase(), PLANETS[state.planet].id === 'jupiter')

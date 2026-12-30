@@ -102,4 +102,18 @@ describe('Neptune ocean', () => {
     game.update(idle, 0.01)
     expect(game.waveKnockdown).toBeUndefined()
   })
+
+  it('applies wave knockdown to the second explorer independently', () => {
+    const game = new GameState(7)
+    game.updatePlayers(idle, idle, 0)
+    const second = game.secondPlayer!
+    second.mercuryFrame.copy(mercuryOrientation(12, 9))
+    game.mercuryFrame.copy(second.mercuryFrame)
+    const direction = new Vector3(0, 1, 0).applyQuaternion(second.mercuryFrame)
+    game.orbitTime = 6 + direction.dot(new Vector3(0.8, 0, 0.6)) * MERCURY_RADIUS * 0.18 + 0.5 - 0.01
+    game.updatePlayers(idle, idle, 0.01)
+    expect(second.waveKnockdown).toBeDefined()
+    for (let i = 0; i < 20; i++) game.updatePlayers(idle, idle, 0.1)
+    expect(second.waveKnockdown).toBeUndefined()
+  })
 })

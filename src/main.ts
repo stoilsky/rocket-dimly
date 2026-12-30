@@ -222,11 +222,13 @@ function frame(now: number): void {
   const dt = Math.min(0.05, Math.max(0, (now - last) / 1000))
   last = now
   elapsed += dt
-  const controls = input.read()
-  if (!audioStarted && (controls.held || Math.hypot(controls.x, controls.y) > 0)) unlock()
-  if (controls.held || Math.hypot(controls.x, controls.y) > 0.1) lastActivity = elapsed
+  const [controls, secondControls] = input.readPlayers()
+  const magnitude = Math.max(Math.hypot(controls.x, controls.y), secondControls ? Math.hypot(secondControls.x, secondControls.y) : 0)
+  const held = controls.held || !!secondControls?.held
+  if (!audioStarted && (held || magnitude > 0)) unlock()
+  if (held || magnitude > 0.1) lastActivity = elapsed
   const hitStop = world.updateImpacts(game, dt, !document.hidden, controls)
-  for (const event of game.update(controls, hitStop ? 0 : dt)) handleEvent(event)
+  for (const event of game.updatePlayers(controls, secondControls, hitStop ? 0 : dt)) handleEvent(event)
   const deploymentTimer = game.arrivalDeploymentTimer
   const soundPhase = deploymentTimer !== undefined && (game.phase === 'deploy' || game.phase === 'explore' || game.phase === 'ready')
     ? 'deploy' : game.phase
@@ -239,7 +241,7 @@ function frame(now: number): void {
       letterValue.textContent = result.value.toUpperCase()
       popupUntil = elapsed + 2.4
       sound.collectFuel(result.value, game.fuel.filled.filter(Boolean).length - 1, result.repeated, result.full, result.type)
-      const pad = navigator.getGamepads?.().find((item) => item?.connected)
+      const pad = input.gamepad(world.lastCollector)
       if (pad?.vibrationActuator) void pad.vibrationActuator.playEffect('dual-rumble', { duration: 100, strongMagnitude: 0.12, weakMagnitude: 0.2 }).catch((error: unknown) => console.warn('Controller rumble unavailable:', error))
       lastActivity = elapsed
       lastHint = elapsed

@@ -1003,7 +1003,7 @@ test('a gamepad can fly to Mars, land, deploy the rover and launch again', async
     const controls = { x: 0, y: 0, held: false }
     Object.assign(window, { testControls: controls })
     Object.defineProperty(navigator, 'getGamepads', {
-      value: () => [{ connected: true, axes: [controls.x, controls.y], buttons: [{ get pressed() { return controls.held } }] }],
+      value: () => [{ index: 0, connected: true, axes: [controls.x, controls.y], buttons: [{ get pressed() { return controls.held } }] }],
     })
   })
   await page.goto('/')

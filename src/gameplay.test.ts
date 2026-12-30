@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { ASTRONAUT_EXIT_DURATION, ASTRONAUT_EXIT_HEADING, DEPLOY_SEQUENCE_DURATION, GameState } from './gameplay'
+import { ASTRONAUT_EXIT_DURATION, ASTRONAUT_EXIT_HEADING, DEPLOY_SEQUENCE_DURATION, GameState, MAX_PLAYER_DISTANCE } from './gameplay'
 import { Fuel } from './fuel'
 import { ALPHABET, ORBIT_RADII, PLANETS, PLANET_FUEL_LETTERS, planetPosition } from './planets'
 import { PLANET_SYLLABLES } from './syllables'
-import { mercuryOrientation } from './mercury'
+import { mercuryDistance, mercuryOrientation } from './mercury'
+import { Quaternion, Vector3 } from 'three'
 
 const idle = { x: 0, y: 0, held: false }
 const held = { ...idle, held: true }
@@ -189,6 +190,59 @@ describe('launch', () => {
 })
 
 describe('space and exploration', () => {
+  it('joins and removes a second explorer without changing single-player movement', () => {
+    const game = new GameState(2)
+    const solo = new GameState(2)
+    const move = { ...idle, x: 1 }
+    game.updatePlayers(move, undefined, 0.1)
+    solo.update(move, 0.1)
+    expect(game.mercuryFrame.angleTo(solo.mercuryFrame)).toBeCloseTo(0)
+    game.updatePlayers(idle, idle, 0.1)
+    const joined = game.secondPlayer!
+    game.speed = 0
+    const first = game.mercuryFrame.clone()
+    const second = joined.mercuryFrame.clone()
+    for (let i = 0; i < 10; i++) game.updatePlayers(idle, move, 0.05)
+    expect(game.mercuryFrame.angleTo(first)).toBeLessThan(0.001)
+    expect(joined.mercuryFrame.angleTo(second)).toBeGreaterThan(0.01)
+    game.updatePlayers(idle, undefined, 0.1)
+    expect(game.secondPlayer).toBeUndefined()
+    game.updatePlayers(idle, idle, 0.1)
+    expect(game.secondPlayer).not.toBe(joined)
+  })
+
+  it('limits separation while allowing players at the limit to move together', () => {
+    const game = new GameState(2)
+    game.updatePlayers(idle, idle, 0)
+    const forward = { ...idle, x: 1 }
+    const backward = { ...idle, x: -1 }
+    const up = new Vector3(0, 1, 0)
+    const distance = () => mercuryDistance(up.clone().applyQuaternion(game.mercuryFrame), up.clone().applyQuaternion(game.secondPlayer!.mercuryFrame))
+    for (let i = 0; i < 600; i++) {
+      game.updatePlayers(forward, backward, 0.05)
+      expect(distance()).toBeLessThanOrEqual(MAX_PLAYER_DISTANCE + 0.00001)
+    }
+    expect(distance()).toBeGreaterThan(MAX_PLAYER_DISTANCE - 0.05)
+    const first = game.mercuryFrame.clone()
+    for (let i = 0; i < 100; i++) game.updatePlayers(forward, forward, 0.05)
+    expect(game.mercuryFrame.angleTo(first)).toBeGreaterThan(0.05)
+    expect(distance()).toBeLessThanOrEqual(MAX_PLAYER_DISTANCE + 0.00001)
+  })
+
+  it('keeps second-player steering screen-relative when their surface frame has rotated', () => {
+    const game = new GameState(2)
+    game.updatePlayers(idle, idle, 0)
+    const second = game.secondPlayer!
+    second.mercuryFrame.copy(game.mercuryFrame).multiply(
+      new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), Math.PI / 2),
+    )
+    const start = new Vector3(0, 1, 0).applyQuaternion(second.mercuryFrame)
+    for (let i = 0; i < 30; i++) game.updatePlayers(idle, { ...idle, x: 1 }, 0.05)
+    const end = new Vector3(0, 1, 0).applyQuaternion(second.mercuryFrame)
+    const movement = end.sub(start).applyQuaternion(game.mercuryFrame.clone().invert()).setY(0).normalize()
+    expect(movement.dot(new Vector3(1, 0, -1).normalize())).toBeGreaterThan(0.85)
+  })
+
   it('steers and slows the rocket like the rover in screen-relative directions', () => {
     const ship = new GameState()
     ship.phase = 'space'

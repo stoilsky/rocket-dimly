@@ -3,8 +3,26 @@
   <component name="AutoImportSettings">
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
+  <component name="BackgroundAgentGlobalSettings">
+    <option name="selectedModelId" value="gpt-5.3-codex" />
+  </component>
   <component name="ChangeListManager">
-    <list default="true" id="5548cf9a-c02f-4166-988b-de47f734e1ff" name="Changes" comment="add impact mechanics for Mercury, including asteroid sound effects and terrain deformation" />
+    <list default="true" id="5548cf9a-c02f-4166-988b-de47f734e1ff" name="Changes" comment="add asteroid impact sound effects and speech for Mercury">
+      <change afterPath="$PROJECT_DIR$/tests/multiplayer.e2e.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/README.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/astronauts.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/astronauts.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/gameplay.test.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/gameplay.test.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/gameplay.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/gameplay.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/input.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/input.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/jupiter.test.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/jupiter.test.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/jupiter.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/jupiter.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/main.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/mercury-impact.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/mercury-impact.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/neptune.test.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/neptune.test.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/world.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/world.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/game.e2e.ts" beforeDir="false" afterPath="$PROJECT_DIR$/tests/game.e2e.ts" afterDir="false" />
+    </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -32,23 +50,23 @@
 }</component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.2554105838598084" />
-      <entry key="MS500" value="2.1099443399832194" />
-      <entry key="S2" value="2.7033909586798757" />
-      <entry key="S5" value="3.019992349531836" />
-      <entry key="S10" value="6.179719737235345" />
-      <entry key="S30" value="36.91157586908595" />
-      <entry key="S60" value="67.62069097997046" />
-      <entry key="M2" value="103.63928690628357" />
-      <entry key="M5" value="169.8085099966085" />
-      <entry key="M10" value="234.02455437024744" />
-      <entry key="M15" value="283.978392546775" />
-      <entry key="M30" value="383.32826296284867" />
-      <entry key="H1" value="506.1291688508769" />
-      <entry key="H2" value="752.9165464432538" />
-      <entry key="H4" value="1119.7000403615405" />
-      <entry key="D1" value="3380.3854147629204" />
-      <entry key="W1" value="9644.97825496325" />
+      <entry key="MS100" value="1.639096763340659" />
+      <entry key="MS500" value="3.8902349613256093" />
+      <entry key="S2" value="5.502096247903973" />
+      <entry key="S5" value="6.999145890110816" />
+      <entry key="S10" value="9.241776082017243" />
+      <entry key="S30" value="30.739271341389237" />
+      <entry key="S60" value="61.22988817191489" />
+      <entry key="M2" value="100.36024456259224" />
+      <entry key="M5" value="170.8109854497782" />
+      <entry key="M10" value="237.75784025501926" />
+      <entry key="M15" value="288.89233839274857" />
+      <entry key="M30" value="389.88525823467063" />
+      <entry key="H1" value="513.8534047319287" />
+      <entry key="H2" value="761.2237055473714" />
+      <entry key="H4" value="1128.4414629174603" />
+      <entry key="D1" value="3389.752452289993" />
+      <entry key="W1" value="9654.720317071287" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
@@ -60,33 +78,33 @@
       <entry key="S60" value="0.0" />
       <entry key="M2" value="0.0" />
       <entry key="M5" value="0.0" />
-      <entry key="M10" value="5.283029306855845E-180" />
-      <entry key="M15" value="3.0333464338709008E-120" />
-      <entry key="M30" value="1.741650491309365E-60" />
-      <entry key="H1" value="1.3197190649749532E-30" />
-      <entry key="H2" value="1.1522389099340966E-15" />
-      <entry key="H4" value="3.7604916046117124E-8" />
-      <entry key="D1" value="0.18179185948955984" />
-      <entry key="W1" value="3.101717523786841" />
+      <entry key="M10" value="5.1425375141328135E-180" />
+      <entry key="M15" value="2.9793279599616684E-120" />
+      <entry key="M30" value="1.7260729880189865E-60" />
+      <entry key="H1" value="1.3138039565849595E-30" />
+      <entry key="H2" value="1.1496537869134738E-15" />
+      <entry key="H4" value="3.756270781973091E-8" />
+      <entry key="D1" value="0.181757835999506" />
+      <entry key="W1" value="3.101634587713496" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="1.238126975369646" />
-      <entry key="MS500" value="2.1041024344446817" />
-      <entry key="S2" value="2.701517756635282" />
-      <entry key="S5" value="3.0191516944844765" />
-      <entry key="S10" value="6.17883023095886" />
-      <entry key="S30" value="36.90976478170581" />
-      <entry key="S60" value="67.61902886436242" />
-      <entry key="M2" value="103.63800894181438" />
-      <entry key="M5" value="169.8076651544528" />
-      <entry key="M10" value="234.02396029516245" />
-      <entry key="M15" value="283.97790187111684" />
-      <entry key="M30" value="383.32792017721863" />
-      <entry key="H1" value="506.12893395003533" />
-      <entry key="H2" value="752.9163620798498" />
-      <entry key="H4" value="1119.6998980340295" />
-      <entry key="D1" value="3380.567128869562" />
-      <entry key="W1" value="9648.079930923699" />
+      <entry key="MS100" value="1.618795370775302" />
+      <entry key="MS500" value="3.8801085618504083" />
+      <entry key="S2" value="5.498315660695178" />
+      <entry key="S5" value="6.997135665728803" />
+      <entry key="S10" value="9.240416432574538" />
+      <entry key="S30" value="30.73775209798602" />
+      <entry key="S60" value="61.22837651375495" />
+      <entry key="M2" value="100.35900369708644" />
+      <entry key="M5" value="170.81013460860717" />
+      <entry key="M10" value="237.7572366872527" />
+      <entry key="M15" value="288.8918395669513" />
+      <entry key="M30" value="389.88491005702525" />
+      <entry key="H1" value="513.8531666515072" />
+      <entry key="H2" value="761.2235194805173" />
+      <entry key="H4" value="1128.4413196909413" />
+      <entry key="D1" value="3389.9341322112064" />
+      <entry key="W1" value="9657.821910071563" />
     </decayedShown>
   </component>
   <component name="ProjectColorInfo">{
@@ -129,7 +147,7 @@
     "RunOnceActivity.typescript.service.memoryLimit.init": "true",
     "copilot.chat.legacySessionMetadata.migrated": "true",
     "javascript.preferred.runtime.type.id": "node",
-    "last_opened_file_path": "/Users/stoilstoychev/WebstormProjects/rocket-dimly/public/audio/bg/letters",
+    "last_opened_file_path": "/Users/stoilstoychev/WebstormProjects/rocket-dimly",
     "node.js.detected.package.eslint": "true",
     "node.js.detected.package.jshint": "true",
     "node.js.detected.package.tslint": "true",
@@ -170,6 +188,8 @@
       <workItem from="1797946420133" duration="5671000" />
       <workItem from="1798041805520" duration="53000" />
       <workItem from="1798041868606" duration="25588000" />
+      <workItem from="1798562413321" duration="862000" />
+      <workItem from="1798623122618" duration="3280000" />
     </task>
     <task id="LOCAL-00001" summary="initialize project structure with essential files and configurations">
       <option name="closed" value="true" />
@@ -499,14 +519,21 @@
       <option name="project" value="LOCAL" />
       <updated>1798402170116</updated>
     </task>
-    <option name="localTasksCounter" value="42" />
+    <task id="LOCAL-00042" summary="add asteroid impact sound effects and speech for Mercury">
+      <option name="closed" value="true" />
+      <created>1798402426289</created>
+      <option name="number" value="00042" />
+      <option name="presentableId" value="LOCAL-00042" />
+      <option name="project" value="LOCAL" />
+      <updated>1798402426289</updated>
+    </task>
+    <option name="localTasksCounter" value="43" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
     <option name="version" value="3" />
   </component>
   <component name="VcsManagerConfiguration">
-    <MESSAGE value="enhance rocket takeoff mechanics with improved exhaust simulation and dynamic rendering" />
     <MESSAGE value="add landing dust simulation that drifts and dissipates after touchdown" />
     <MESSAGE value="add animated sun to Mercury's sky and ensure it is excluded from other planetary skies" />
     <MESSAGE value="add mining arm deployment mechanics and update rocket model to include cargo hatch functionality" />
@@ -531,14 +558,15 @@
     <MESSAGE value="add howling wind audio effect for Jupiter and enhance related sound design" />
     <MESSAGE value="add takeoff camera mechanics and onboard view rendering during rocket launch" />
     <MESSAGE value="add impact mechanics for Mercury, including asteroid sound effects and terrain deformation" />
-    <option name="LAST_COMMIT_MESSAGE" value="add impact mechanics for Mercury, including asteroid sound effects and terrain deformation" />
+    <MESSAGE value="add asteroid impact sound effects and speech for Mercury" />
+    <option name="LAST_COMMIT_MESSAGE" value="add asteroid impact sound effects and speech for Mercury" />
   </component>
   <component name="XDebuggerManager">
     <breakpoint-manager>
       <breakpoints>
         <line-breakpoint enabled="true" type="javascript">
           <url>file://$PROJECT_DIR$/src/jupiter.ts</url>
-          <line>360</line>
+          <line>375</line>
           <option name="timeStamp" value="8" />
         </line-breakpoint>
       </breakpoints>

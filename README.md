@@ -14,10 +14,11 @@ npm run dev
 Open the address printed by Vite. Audio may require a keyboard press or click first, depending on browser autoplay rules.
 
 - **Gamepad:** hold any button to count down; releasing it cancels the launch. Use the left stick to fly or drive in the direction shown on screen.
+- Connect a second gamepad to join exploration as the red-helmet astronaut. Both players can collect the same fuel; the shared camera zooms out and limits their separation. Player one controls the rocket and returns to it to board. Disconnecting the second gamepad removes the second astronaut until it reconnects.
 - **Keyboard:** hold Space to launch and use WASD or the arrow keys to fly and drive. The on-screen launch button can also be held with a pointer.
 - The space view shows the whole solar system as smooth, procedurally textured planets slowly orbit the Sun; sizes, distances and speeds are exaggerated for play. The camera zooms in as the rocket approaches a planet. Fly near a planet to land automatically. Walk over the floating letters to hear them. Once the explorer has moved away from the rocket, walk back to it to launch again.
 - After touchdown, the nose cargo hatch opens and a four-segment robotic arm unfolds from its side bay to load rocks. The hatch stays open until launch preparation, when the arm folds back into its housing.
-- Every planet has a smooth, procedurally colored globe that can be explored all the way around, with a planet-specific sky. The camera stays centered on the explorer and the controls remain screen-relative; letters are scattered across the globe.
+- Every planet has a smooth, procedurally colored globe that can be explored all the way around, with a planet-specific sky. The camera follows the explorers and the controls remain screen-relative; letters are scattered across the globe.
 - Collect the letters and syllables shown in the fuel tank, then drive back to the rocket when the tank is full. If you return early, move the stick to go back out and collect the missing items.
 - Collect all the fuel on a planet to mark it with a flag in the space view. Flagged planets cannot be landed on again. Refreshing starts a new journey; progress is not saved.
 - Add `?p=1` through `?p=8` to the URL to start exploring Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus or Neptune respectively (for example, `http://localhost:5173/?p=1`). Without a valid planet parameter, the journey starts in the center of the solar system.
