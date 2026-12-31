@@ -214,6 +214,17 @@ export class World {
   private planetIndex = -1
   private spaceScene = new THREE.Scene()
   private spaceSky = new PlanetSky()
+  private readonly endingScene = new THREE.Scene()
+  private readonly endingSky = new PlanetSky(undefined, true)
+  private readonly endingCamera = new THREE.PerspectiveCamera(40, 1, 0.1, 1000)
+  private readonly endingRocket = new THREE.Group()
+  private endingFlame!: THREE.Group
+  private readonly endingDirection = new THREE.Vector3(0.55, 0.65, -1).normalize()
+  private readonly endingStreaks = new THREE.LineSegments(
+    new THREE.BufferGeometry(),
+    new THREE.LineBasicMaterial({ color: 0xc3e6ff, transparent: true, opacity: 0, depthWrite: false }),
+  )
+  private ending = false
   private planetSky?: PlanetSky
   private ocean?: ReturnType<typeof neptuneOcean>
   private oceanSpray?: ReturnType<typeof neptuneSpray>
@@ -264,6 +275,7 @@ export class World {
     this.scene.add(this.environment, this.rocket, this.rover, this.astronauts.dust, this.secondRover, this.secondAstronaut.dust, this.exhaust, this.guide, ...this.guideTail, this.rocketGlow)
     this.guide.scale.set(1.3, 1.3, 1)
     this.buildSpace()
+    this.buildEnding()
     this.resize()
     window.addEventListener('resize', () => this.resize())
   }
@@ -322,6 +334,60 @@ export class World {
     this.spaceScene.add(this.spaceRocket)
   }
 
+  private buildEnding(): void {
+    this.endingScene.add(new THREE.HemisphereLight(0xfff9e8, 0x65749c, 2.1))
+    const light = new THREE.DirectionalLight(0xffe6c6, 2.6)
+    light.position.set(12, 24, 10)
+    this.endingScene.add(light)
+    const model = createRocket()
+    model.setLegDeployment(0)
+    model.object.traverse((part) => {
+      if (part.name === 'landing-leg') part.visible = false
+    })
+    this.endingFlame = model.flame
+    this.endingFlame.visible = false
+    model.object.position.y = -ROCKET_HEIGHT / 2
+    this.endingRocket.add(model.object)
+    this.endingRocket.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), this.endingDirection)
+    this.endingScene.add(this.endingRocket)
+    const above = new THREE.Vector3(Math.sin(COCKPIT_ANGLE), 0, Math.cos(COCKPIT_ANGLE))
+      .applyQuaternion(this.endingRocket.quaternion)
+    this.endingCamera.up.copy(above)
+    this.endingCamera.position.copy(this.endingDirection).multiplyScalar(-8).addScaledVector(above, 2.4)
+    this.endingCamera.lookAt(this.endingDirection.clone().multiplyScalar(6))
+    this.endingCamera.updateMatrixWorld()
+    this.endingStreaks.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(160 * 2 * 3), 3))
+    this.endingSky.scene.add(this.endingStreaks)
+  }
+
+  private updateEnding(time: number): void {
+    const travelTime = Math.max(0, time - 3)
+    this.endingRocket.position.copy(this.endingDirection).multiplyScalar(45 * travelTime ** 3)
+    const remaining = 1 - THREE.MathUtils.smoothstep(time, 4.2, 5.4)
+    this.endingRocket.scale.setScalar(remaining)
+    this.endingRocket.visible = remaining > 0
+    this.endingFlame.visible = travelTime > 0 && this.endingRocket.visible
+    this.endingFlame.scale.y = THREE.MathUtils.smoothstep(time, 3, 3.3)
+    this.endingSky.update(time)
+    const streakStrength = THREE.MathUtils.smoothstep(time, 3, 3.5) * (1 - THREE.MathUtils.smoothstep(time, 4.5, 5.4))
+    this.endingStreaks.material.opacity = streakStrength * 0.8
+    const position = this.endingStreaks.geometry.getAttribute('position') as THREE.BufferAttribute
+    const aspect = this.endingCamera.aspect
+    const vanishingPoint = this.endingCamera.position.clone().addScaledVector(this.endingDirection, 1000).project(this.endingCamera)
+    for (let i = 0; i < position.count / 2; i++) {
+      const angle = i * 2.399963
+      const radius = 0.08 + ((i * 73) % 157) / 157 * 1.2
+      const drift = Math.max(0, time - 3) * 0.6
+      const start = (radius + drift) % 1.5
+      const end = start + streakStrength * (0.08 + start * 0.35)
+      const x = Math.cos(angle) * aspect
+      const y = Math.sin(angle)
+      position.setXYZ(i * 2, x * start + vanishingPoint.x * aspect, y * start + vanishingPoint.y, 0)
+      position.setXYZ(i * 2 + 1, x * end + vanishingPoint.x * aspect, y * end + vanishingPoint.y, 0)
+    }
+    position.needsUpdate = true
+  }
+
   private resize(): void {
     const width = window.innerWidth
     const height = window.innerHeight
@@ -337,8 +403,14 @@ export class World {
       ? THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(65) / 2) / aspect))
       : 65
     this.takeoffCamera.updateProjectionMatrix()
+    this.endingCamera.aspect = aspect
+    this.endingCamera.fov = aspect < 1
+      ? THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(40) / 2) / aspect))
+      : 40
+    this.endingCamera.updateProjectionMatrix()
     this.renderer.setSize(width, height)
     this.spaceSky.resize(width, height, this.renderer.getPixelRatio())
+    this.endingSky.resize(width, height, this.renderer.getPixelRatio())
     this.planetSky?.resize(width, height, this.renderer.getPixelRatio())
   }
 
@@ -534,6 +606,12 @@ export class World {
 
   update(state: GameState, elapsed: number, input?: Input): number | undefined {
     this.lastCollector = 0
+    this.ending = state.phase === 'ending-flight' || state.phase === 'ended'
+    if (this.ending) {
+      this.rocketDistance = 0
+      this.updateEnding(state.phase === 'ended' ? Math.max(state.timer, 5.4) : state.timer)
+      return undefined
+    }
     this.spaceRocketFlame.visible = state.phase === 'space'
       && input !== undefined
       && Math.hypot(input.x, input.y) > 0.01
@@ -545,8 +623,7 @@ export class World {
     const rocketPhase = deploymentTimer !== undefined && (state.phase === 'deploy' || state.phase === 'explore' || state.phase === 'ready')
       ? 'deploy' : state.phase
     this.hingePositions = this.rocketModel.setMiningAnimation(rocketPhase, rocketPhase === 'deploy' ? deploymentTimer ?? state.timer : state.timer, Math.max(0, elapsed - this.miningStartedAt))
-    const finalFlight = state.phase === 'ending-flight' || state.phase === 'ended'
-    const inSpace = state.phase === 'space' || finalFlight
+    const inSpace = state.phase === 'space'
     if (this.inSpace !== inSpace) {
       this.inSpace = inSpace
       this.camera.zoom = 1
@@ -568,11 +645,6 @@ export class World {
       })
       this.spaceRocket.position.copy(spacePosition(state.shipX, state.shipY))
       this.spaceRocket.position.y = 4
-      const flightProgress = state.phase === 'ended' ? 1 : THREE.MathUtils.smoothstep(state.timer, 0, 9)
-      if (finalFlight) {
-        this.spaceRocket.position.add(new THREE.Vector3(-90 * flightProgress, 45 * flightProgress, -90 * flightProgress))
-      }
-      this.spaceRocket.scale.setScalar(finalFlight ? 1 - flightProgress * 0.94 : 1)
       this.spaceRocket.rotation.y = state.shipHeading
       let nearestDistance = Infinity
       this.spacePlanets.forEach((group, index) => {
@@ -584,15 +656,10 @@ export class World {
       })
       const smoothing = 1 - Math.exp(-3 * Math.max(0, Math.min(0.1, elapsed - this.lastSpaceElapsed)))
       this.lastSpaceElapsed = elapsed
-      if (finalFlight) {
-        this.spaceFocus.set(0, 0, 0)
-        this.camera.zoom += (1 - this.camera.zoom) * smoothing
-      } else {
-        const zoomAmount = 1 - THREE.MathUtils.smoothstep(nearestDistance, 0.07, 0.16)
-        this.camera.zoom += (1 + zoomAmount * 0.8 - this.camera.zoom) * smoothing
-        const target = this.spacePlanets[this.nearestPlanetIndex].position.clone().multiplyScalar(zoomAmount)
-        this.spaceFocus.lerp(target, smoothing)
-      }
+      const zoomAmount = 1 - THREE.MathUtils.smoothstep(nearestDistance, 0.07, 0.16)
+      this.camera.zoom += (1 + zoomAmount * 0.8 - this.camera.zoom) * smoothing
+      const target = this.spacePlanets[this.nearestPlanetIndex].position.clone().multiplyScalar(zoomAmount)
+      this.spaceFocus.lerp(target, smoothing)
       this.camera.position.copy(this.spaceFocus).add(new THREE.Vector3(48, 54, 48))
       this.camera.lookAt(this.spaceFocus)
       this.camera.updateProjectionMatrix()
@@ -795,12 +862,13 @@ export class World {
   }
 
   render(): void {
-    const sky = this.inSpace ? this.spaceSky : this.planetSky
+    const sky = this.ending ? this.endingSky : this.inSpace ? this.spaceSky : this.planetSky
     this.renderer.autoClear = false
     this.renderer.clear()
     if (sky) this.renderer.render(sky.scene, sky.camera)
     this.renderer.clearDepth()
-    this.renderer.render(this.inSpace ? this.spaceScene : this.scene, this.onboardTakeoff && !this.inSpace ? this.takeoffCamera : this.camera)
+    if (this.ending) this.renderer.render(this.endingScene, this.endingCamera)
+    else this.renderer.render(this.inSpace ? this.spaceScene : this.scene, this.onboardTakeoff && !this.inSpace ? this.takeoffCamera : this.camera)
     this.renderer.autoClear = true
   }
 }

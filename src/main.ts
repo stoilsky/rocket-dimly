@@ -36,6 +36,7 @@ app.innerHTML = `
   </div>
   <div id="flight-hint" class="flight-hint" hidden>ДВИЖИ С ДЖОЙСТИКА <span>✦</span> ОТКРИЙ ПЛАНЕТА</div>
   <div id="explore-hint" class="explore-hint" hidden><span>✦</span> Открий буквите и сричките · Върни се при ракетата</div>
+  <button id="preview-ending" class="preview-ending" hidden>ПУСНИ ФИНАЛА</button>
   <div id="end-screen" class="end-screen" hidden aria-live="polite">КРАЙ</div>
 `
 
@@ -52,6 +53,8 @@ const planetNumber = planetParameter !== null && /^[1-9]\d*$/.test(planetParamet
 const startPlanet = planetNumber <= PLANETS.length ? planetNumber - 1 : undefined
 if (planetParameter !== null && startPlanet === undefined) console.warn(`Invalid planet parameter: ${planetParameter}`)
 const game = new GameState(startPlanet, parameters.get('ready') === 'true')
+let previewWaiting = parameters.get('end') === 'true'
+if (previewWaiting) game.phase = 'ending-flight'
 const sound = new Sound(PLANETS[game.planet])
 const world = new World(element('#view'))
 world.onSnowStep = () => { if (!document.hidden) sound.snowStep() }
@@ -67,6 +70,7 @@ const launchButton = element<HTMLButtonElement>('#launch-button')
 const soundButton = element<HTMLButtonElement>('#sound')
 const header = element<HTMLElement>('header')
 const endScreen = element('#end-screen')
+const previewEnding = element<HTMLButtonElement>('#preview-ending')
 const popup = element('#letter-popup')
 const letterValue = element('#letter-value')
 const planetName = element('#planet-name')
@@ -85,6 +89,7 @@ let popupUntil = 0
 let lastActivity = 0
 let lastHint = 0
 let fuelSignature = ''
+let endingNarrationFinished = false
 function unlock(): void {
   if (audioStarted || audioStarting) return
   audioStarting = true
@@ -118,6 +123,12 @@ soundButton.addEventListener('click', () => {
   soundButton.textContent = muted ? '♪̸' : '♫'
   soundButton.setAttribute('aria-label', muted ? 'Включи звука' : 'Изключи звука')
 })
+previewEnding.addEventListener('click', () => {
+  if (!previewWaiting) return
+  previewWaiting = false
+  unlock()
+  handleEvent({ type: 'ending' })
+})
 function suspendCountdown(): void {
   if (game.cancelCountdown()) sound.stopVoice()
 }
@@ -141,7 +152,8 @@ function handleEvent(event: GameEvent): void {
       sound.speak('phrases/iztrelvane')
       break
     case 'ending':
-      sound.speak('phrases/final-journey', () => { game.finishEnding() })
+      endingNarrationFinished = false
+      sound.speak('phrases/final-journey', () => { endingNarrationFinished = true })
       break
     case 'abort':
       sound.stopVoice()
@@ -171,7 +183,8 @@ function updateUI(): void {
   const phase = game.phase
   const ended = phase === 'ended'
   endScreen.hidden = !ended
-  header.hidden = ended
+  header.hidden = ended || phase === 'ending-flight'
+  previewEnding.hidden = !previewWaiting
   status.hidden = !['ready', 'countdown', 'takeoff', 'landing', 'deploy'].includes(phase)
   flightHint.hidden = phase !== 'space'
   exploreHint.hidden = phase !== 'explore'
@@ -237,7 +250,8 @@ function frame(now: number): void {
   if (!audioStarted && (held || magnitude > 0)) unlock()
   if (held || magnitude > 0.1) lastActivity = elapsed
   const hitStop = world.updateImpacts(game, dt, !document.hidden, controls)
-  for (const event of game.updatePlayers(controls, secondControls, hitStop ? 0 : dt)) handleEvent(event)
+  for (const event of game.updatePlayers(controls, secondControls, hitStop || previewWaiting ? 0 : dt)) handleEvent(event)
+  if (game.phase === 'ending-flight' && endingNarrationFinished && game.timer >= 5.4) game.finishEnding()
   const deploymentTimer = game.arrivalDeploymentTimer
   const soundPhase = deploymentTimer !== undefined && (game.phase === 'deploy' || game.phase === 'explore' || game.phase === 'ready')
     ? 'deploy' : game.phase

@@ -58,7 +58,7 @@ export class PlanetSky {
   private ring?: THREE.Points
   private elapsed = 0
 
-  constructor(planet?: Planet) {
+  constructor(planet?: Planet, starsOnly = false) {
     const sky = planet ? skies[planet.id] : space
     this.camera.position.z = 10
     this.scene.add(this.stretched)
@@ -118,7 +118,8 @@ export class PlanetSky {
       this.animated.push(material)
       return new THREE.Points(geometry, material)
     }
-    this.stretched.add(particles(80, true), particles(sky.stars, false))
+    if (!starsOnly) this.stretched.add(particles(80, true))
+    this.stretched.add(particles(sky.stars, false))
 
     if (planet?.id === 'jupiter') {
       const clouds = new THREE.ShaderMaterial({

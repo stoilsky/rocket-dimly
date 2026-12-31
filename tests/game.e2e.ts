@@ -4,6 +4,112 @@ declare global {
   interface Window { testControls: { x: number; y: number; held: boolean } }
 }
 
+test('finale preview waits for interaction and holds the ending after the hyperspace flight', async ({ page }) => {
+  await page.addInitScript(() => {
+    HTMLMediaElement.prototype.play = function () {
+      Reflect.set(window, 'finalVoice', this.currentSrc || this.getAttribute('src'))
+      window.setTimeout(() => this.dispatchEvent(new Event('ended')), 100)
+      return Promise.resolve()
+    }
+  })
+  await page.goto('/?end=true')
+  const start = page.locator('#preview-ending')
+  await expect(start).toBeVisible()
+  await expect(page.locator('header')).toBeHidden()
+  await page.waitForTimeout(1000)
+  expect(await page.evaluate(() => Reflect.get(window, 'finalVoice'))).toBeUndefined()
+  await expect(page.locator('#end-screen')).toBeHidden()
+  await start.click()
+  await expect(start).toBeHidden()
+  await expect.poll(() => page.evaluate(() => Reflect.get(window, 'finalVoice'))).toContain('/audio/bg/phrases/final-journey.mp3')
+  await page.waitForTimeout(1000)
+  await expect(page.locator('#end-screen')).toBeHidden()
+  await expect(page.locator('#end-screen')).toHaveText('КРАЙ', { timeout: 20000 })
+  await expect(page.locator('#end-screen')).toBeVisible()
+  await page.keyboard.press('Space')
+  await expect(page.locator('#end-screen')).toBeVisible()
+})
+
+test('finale aligns with the cockpit and the rocket accelerates away before disappearing', async ({ page }) => {
+  await page.goto('/')
+  const result = await page.evaluate(async () => {
+    const worldUrl = '/src/world.ts'
+    const gameUrl = '/src/gameplay.ts'
+    const rocketUrl = '/src/rocket.ts'
+    const threeUrl = '/node_modules/three/build/three.module.js'
+    const { World } = await import(worldUrl)
+    const { GameState } = await import(gameUrl)
+    const { COCKPIT_ANGLE } = await import(rocketUrl)
+    const THREE = await import(threeUrl)
+    const world = new World(document.createElement('div'))
+    const game = new GameState()
+    game.phase = 'ending-flight'
+    game.timer = 0
+    world.update(game, 0)
+    world.render()
+    const scene = Reflect.get(world, 'endingScene')
+    const camera = Reflect.get(world, 'endingCamera')
+    const rocket = Reflect.get(world, 'endingRocket')
+    const legs = (object: { traverse: (callback: (part: { name: string; visible: boolean }) => void) => void }) => {
+      const parts: boolean[] = []
+      object.traverse((part) => { if (part.name === 'landing-leg') parts.push(part.visible) })
+      return parts
+    }
+    const endingLegs = legs(rocket)
+    const spaceLegs = legs(Reflect.get(world, 'spaceRocket'))
+    const surfaceLegs = legs(Reflect.get(world, 'rocket'))
+    const initialCamera = camera.position.clone()
+    const initialPosition = rocket.position.clone()
+    const direction = Reflect.get(world, 'endingDirection')
+    const cockpitUp = new THREE.Vector3(Math.sin(COCKPIT_ANGLE), 0, Math.cos(COCKPIT_ANGLE)).applyQuaternion(rocket.quaternion)
+    const alignment = camera.getWorldDirection(new THREE.Vector3()).dot(direction)
+    const above = camera.position.clone().sub(rocket.position).dot(cockpitUp)
+    const cockpitAlignment = camera.up.dot(cockpitUp)
+    const flame = Reflect.get(world, 'endingFlame')
+    const flameBeforeFlight = flame.visible
+    const nose = rocket.localToWorld(new THREE.Vector3(0, 3.275, 0)).project(camera)
+    const tail = rocket.localToWorld(new THREE.Vector3(0, -3.275, 0)).project(camera)
+    game.timer = 3.8
+    world.update(game, 3.8)
+    world.render()
+    const flameDuringFlight = flame.visible
+    const streakOpacity = Reflect.get(world, 'endingStreaks').material.opacity
+    game.timer = 5
+    world.update(game, 5)
+    const travelled = rocket.position.distanceTo(initialPosition)
+    const scaleAtFive = rocket.scale.x
+    game.timer = 5.2
+    world.update(game, 5.2)
+    const travelledLater = rocket.position.distanceTo(initialPosition)
+    const scaleLater = rocket.scale.x
+    game.timer = 5.4
+    world.update(game, 5.4)
+    const disappeared = !rocket.visible && !flame.visible
+    const cameraFixed = camera.position.equals(initialCamera)
+    const noPlanets = scene.children.every((child: { type: string }) => child.type !== 'Mesh')
+    world.renderer.dispose()
+    return { alignment, above, cockpitAlignment, endingLegs, spaceLegs, surfaceLegs, flameBeforeFlight, flameDuringFlight, disappeared, noseX: nose.x, noseY: nose.y, tailY: tail.y, streakOpacity, travelled, travelledLater, scaleAtFive, scaleLater, cameraFixed, noPlanets }
+  })
+  expect(result.alignment).toBeGreaterThan(0.95)
+  expect(result.above).toBeGreaterThan(0)
+  expect(result.cockpitAlignment).toBeCloseTo(1)
+  expect(result.endingLegs).toEqual([false, false, false, false])
+  expect(result.spaceLegs).toEqual([true, true, true, true])
+  expect(result.surfaceLegs).toEqual([true, true, true, true])
+  expect(result.flameBeforeFlight).toBe(false)
+  expect(result.flameDuringFlight).toBe(true)
+  expect(result.disappeared).toBe(true)
+  expect(Math.abs(result.noseX)).toBeLessThan(0.2)
+  expect(result.noseY).toBeGreaterThan(-0.5)
+  expect(result.tailY).toBeLessThan(-0.8)
+  expect(result.cameraFixed).toBe(true)
+  expect(result.noPlanets).toBe(true)
+  expect(result.streakOpacity).toBeGreaterThan(0.5)
+  expect(result.travelled).toBeGreaterThan(200)
+  expect(result.travelledLater).toBeGreaterThan(result.travelled)
+  expect(result.scaleLater).toBeLessThan(result.scaleAtFive)
+})
+
 test('Jupiter renders storms and keeps the camera steady during a funnel lift', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
