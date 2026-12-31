@@ -74,6 +74,11 @@ describe('voice assets', () => {
       expect(Object.keys(assets).some((path) => path.endsWith(`/${syllable}.mp3`))).toBe(true)
     }
   })
+
+  it('has a pre-recorded finale narration', () => {
+    const assets = import.meta.glob('../public/audio/bg/phrases/*.mp3')
+    expect(Object.keys(assets).some((path) => path.endsWith('/final-journey.mp3'))).toBe(true)
+  })
 })
 
 describe('launch', () => {
@@ -95,6 +100,24 @@ describe('launch', () => {
     expect(game.phase).toBe('space')
     expect(game.shipX).toBeCloseTo(planetPosition(game.planet, game.orbitTime).x)
     expect(game.shipY).toBeCloseTo(planetPosition(game.planet, game.orbitTime).y)
+  })
+
+  it('starts the finale after takeoff only once every planet has been visited', () => {
+    const game = readyGame()
+    game.phase = 'takeoff'
+    game.fuel.visited.fill(true)
+    expect(game.update(idle, 4.5)).toEqual([{ type: 'ending' }])
+    expect(game.phase).toBe('ending-flight')
+    expect(game.finishEnding()).toBe(true)
+    expect(game.phase).toBe('ended')
+    game.leftRocket = true
+    game.update(idle, 30)
+    expect(game.phase).toBe('ended')
+
+    const unfinished = readyGame()
+    unfinished.phase = 'takeoff'
+    expect(unfinished.update(idle, 4.5)).toEqual([{ type: 'space' }])
+    expect(unfinished.phase).toBe('space')
   })
 
   it('requires a fresh press after focus is lost', () => {

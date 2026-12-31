@@ -27,6 +27,7 @@ header { position: fixed; top: 26px; left: 32px; right: 32px; display: flex; jus
 .flight-hint, .explore-hint { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); padding: 13px 20px; border: 1px solid #ffffff55; border-radius: 30px; background: #20335ac9; color: #fffaf0; font-size: 11px; font-weight: 900; letter-spacing: .08em; white-space: nowrap; }
 .explore-hint { background: #fffaf0e8; color: #806b5e; letter-spacing: 0; font-size: 13px; }
 .flight-hint span, .explore-hint span { color: #f3cb7c; margin: 0 7px; }
+.end-screen { position: fixed; inset: 0; display: grid; place-items: center; background: #101b3aee; color: #fffaf0; font-size: clamp(56px, 14vw, 128px); font-weight: 900; letter-spacing: .16em; text-indent: .16em; }
 .letter-popup { position: fixed; left: 50%; top: 38%; transform: translate(-50%, -50%); display: grid; justify-items: center; padding: 15px 38px; border: 3px solid white; border-radius: 28px; background: #f9d78e; color: #946a54; box-shadow: 0 10px 40px #4a475344; }
 .letter-popup span { font-size: 11px; font-weight: 900; letter-spacing: .2em; }
 .letter-popup strong { font-size: 110px; line-height: 1; }

@@ -540,7 +540,8 @@ export class World {
     const rocketPhase = deploymentTimer !== undefined && (state.phase === 'deploy' || state.phase === 'explore' || state.phase === 'ready')
       ? 'deploy' : state.phase
     this.hingePositions = this.rocketModel.setMiningAnimation(rocketPhase, rocketPhase === 'deploy' ? deploymentTimer ?? state.timer : state.timer, Math.max(0, elapsed - this.miningStartedAt))
-    const inSpace = state.phase === 'space'
+    const finalFlight = state.phase === 'ending-flight' || state.phase === 'ended'
+    const inSpace = state.phase === 'space' || finalFlight
     if (this.inSpace !== inSpace) {
       this.inSpace = inSpace
       this.camera.zoom = 1
@@ -562,6 +563,11 @@ export class World {
       })
       this.spaceRocket.position.copy(spacePosition(state.shipX, state.shipY))
       this.spaceRocket.position.y = 4
+      const flightProgress = state.phase === 'ended' ? 1 : THREE.MathUtils.smoothstep(state.timer, 0, 9)
+      if (finalFlight) {
+        this.spaceRocket.position.add(new THREE.Vector3(-90 * flightProgress, 45 * flightProgress, -90 * flightProgress))
+      }
+      this.spaceRocket.scale.setScalar(finalFlight ? 1 - flightProgress * 0.94 : 1)
       this.spaceRocket.rotation.y = state.shipHeading
       let nearestDistance = Infinity
       this.spacePlanets.forEach((group, index) => {
@@ -571,12 +577,17 @@ export class World {
           this.nearestPlanetIndex = index
         }
       })
-      const zoomAmount = 1 - THREE.MathUtils.smoothstep(nearestDistance, 0.07, 0.16)
       const smoothing = 1 - Math.exp(-3 * Math.max(0, Math.min(0.1, elapsed - this.lastSpaceElapsed)))
       this.lastSpaceElapsed = elapsed
-      this.camera.zoom += (1 + zoomAmount * 0.8 - this.camera.zoom) * smoothing
-      const target = this.spacePlanets[this.nearestPlanetIndex].position.clone().multiplyScalar(zoomAmount)
-      this.spaceFocus.lerp(target, smoothing)
+      if (finalFlight) {
+        this.spaceFocus.set(0, 0, 0)
+        this.camera.zoom += (1 - this.camera.zoom) * smoothing
+      } else {
+        const zoomAmount = 1 - THREE.MathUtils.smoothstep(nearestDistance, 0.07, 0.16)
+        this.camera.zoom += (1 + zoomAmount * 0.8 - this.camera.zoom) * smoothing
+        const target = this.spacePlanets[this.nearestPlanetIndex].position.clone().multiplyScalar(zoomAmount)
+        this.spaceFocus.lerp(target, smoothing)
+      }
       this.camera.position.copy(this.spaceFocus).add(new THREE.Vector3(48, 54, 48))
       this.camera.lookAt(this.spaceFocus)
       this.camera.updateProjectionMatrix()

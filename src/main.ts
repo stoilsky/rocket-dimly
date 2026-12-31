@@ -36,6 +36,7 @@ app.innerHTML = `
   </div>
   <div id="flight-hint" class="flight-hint" hidden>ДВИЖИ С ДЖОЙСТИКА <span>✦</span> ОТКРИЙ ПЛАНЕТА</div>
   <div id="explore-hint" class="explore-hint" hidden><span>✦</span> Открий буквите и сричките · Върни се при ракетата</div>
+  <div id="end-screen" class="end-screen" hidden aria-live="polite">КРАЙ</div>
 `
 
 function element<T extends HTMLElement>(selector: string): T {
@@ -64,6 +65,8 @@ const eyebrow = element('#status-eyebrow')
 const help = element('#status-help')
 const launchButton = element<HTMLButtonElement>('#launch-button')
 const soundButton = element<HTMLButtonElement>('#sound')
+const header = element<HTMLElement>('header')
+const endScreen = element('#end-screen')
 const popup = element('#letter-popup')
 const letterValue = element('#letter-value')
 const planetName = element('#planet-name')
@@ -137,6 +140,9 @@ function handleEvent(event: GameEvent): void {
     case 'launch':
       sound.speak('phrases/iztrelvane')
       break
+    case 'ending':
+      sound.speak('phrases/final-journey', () => { game.finishEnding() })
+      break
     case 'abort':
       sound.stopVoice()
       break
@@ -163,6 +169,9 @@ function handleEvent(event: GameEvent): void {
 
 function updateUI(): void {
   const phase = game.phase
+  const ended = phase === 'ended'
+  endScreen.hidden = !ended
+  header.hidden = ended
   status.hidden = !['ready', 'countdown', 'takeoff', 'landing', 'deploy'].includes(phase)
   flightHint.hidden = phase !== 'space'
   exploreHint.hidden = phase !== 'explore'
@@ -170,7 +179,7 @@ function updateUI(): void {
   keyboardHint.hidden = phase !== 'ready' && phase !== 'countdown'
   const displayedPlanet = PLANETS[game.planet].name
   if (planetName.textContent !== displayedPlanet) planetName.textContent = displayedPlanet
-  location.hidden = phase === 'space'
+  location.hidden = phase === 'space' || phase === 'ending-flight' || ended
   fuelHud.hidden = !['ready', 'explore'].includes(phase) || game.fuel.required.length === 0
   const signature = `${game.planet}:${JSON.stringify(game.fuel.required)}`
   if (fuelSignature !== signature) {

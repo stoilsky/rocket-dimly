@@ -6,8 +6,8 @@ import { MERCURY_RADIUS, mercuryDistance, mercuryOrientation } from './mercury'
 import { NEPTUNE_IMPACT_THRESHOLD, neptuneCurrent, neptuneSwell } from './neptune'
 import { IMPACT } from './impact-config'
 
-export type Phase = 'ready' | 'countdown' | 'takeoff' | 'space' | 'landing' | 'deploy' | 'explore'
-export type GameEvent = { type: 'number'; value: number } | { type: 'launch' | 'abort' | 'space' | 'land' | 'explore' | 'ready' | 'fuel-needed' | 'wave-impact' }
+export type Phase = 'ready' | 'countdown' | 'takeoff' | 'space' | 'ending-flight' | 'ended' | 'landing' | 'deploy' | 'explore'
+export type GameEvent = { type: 'number'; value: number } | { type: 'launch' | 'abort' | 'space' | 'ending' | 'land' | 'explore' | 'ready' | 'fuel-needed' | 'wave-impact' }
 export const COUNTDOWN_DURATION = 9
 export const TAKEOFF_DURATION = 4.5
 export const LANDING_DURATION = 3.2
@@ -130,6 +130,12 @@ export class GameState {
     return true
   }
 
+  finishEnding(): boolean {
+    if (this.phase !== 'ending-flight') return false
+    this.phase = 'ended'
+    return true
+  }
+
   knockBack(impact: Vector3, distance: number): void {
     const up = this.impactUp.set(0, 1, 0).applyQuaternion(this.mercuryFrame)
     const motion = this.impactMotion
@@ -200,6 +206,7 @@ export class GameState {
   }
 
   update(input: Input, dt: number, allowReturn = true): GameEvent[] {
+    if (this.phase === 'ended') return []
     this.orbitTime += dt
     const events: GameEvent[] = []
     if (this.phase !== 'explore' || PLANETS[this.planet].id !== 'neptune') {
@@ -254,16 +261,23 @@ export class GameState {
     } else if (this.phase === 'takeoff') {
       this.timer += dt
       if (this.timer >= TAKEOFF_DURATION) {
-        this.phase = 'space'
         this.timer = 0
         const departure = planetPosition(this.planet, this.orbitTime)
         this.shipX = departure.x
         this.shipY = departure.y
         this.shipHeading = -3 * Math.PI / 4
         this.shipSpeed = 0
-        this.spaceArmed = false
-        events.push({ type: 'space' })
+        if (this.fuel.visited.every(Boolean)) {
+          this.phase = 'ending-flight'
+          events.push({ type: 'ending' })
+        } else {
+          this.phase = 'space'
+          this.spaceArmed = false
+          events.push({ type: 'space' })
+        }
       }
+    } else if (this.phase === 'ending-flight') {
+      this.timer += dt
     } else if (this.phase === 'space') {
       const magnitude = Math.min(1, Math.hypot(input.x, input.y))
       const steering = steer(this.shipHeading, this.shipSpeed, input, dt, 0.30)

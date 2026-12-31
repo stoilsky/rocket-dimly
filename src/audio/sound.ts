@@ -123,7 +123,7 @@ export class Sound {
   update(phase: Phase, timer: number): void {
     this.landingSounds?.update(phase, timer)
     if (phase !== this.phase) {
-      if (phase === 'space') {
+      if (phase === 'space' || phase === 'ending-flight') {
         this.selectedMusic = 'space'
         this.selectMusic('space')
       } else if (this.phase === 'space' && this.selectedMusic === 'space') {
