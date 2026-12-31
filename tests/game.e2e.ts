@@ -519,6 +519,27 @@ test('space rocket cockpit faces the camera as the ship turns', async ({ page })
   }
 })
 
+test('space rocket flame is visible only while thrusting', async ({ page }) => {
+  await page.goto('/')
+  const visibility = await page.evaluate(async () => {
+    const { World } = await import('/src/world.ts')
+    const { GameState } = await import('/src/gameplay.ts')
+    const world = new World(document.createElement('div'))
+    const game = new GameState()
+    const flame = Reflect.get(world, 'spaceRocketFlame')
+    world.update(game, 0, { x: 0, y: 0, held: false })
+    const idle = flame.visible
+    world.update(game, 1, { x: 0, y: 1, held: false })
+    const thrusting = flame.visible
+    world.update(game, 2, { x: 0, y: 0, held: false })
+    const released = flame.visible
+    game.phase = 'landing'
+    world.update(game, 3, { x: 0, y: 1, held: false })
+    return { idle, thrusting, released, outsideSpace: flame.visible }
+  })
+  expect(visibility).toEqual({ idle: false, thrusting: true, released: false, outsideSpace: false })
+})
+
 test('planet links start directly on each planet and invalid links start in space', async ({ page }) => {
   const names = ['Меркурий', 'Венера', 'Земя', 'Марс', 'Юпитер', 'Сатурн', 'Уран', 'Нептун']
   for (const [index, name] of names.entries()) {

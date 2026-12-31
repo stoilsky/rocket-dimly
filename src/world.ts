@@ -230,6 +230,7 @@ export class World {
   onImpactCancel?: () => void
   private spaceRocket = new THREE.Group()
   private spaceRocketBody!: THREE.Group
+  private spaceRocketFlame!: THREE.Group
   private spaceSun?: SunModel
   private spacePlanets: THREE.Group[] = []
   private spaceRings: THREE.Points[] = []
@@ -309,6 +310,7 @@ export class World {
     const spaceModel = createRocket()
     spaceModel.setLegDeployment(0)
     spaceModel.flame.visible = false
+    this.spaceRocketFlame = spaceModel.flame
     const rocket = spaceModel.object
     this.spaceRocketBody = rocket
     rocket.scale.setScalar(0.77)
@@ -530,8 +532,11 @@ export class World {
   wiggle(elapsed: number): void { this.wiggleUntil = elapsed + 0.6 }
   pulseGuide(elapsed: number): void { this.guidePulseUntil = elapsed + 1.5 }
 
-  update(state: GameState, elapsed: number): number | undefined {
+  update(state: GameState, elapsed: number, input?: Input): number | undefined {
     this.lastCollector = 0
+    this.spaceRocketFlame.visible = state.phase === 'space'
+      && input !== undefined
+      && Math.hypot(input.x, input.y) > 0.01
     if (this.miningPlanetIndex !== state.planet) {
       this.miningPlanetIndex = state.planet
       this.miningStartedAt = elapsed + (state.phase === 'landing' ? LANDING_DURATION + DEPLOY_SEQUENCE_DURATION : 0)

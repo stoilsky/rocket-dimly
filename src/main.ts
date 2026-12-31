@@ -242,7 +242,7 @@ function frame(now: number): void {
   const soundPhase = deploymentTimer !== undefined && (game.phase === 'deploy' || game.phase === 'explore' || game.phase === 'ready')
     ? 'deploy' : game.phase
   sound.update(soundPhase, soundPhase === 'deploy' ? deploymentTimer ?? game.timer : game.timer)
-  const index = world.update(game, elapsed)
+  const index = world.update(game, elapsed, controls)
   if (!document.hidden) sound.updateHinges(world.hingePositions, elapsed, world.rocketDistance)
   if (index !== undefined) {
     const result = game.fuel.collect(index)
