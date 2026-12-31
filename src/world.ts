@@ -736,7 +736,7 @@ export class World {
     if (this.onboardTakeoff) {
       this.takeoffCamera.position.copy(new THREE.Vector3(1.8, 7, 0).applyQuaternion(this.rocket.quaternion)).add(this.rocket.position)
       this.takeoffCamera.up.set(0, 0, -1)
-      this.takeoffCamera.lookAt(this.takeoffCamera.position.x + 0.25, this.takeoffCamera.position.y - 1, this.takeoffCamera.position.z)
+      this.takeoffCamera.lookAt(this.flame.localToWorld(new THREE.Vector3(0.7, -0.8, 0)))
     }
     const distanceToCollectable = (item: Collectable): number => mercuryDistance(roverDirection, mercuryDirection(item.x, item.z))
     const nearest = this.collectables.filter((item) => !item.collected).sort((a, b) =>

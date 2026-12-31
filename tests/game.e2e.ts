@@ -386,6 +386,7 @@ test(`takeoff cuts to an onboard view of the rocket and receding launch site at 
     const world = new World(document.createElement('div'))
     const game = new GameState(2)
     const rocket = Reflect.get(world, 'rocket')
+    const flame = Reflect.get(world, 'flame')
     const camera = Reflect.get(world, 'takeoffCamera')
     game.phase = 'takeoff'
     const sample = (timer: number) => {
@@ -395,10 +396,12 @@ test(`takeoff cuts to an onboard view of the rocket and receding launch site at 
       const site = new Vector3().project(camera)
       const edge = new Vector3(24, 0, 0).project(camera)
       const body = rocket.localToWorld(new Vector3(0, 2, 0)).project(camera)
+      const flameTip = flame.localToWorld(new Vector3(0, -1.65, 0)).project(camera)
       return {
         onboard: Reflect.get(world, 'onboardTakeoff'),
         site: [site.x, site.y, site.z],
         body: [body.x, body.y, body.z],
+        flameTip: [flameTip.x, flameTip.y, flameTip.z],
         width: Math.hypot(edge.x - site.x, edge.y - site.y),
         offset: camera.position.clone().sub(rocket.position).applyQuaternion(rocket.quaternion.clone().invert()).toArray(),
       }
@@ -430,6 +433,9 @@ test(`takeoff cuts to an onboard view of the rocket and receding launch site at 
     expect(Math.abs(sample.body[0])).toBeLessThan(1)
     expect(Math.abs(sample.body[1])).toBeLessThan(1)
     expect(Math.abs(sample.body[2])).toBeLessThan(1)
+    expect(Math.abs(sample.flameTip[0])).toBeLessThan(1)
+    expect(Math.abs(sample.flameTip[1])).toBeLessThan(1)
+    expect(Math.abs(sample.flameTip[2])).toBeLessThan(1)
   }
   expect(result.reset).toBe(false)
   expect(result.spaceZoom).toBe(1)

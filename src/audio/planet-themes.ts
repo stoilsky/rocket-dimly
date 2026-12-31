@@ -88,22 +88,57 @@ function earth(context: OfflineAudioContext, output: AudioNode, start: number, b
 }
 
 function mars(context: OfflineAudioContext, output: AudioNode, start: number, beat: number): void {
-  // A dry minor-key expedition: insistent low pulses and angular responses.
-  const roots = [45, 45, 41, 43, 45, 48, 41, 43]
-  const calls = [[69, 72, 69], [76, 75, 72], [69, 65, 69], [67, 71, 74],
-    [72, 69, 76], [79, 76, 72], [77, 72, 69], [71, 74, 68]]
-  const filter = context.createBiquadFilter()
-  filter.type = 'lowpass'
-  filter.frequency.value = 1400
-  filter.connect(output)
+  // An original, fast minor-key MIDI metal groove with palm-muted riffing and a machine-like backbeat.
+  const roots = [38, 38, 41, 43, 38, 36, 41, 43, 38, 38, 41, 43, 38, 36, 43, 41]
+  const riffs = [
+    [0, 0, 0, null, 0, 0, 7, null, 0, 0, 0, null, 12, 7, 0, null],
+    [0, 0, 7, null, 0, 0, 0, null, 12, 7, 0, null, 7, 0, 0, null],
+    [0, 0, 0, null, 0, 7, 0, null, 0, 0, 0, null, 12, 7, 0, null],
+    [0, 0, 7, null, 0, 0, 0, null, 7, 0, 0, null, 12, 7, 0, 0],
+  ]
+  const shaper = context.createWaveShaper()
+  const curve = new Float32Array(512)
+  for (let i = 0; i < curve.length; i++) {
+    const x = (i * 2) / (curve.length - 1) - 1
+    curve[i] = Math.tanh(x * 4)
+  }
+  shaper.curve = curve
+  shaper.oversample = '2x'
+  const guitarFilter = context.createBiquadFilter()
+  guitarFilter.type = 'lowpass'
+  guitarFilter.frequency.value = 3600
+  shaper.connect(guitarFilter).connect(output)
+
   roots.forEach((root, bar) => {
     const time = start + bar * 4 * beat
-    for (const offset of [0, 1, 2.5, 3]) {
-      tone(context, filter, root, time + offset * beat, beat * 0.23, 0.13, 'sawtooth', 0.012, 0.06)
+    const riff = riffs[Math.floor(bar / 4) % riffs.length]
+    for (let step = 0; step < riff.length; step++) {
+      const interval = riff[step]
+      if (interval === null) continue
+      const noteTime = time + step * beat / 4
+      tone(context, shaper, root + interval, noteTime, beat * 0.16, 0.12, 'sawtooth', 0.004, 0.035)
+      if (step === 0 || step === 8 || interval === 12) {
+        tone(context, shaper, root + interval + 12, noteTime, beat * 0.14, 0.045, 'square', 0.004, 0.04)
+      }
     }
-    calls[bar].forEach((note, i) => {
-      tone(context, filter, note, time + [0.5, 1.5, 3.25][i] * beat, beat * 0.3, 0.085, 'square', 0.025, 0.08)
-    })
+
+    for (let beatIndex = 0; beatIndex < 4; beatIndex++) {
+      const beatTime = time + beatIndex * beat
+      tone(context, output, root - 12, beatTime, beat * 0.3, 0.12, 'triangle', 0.004, 0.05)
+      if (beatIndex === 0 || beatIndex === 2) {
+        tone(context, output, 35, beatTime, beat * 0.18, 0.08, 'sine', 0.003, 0.04)
+      } else {
+        tone(context, output, 50, beatTime, beat * 0.12, 0.045, 'square', 0.002, 0.035)
+        tone(context, output, 77, beatTime, beat * 0.08, 0.018, 'triangle', 0.002, 0.02)
+      }
+    }
+
+    if (bar % 4 === 3) {
+      const lead = [62, 65, 67, 70, 67, 65, 62, 60]
+      lead.forEach((note, i) => {
+        tone(context, shaper, note, time + (i * 2 + 1) * beat / 4, beat * 0.2, 0.07, 'square', 0.006, 0.06)
+      })
+    }
   })
 }
 
@@ -282,7 +317,7 @@ const themes: Record<AudioTheme, { tempo: number; bars: number; play: typeof mer
   mercury: { tempo: 160, bars: 16, play: mercury },
   venus: { tempo: 80, bars: 8, play: venus },
   earth: { tempo: 96, bars: 8, play: earth },
-  mars: { tempo: 92, bars: 8, play: mars },
+  mars: { tempo: 124, bars: 16, play: mars },
   jupiter: { tempo: 64, bars: 8, play: jupiter },
   saturn: { tempo: 84, bars: 8, play: saturn },
   uranus: { tempo: 90, bars: 8, play: uranus },

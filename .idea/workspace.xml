@@ -7,14 +7,10 @@
     <option name="selectedModelId" value="gpt-5.3-codex" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="5548cf9a-c02f-4166-988b-de47f734e1ff" name="Changes" comment="add multiplayer support for second explorer, including input handling and shared mechanics">
-      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/audio/sound.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/audio/sound.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/gameplay.test.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/gameplay.test.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/gameplay.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/gameplay.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/main.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/style.css" beforeDir="false" afterPath="$PROJECT_DIR$/src/style.css" afterDir="false" />
+    <list default="true" id="5548cf9a-c02f-4166-988b-de47f734e1ff" name="Changes" comment="add visibility mechanics for rocket flame during thrusting">
+      <change beforePath="$PROJECT_DIR$/src/audio/planet-themes.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/audio/planet-themes.ts" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/world.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/world.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/game.e2e.ts" beforeDir="false" afterPath="$PROJECT_DIR$/tests/game.e2e.ts" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -43,23 +39,23 @@
 }</component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.6887174427576004" />
-      <entry key="MS500" value="6.212341275074421" />
-      <entry key="S2" value="15.63081522436527" />
-      <entry key="S5" value="21.071868163164904" />
-      <entry key="S10" value="27.740999857813236" />
-      <entry key="S30" value="70.50909117332557" />
-      <entry key="S60" value="120.2631582157131" />
-      <entry key="M2" value="204.54156852691392" />
-      <entry key="M5" value="354.7709699149362" />
-      <entry key="M10" value="448.87544176391685" />
-      <entry key="M15" value="488.35173454737935" />
-      <entry key="M30" value="532.8293839821836" />
-      <entry key="H1" value="557.1567032206275" />
-      <entry key="H2" value="570.6836139956911" />
-      <entry key="H4" value="613.0138480881958" />
-      <entry key="D1" value="2496.6330381502894" />
-      <entry key="W1" value="9481.6024863753" />
+      <entry key="MS100" value="2.0879296130977854" />
+      <entry key="MS500" value="4.716110254140908" />
+      <entry key="S2" value="12.662415519982794" />
+      <entry key="S5" value="29.338357345273604" />
+      <entry key="S10" value="51.35839228519491" />
+      <entry key="S30" value="85.13790211982175" />
+      <entry key="S60" value="105.14713337270216" />
+      <entry key="M2" value="152.54480932839354" />
+      <entry key="M5" value="309.0662543892531" />
+      <entry key="M10" value="456.0700011021348" />
+      <entry key="M15" value="528.8846366630142" />
+      <entry key="M30" value="618.7498773548097" />
+      <entry key="H1" value="671.3897235310739" />
+      <entry key="H2" value="700.6834988087378" />
+      <entry key="H4" value="750.8466679405313" />
+      <entry key="D1" value="2637.5669707644483" />
+      <entry key="W1" value="9625.333194859313" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
@@ -71,33 +67,33 @@
       <entry key="S60" value="0.0" />
       <entry key="M2" value="0.0" />
       <entry key="M5" value="0.0" />
-      <entry key="M10" value="9.384295843997219E-216" />
-      <entry key="M15" value="4.4490551962562984E-144" />
-      <entry key="M30" value="2.1092783591235287E-72" />
-      <entry key="H1" value="1.452338786181714E-36" />
-      <entry key="H2" value="1.2087479746113507E-18" />
-      <entry key="H4" value="1.217983022578572E-9" />
-      <entry key="D1" value="0.10263776831511363" />
-      <entry key="W1" value="2.858482227419876" />
+      <entry key="M10" value="6.635085987461226E-216" />
+      <entry key="M15" value="3.530999886910537E-144" />
+      <entry key="M30" value="1.8790954970194825E-72" />
+      <entry key="H1" value="1.370804158558106E-36" />
+      <entry key="H2" value="1.1743282218570941E-18" />
+      <entry key="H4" value="1.200516418945502E-9" />
+      <entry key="D1" value="0.102390975044112" />
+      <entry key="W1" value="2.85749932241143" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="1.6552035483403715" />
-      <entry key="MS500" value="6.189613983502668" />
-      <entry key="S2" value="15.61662586372373" />
-      <entry key="S5" value="21.06421194873664" />
-      <entry key="S10" value="27.735843997328004" />
-      <entry key="S30" value="70.5044591462214" />
-      <entry key="S60" value="120.25913416989857" />
-      <entry key="M2" value="204.5380824509618" />
-      <entry key="M5" value="354.76851280680637" />
-      <entry key="M10" value="448.8738789668372" />
-      <entry key="M15" value="488.3505990821318" />
-      <entry key="M30" value="532.8287634848851" />
-      <entry key="H1" value="557.1563785350662" />
-      <entry key="H2" value="570.6834476780493" />
-      <entry key="H4" value="613.0137593822346" />
-      <entry key="D1" value="2496.735617675932" />
-      <entry key="W1" value="9484.460928227854" />
+      <entry key="MS100" value="2.0631144887655233" />
+      <entry key="MS500" value="4.703645997452767" />
+      <entry key="S2" value="12.652370769010878" />
+      <entry key="S5" value="29.328286194163624" />
+      <entry key="S10" value="51.349362068659225" />
+      <entry key="S30" value="85.12653274496054" />
+      <entry key="S60" value="105.11843248457443" />
+      <entry key="M2" value="152.5058708457348" />
+      <entry key="M5" value="309.03667172741734" />
+      <entry key="M10" value="456.0514525518975" />
+      <entry key="M15" value="528.8712717377269" />
+      <entry key="M30" value="618.7426447532805" />
+      <entry key="H1" value="671.3859590960676" />
+      <entry key="H2" value="700.6815779288127" />
+      <entry key="H4" value="750.8456931789987" />
+      <entry key="D1" value="2637.669154673774" />
+      <entry key="W1" value="9628.190632513873" />
     </decayedShown>
   </component>
   <component name="ProjectColorInfo">{
@@ -182,7 +178,7 @@
       <workItem from="1798041805520" duration="53000" />
       <workItem from="1798041868606" duration="25588000" />
       <workItem from="1798562413321" duration="862000" />
-      <workItem from="1798623122618" duration="5710000" />
+      <workItem from="1798623122618" duration="6081000" />
     </task>
     <task id="LOCAL-00001" summary="initialize project structure with essential files and configurations">
       <option name="closed" value="true" />
@@ -528,15 +524,30 @@
       <option name="project" value="LOCAL" />
       <updated>1798656509172</updated>
     </task>
-    <option name="localTasksCounter" value="44" />
+    <task id="LOCAL-00044" summary="add finale mechanics and narration, transitioning to ending phase after visiting all planets">
+      <option name="closed" value="true" />
+      <created>1798727783748</created>
+      <option name="number" value="00044" />
+      <option name="presentableId" value="LOCAL-00044" />
+      <option name="project" value="LOCAL" />
+      <updated>1798727783748</updated>
+    </task>
+    <task id="LOCAL-00045" summary="add visibility mechanics for rocket flame during thrusting">
+      <option name="closed" value="true" />
+      <created>1798727932772</created>
+      <option name="number" value="00045" />
+      <option name="presentableId" value="LOCAL-00045" />
+      <option name="project" value="LOCAL" />
+      <updated>1798727932772</updated>
+    </task>
+    <option name="localTasksCounter" value="46" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
     <option name="version" value="3" />
   </component>
   <component name="VcsManagerConfiguration">
-    <MESSAGE value="add animated sun to Mercury's sky and ensure it is excluded from other planetary skies" />
-    <MESSAGE value="add mining arm deployment mechanics and update rocket model to include cargo hatch functionality" />
+    <option name="CHECK_CODE_SMELLS_BEFORE_PROJECT_COMMIT" value="false" />
     <MESSAGE value="refactor arm bay and door positioning, update rotation logic for arm bay door" />
     <MESSAGE value="add astronaut exit mechanics and update deployment sequence for mining arm" />
     <MESSAGE value="update hinge sound logic to incorporate distance-based volume adjustments" />
@@ -560,7 +571,9 @@
     <MESSAGE value="add impact mechanics for Mercury, including asteroid sound effects and terrain deformation" />
     <MESSAGE value="add asteroid impact sound effects and speech for Mercury" />
     <MESSAGE value="add multiplayer support for second explorer, including input handling and shared mechanics" />
-    <option name="LAST_COMMIT_MESSAGE" value="add multiplayer support for second explorer, including input handling and shared mechanics" />
+    <MESSAGE value="add finale mechanics and narration, transitioning to ending phase after visiting all planets" />
+    <MESSAGE value="add visibility mechanics for rocket flame during thrusting" />
+    <option name="LAST_COMMIT_MESSAGE" value="add visibility mechanics for rocket flame during thrusting" />
   </component>
   <component name="XDebuggerManager">
     <breakpoint-manager>
